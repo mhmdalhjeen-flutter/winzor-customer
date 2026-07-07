@@ -42,19 +42,6 @@ const Login = () => {
     onAuthenticated: (user) => redirectByRole(user.role),
   });
 
-  useEffect(() => {
-    try {
-      const token = localStorage.getItem('token');
-      const user = JSON.parse(localStorage.getItem('user') || 'null');
-      if (token && user?.role) {
-        redirectByRole(user.role);
-      }
-    } catch {
-      localStorage.removeItem('user');
-      localStorage.removeItem('token');
-    }
-  }, [redirectByRole]);
-
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
@@ -69,6 +56,9 @@ const Login = () => {
     setLoading(true);
     try {
       const data = await loginCustomer(identifier, password);
+      if (!data?.token || !data?.user) {
+        throw new Error('استجابة غير صالحة من الخادم');
+      }
       login(data.user, data.token, {
         refreshToken: data.refreshToken,
         deviceId: data.deviceId,
