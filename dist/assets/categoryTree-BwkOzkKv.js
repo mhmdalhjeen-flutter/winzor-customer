@@ -1,1 +1,0 @@
-import{ab as f}from"./index-ou1kpV97.js";function a(t,o=0){var r;const e=[];for(const n of t||[])e.push({...n,depth:o}),(r=n.children)!=null&&r.length&&e.push(...a(n.children,o+1));return e}function i(t){return f(t)}export{a as f,i as g};
