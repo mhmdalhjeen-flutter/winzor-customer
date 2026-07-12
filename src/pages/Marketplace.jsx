@@ -400,10 +400,13 @@ const Marketplace = () => {
 
   return (
     <div className="pb-20 bg-gray-50 min-h-screen text-right" dir="rtl">
-      <div className="px-4 pt-4 pb-2">
+      <div className="px-4 pt-4 pb-3 text-center">
         <h1 className="text-xl sm:text-2xl font-black text-gray-900 leading-snug">
-          السوق المفتوح للمستعمل والجديد
+          السوق المفتوح
         </h1>
+        <p className="mt-2 text-xs sm:text-sm text-gray-500 font-medium leading-relaxed line-clamp-2 max-w-md mx-auto">
+          بيع وبدّل واعرض ما لديك، وابحث عن ما تحتاجه من منتجات، طلبات أو إعلانات للإيجار في مكان واحد.
+        </p>
       </div>
 
       <MarketplaceTabNav activeTab={activeTab} onTabChange={handleTabChange} />
