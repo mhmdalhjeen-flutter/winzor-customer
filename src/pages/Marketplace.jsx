@@ -68,7 +68,7 @@ const Marketplace = () => {
   const { toast } = useToast();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
 
-  const [activeTab, setActiveTab] = useState('buy');
+  const [activeTab, setActiveTab] = useState('sellExchange');
   const [showPublish, setShowPublish] = useState(false);
   const [favOverrides, setFavOverrides] = useState({});
   const [favPulseId, setFavPulseId] = useState(null);
@@ -525,9 +525,9 @@ const Marketplace = () => {
                     className="w-full bg-gray-50 rounded-2xl p-4 text-sm font-bold"
                   >
                     <option value="sell">بيع</option>
-                    <option value="buy">شراء</option>
                     <option value="exchange">بدل</option>
-                    <option value="custom">حسب الطلب</option>
+                    <option value="rent">إيجار</option>
+                    <option value="custom">طلب</option>
                   </select>
 
                   <textarea
