@@ -110,6 +110,7 @@ export default function PointsGuideModal({ open, onClose }) {
                 <Gift size={20} />
               </span>
               <span className="text-xs font-black text-gray-900">كرت مجاني</span>
+              <span className="text-[10px] font-bold text-amber-800/80 leading-tight">عن طريق دعوة صديق</span>
             </button>
           </div>
 
