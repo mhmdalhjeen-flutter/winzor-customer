@@ -1,0 +1,1 @@
+import{j as e,L as a}from"./index-LdMclOMP.js";const r=({label:s="جاري التحميل...",className:t=""})=>e.jsxs("div",{className:`flex flex-col items-center justify-center py-16 gap-3 ${t}`,children:[e.jsx(a,{className:"animate-spin text-primary",size:32}),e.jsx("p",{className:"text-sm font-bold text-gray-400",children:s})]});export{r as L};
