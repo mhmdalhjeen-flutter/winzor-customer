@@ -11,62 +11,8 @@ import { useSocialAuth } from '../hooks/useSocialAuth';
 import GoogleSignInButton from '../components/auth/GoogleSignInButton';
 import PalestinianPhoneInput from '../components/PalestinianPhoneInput';
 import logoImg from '../assets/win-goldenstore2222222.png';
+import AuthWelcomeBackground from '../components/auth/AuthWelcomeBackground';
 import { registerPathWithRef, saveReferralCode } from '../utils/referralStorage';
-
-const waveMotion = (duration, delay = 0) => ({
-  animate: {
-    x: [0, 24, -16, 0],
-    y: [0, -18, 12, 0],
-    scale: [1, 1.06, 0.97, 1],
-  },
-  transition: {
-    duration,
-    delay,
-    repeat: Infinity,
-    ease: 'easeInOut',
-  },
-});
-
-const LoginWelcomeBackground = () => (
-  <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          'linear-gradient(165deg, #fffdfb 0%, #faf7f4 28%, #f3f8ff 58%, #f5faf6 82%, #ffffff 100%)',
-      }}
-    />
-    <motion.div
-      className="absolute -top-[16%] -right-[10%] h-[56%] w-[76%] rounded-full opacity-[0.28] blur-[88px]"
-      style={{ background: 'radial-gradient(circle, #fca5a5 0%, #fecaca 35%, transparent 72%)' }}
-      {...waveMotion(24)}
-    />
-    <motion.div
-      className="absolute top-[28%] -left-[18%] h-[50%] w-[70%] rounded-full opacity-[0.24] blur-[96px]"
-      style={{ background: 'radial-gradient(circle, #93c5fd 0%, #bfdbfe 38%, transparent 72%)' }}
-      {...waveMotion(28, 2)}
-    />
-    <motion.div
-      className="absolute -bottom-[12%] right-[6%] h-[46%] w-[66%] rounded-full opacity-[0.22] blur-[92px]"
-      style={{ background: 'radial-gradient(circle, #86efac 0%, #bbf7d0 36%, transparent 74%)' }}
-      {...waveMotion(26, 4)}
-    />
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          'radial-gradient(ellipse 90% 55% at 50% -8%, rgba(255,255,255,0.95) 0%, transparent 58%)',
-      }}
-    />
-    <div
-      className="absolute inset-0 opacity-[0.45]"
-      style={{
-        backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.9) 1px, transparent 0)',
-        backgroundSize: '28px 28px',
-      }}
-    />
-  </div>
-);
 
 function LoginLightField({
   icon: Icon,
@@ -182,8 +128,8 @@ const Login = () => {
   const busy = loading || socialLoading;
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#faf9f7] font-['Cairo'] text-gray-900" dir="rtl">
-      <LoginWelcomeBackground />
+    <div className="relative min-h-screen overflow-x-hidden bg-[#fff9f5] font-['Cairo'] text-gray-900" dir="rtl">
+      <AuthWelcomeBackground />
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-lg flex-col px-4 py-6 pb-8 sm:max-w-xl sm:px-6">
         <div className="mb-5 flex items-center justify-start">
@@ -240,7 +186,7 @@ const Login = () => {
                 <div className="relative login-premium-google [&_button]:relative [&_button]:z-[1] [&_button]:min-h-[4.35rem] [&_button]:rounded-[1.35rem] [&_button]:border-2 [&_button]:border-white [&_button]:px-5 [&_button]:py-5 [&_button]:text-base [&_button]:font-black [&_button]:shadow-[0_14px_36px_rgba(66,133,244,0.22),0_6px_18px_rgba(15,23,42,0.08)] [&_button]:ring-2 [&_button]:ring-blue-100 [&_svg]:h-9 [&_svg]:w-9 [&_p]:hidden">
                   <div className="pointer-events-none absolute -inset-0.5 rounded-[1.4rem] bg-gradient-to-r from-[#4285F4] via-[#EA4335] to-[#34A853] opacity-25 blur-[2px]" aria-hidden />
                   <GoogleSignInButton
-                    label="Continue with Google"
+                    label="المتابعة باستخدام Google"
                     onSuccess={handleSocialSuccess}
                     onStart={startSocialLoading}
                     onError={(msg) => {
@@ -268,7 +214,7 @@ const Login = () => {
                 }`}>
                   <Phone size={22} strokeWidth={2.25} />
                 </span>
-                <span>Continue with Phone</span>
+                <span>المتابعة برقم الهاتف</span>
               </button>
             </div>
 

@@ -15,6 +15,7 @@ import {
 } from '../utils/referralStorage';
 import logoImg from '../assets/win-goldenstore2222222.png';
 import HorizontalSwipe from '../components/ui/HorizontalSwipe';
+import AuthWelcomeBackground from '../components/auth/AuthWelcomeBackground';
 
 const INTRO_VIDEO =
   import.meta.env.VITE_INTRO_VIDEO_URL ||
@@ -28,61 +29,6 @@ const fadeUp = {
     transition: { duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] },
   }),
 };
-
-const waveMotion = (duration, delay = 0) => ({
-  animate: {
-    x: [0, 24, -16, 0],
-    y: [0, -18, 12, 0],
-    scale: [1, 1.06, 0.97, 1],
-  },
-  transition: {
-    duration,
-    delay,
-    repeat: Infinity,
-    ease: 'easeInOut',
-  },
-});
-
-const IntroWelcomeBackground = () => (
-  <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          'linear-gradient(165deg, #fffdfb 0%, #faf7f4 28%, #f3f8ff 58%, #f5faf6 82%, #ffffff 100%)',
-      }}
-    />
-    <motion.div
-      className="absolute -top-[16%] -right-[10%] h-[56%] w-[76%] rounded-full opacity-[0.28] blur-[88px]"
-      style={{ background: 'radial-gradient(circle, #fca5a5 0%, #fecaca 35%, transparent 72%)' }}
-      {...waveMotion(24)}
-    />
-    <motion.div
-      className="absolute top-[28%] -left-[18%] h-[50%] w-[70%] rounded-full opacity-[0.24] blur-[96px]"
-      style={{ background: 'radial-gradient(circle, #93c5fd 0%, #bfdbfe 38%, transparent 72%)' }}
-      {...waveMotion(28, 2)}
-    />
-    <motion.div
-      className="absolute -bottom-[12%] right-[6%] h-[46%] w-[66%] rounded-full opacity-[0.22] blur-[92px]"
-      style={{ background: 'radial-gradient(circle, #86efac 0%, #bbf7d0 36%, transparent 74%)' }}
-      {...waveMotion(26, 4)}
-    />
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          'radial-gradient(ellipse 90% 55% at 50% -8%, rgba(255,255,255,0.95) 0%, transparent 58%)',
-      }}
-    />
-    <div
-      className="absolute inset-0 opacity-[0.45]"
-      style={{
-        backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.9) 1px, transparent 0)',
-        backgroundSize: '28px 28px',
-      }}
-    />
-  </div>
-);
 
 const IntroHeroLogo = () => (
   <motion.div
@@ -273,8 +219,8 @@ const Intro = () => {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#faf9f7] pb-36 font-['Cairo'] text-gray-900" dir="rtl">
-      <IntroWelcomeBackground />
+    <div className="relative min-h-screen overflow-x-hidden bg-[#fff9f5] pb-36 font-['Cairo'] text-gray-900" dir="rtl">
+      <AuthWelcomeBackground />
 
       <div className="relative z-20 flex items-center justify-between px-4 pt-5 sm:px-6">
         <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/75 px-3 py-1.5 shadow-sm backdrop-blur-md">
