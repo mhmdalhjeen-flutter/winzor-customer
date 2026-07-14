@@ -124,7 +124,8 @@ export default function ProgressiveCategoryReels({
       (entries) => {
         if (entries[0]?.isIntersecting) revealMore();
       },
-      { rootMargin: '200px' }
+      // Tight margin — do not prefetch off-screen offer images into the LCP window
+      { rootMargin: '0px', threshold: 0.01 }
     );
 
     obs.observe(el);

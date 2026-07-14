@@ -5,15 +5,19 @@ import VerifiedBadge from './VerifiedBadge';
 import { resolveOfferImage, resolveStoreLogo } from '../../utils/mediaUrl';
 
 /**
- * Home / rail offer card.
- * Always Cloudinary w_300 (no larger srcSet) to avoid downloading originals or 600w on mobile.
- * Only the LCP card sets priority → eager + fetchPriority=high.
+ * Home rail offer card.
+ *
+ * LCP investigation (production Home): first card image is typically a Facebook CDN
+ * JPG (fbcdn.net), NOT Cloudinary. Prioritize that single image at w_600 max;
+ * skip the store logo on the LCP card so it does not compete for bandwidth.
  */
 export default function MarketplaceOfferCard({ offer, onClick, topBadge, priority = false }) {
   const store = offer?.store;
   const isVerified = store?.isVerifiedStore;
-  const imageSrc = resolveOfferImage(offer, { width: 300 });
-  const storeLogoSrc = resolveStoreLogo(store, { width: 64 });
+  // LCP: up to w_600; other cards: w_300
+  const imageSrc = resolveOfferImage(offer, { width: priority ? 600 : 300 });
+  // Defer logo on LCP card — it steals bandwidth from the hero image
+  const storeLogoSrc = priority ? null : resolveStoreLogo(store, { width: 64 });
 
   return (
     <button
@@ -27,11 +31,11 @@ export default function MarketplaceOfferCard({ offer, onClick, topBadge, priorit
           <img
             src={imageSrc}
             alt={offer.title}
-            width={300}
-            height={533}
+            width={priority ? 600 : 300}
+            height={priority ? 960 : 480}
             loading={priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : 'low'}
-            decoding={priority ? 'async' : 'async'}
+            decoding="async"
             className="marketplace-offer-card__image"
           />
         ) : (

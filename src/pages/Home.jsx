@@ -113,7 +113,7 @@ const Home = () => {
     queryKey: queryKeys.offersReels(feedKey),
     queryFn: async () => {
       // First batch only — ProgressiveCategoryReels reveals more as user scrolls
-      const params = { limit: 4 };
+      const params = { limit: 2 };
       if (selectedRegionId) params.region = selectedRegionId;
       const { data } = await api.get('/offers/reels', { params });
       return data?.reels || [];

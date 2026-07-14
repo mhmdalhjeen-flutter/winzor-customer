@@ -110,12 +110,8 @@ p, label, li, td, th, textarea {
   cursor: grabbing;
 }
 body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("https://www.transparenttextures.com/patterns/cubes.png");
+  content: none;
+  display: none;
 }
 @keyframes floatBg {
   0% { transform: translateY(0px); }
