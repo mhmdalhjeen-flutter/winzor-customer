@@ -1,1 +1,0 @@
-function n(r,t=[]){if(Array.isArray(r))return r;if(!r||typeof r!="object")return[];const i=t.length?t:["items","data","list","results","offers","products","listings","competitions","draws","wins","notifications","boxes","favorites"];for(const s of i)if(Array.isArray(r[s]))return r[s];return[]}export{n as u};
