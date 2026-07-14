@@ -12,7 +12,7 @@ import api from '../api/axios';
 import { queryKeys } from '../lib/queryClient';
 import usePlatformSettings from '../hooks/usePlatformSettings';
 import { POINTS_FLOAT_EVENT } from '../utils/pointsAnimation';
-import logoImg from '../assets/logo/win-goldenstore-logo.png';
+import { BRAND_LOGO_64 } from '../utils/brandAssets';
 
 const HEADER_ICON_THEMES = {
   bell: {
@@ -264,9 +264,13 @@ const Header = () => {
               aria-label="الرئيسية"
             >
               <img
-                src={logoImg}
+                src={BRAND_LOGO_64}
                 alt=""
                 className="w-9 h-9 rounded-lg object-contain shadow-md shrink-0"
+                width={36}
+                height={36}
+                loading="eager"
+                decoding="async"
               />
               <span className="text-[15px] font-black text-gray-900 tracking-tight truncate">Win GoldenStore</span>
             </button>

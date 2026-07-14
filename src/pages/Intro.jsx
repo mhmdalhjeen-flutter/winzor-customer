@@ -13,7 +13,7 @@ import {
   loginPathWithRef,
   registerPathWithRef,
 } from '../utils/referralStorage';
-import logoImg from '../assets/win-goldenstore2222222.png';
+import { BRAND_LOGO_256 } from '../utils/brandAssets';
 import HorizontalSwipe from '../components/ui/HorizontalSwipe';
 import AuthWelcomeBackground from '../components/auth/AuthWelcomeBackground';
 
@@ -43,13 +43,14 @@ const IntroHeroLogo = () => (
         aria-hidden
       />
       <img
-        src={logoImg}
+        src={BRAND_LOGO_256}
         alt="WinGoldenStore"
         className="relative z-[1] h-[8.5rem] w-[8.5rem] object-contain drop-shadow-[0_18px_40px_rgba(15,23,42,0.14)] sm:h-[10.5rem] sm:w-[10.5rem] md:h-[12rem] md:w-[12rem]"
         width={192}
         height={192}
+        loading="eager"
+        fetchPriority="high"
         decoding="async"
-        style={{ imageRendering: '-webkit-optimize-contrast' }}
       />
     </div>
   </motion.div>

@@ -44,8 +44,8 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
     runWithVerification(performAdd, CART_VERIFICATION);
   };
 
-  const imageSrc = resolveOfferImage(offer, { width: 600 });
-  const imageSrcSet = cloudinarySrcSet(imageSrc, [300, 600]);
+  const imageSrc = resolveOfferImage(offer, { width: 300 });
+  const imageSrcSet = cloudinarySrcSet(imageSrc, [300]);
 
   return (
     <motion.div
@@ -58,7 +58,7 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
           <img
             src={imageSrc}
             srcSet={imageSrcSet}
-            sizes="(max-width: 640px) 300px, 600px"
+            sizes="300px"
             loading="lazy"
             decoding="async"
             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"

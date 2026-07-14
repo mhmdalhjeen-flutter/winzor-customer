@@ -39,8 +39,8 @@ const ProductCard = ({ product, storeId }) => {
     runWithVerification(performAdd, CART_VERIFICATION);
   };
 
-  const imageSrc = resolveProductImage(product, { width: 400 });
-  const imageSrcSet = cloudinarySrcSet(imageSrc, [300, 600]);
+  const imageSrc = resolveProductImage(product, { width: 300 });
+  const imageSrcSet = cloudinarySrcSet(imageSrc, [300]);
 
   return (
     <motion.div
@@ -53,7 +53,7 @@ const ProductCard = ({ product, storeId }) => {
           <img
             src={imageSrc}
             srcSet={imageSrcSet}
-            sizes="(max-width: 640px) 300px, 400px"
+            sizes="300px"
             alt=""
             loading="lazy"
             decoding="async"

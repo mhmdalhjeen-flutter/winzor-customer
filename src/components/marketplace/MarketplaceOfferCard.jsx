@@ -2,15 +2,18 @@ import React from 'react';
 import { ImageOff } from 'lucide-react';
 import OfferPriceDisplay, { getOfferBadge } from '../OfferPriceDisplay';
 import VerifiedBadge from './VerifiedBadge';
-import { resolveOfferImage, resolveStoreLogo, cloudinarySrcSet } from '../../utils/mediaUrl';
+import { resolveOfferImage, resolveStoreLogo } from '../../utils/mediaUrl';
 
+/**
+ * Home / rail offer card.
+ * Always Cloudinary w_300 (no larger srcSet) to avoid downloading originals or 600w on mobile.
+ * Only the LCP card sets priority → eager + fetchPriority=high.
+ */
 export default function MarketplaceOfferCard({ offer, onClick, topBadge, priority = false }) {
   const store = offer?.store;
   const isVerified = store?.isVerifiedStore;
-  // Cards: w_300 primary; priority (LCP) uses w_600 for sharper first paint
-  const imageSrc = resolveOfferImage(offer, { width: priority ? 600 : 300 });
-  const imageSrcSet = cloudinarySrcSet(offer?.image || imageSrc, [300, 600]);
-  const storeLogoSrc = resolveStoreLogo(store, { width: 80 });
+  const imageSrc = resolveOfferImage(offer, { width: 300 });
+  const storeLogoSrc = resolveStoreLogo(store, { width: 64 });
 
   return (
     <button
@@ -23,12 +26,12 @@ export default function MarketplaceOfferCard({ offer, onClick, topBadge, priorit
         {imageSrc ? (
           <img
             src={imageSrc}
-            srcSet={imageSrcSet}
-            sizes="(max-width: 640px) 70vw, 300px"
             alt={offer.title}
+            width={300}
+            height={533}
             loading={priority ? 'eager' : 'lazy'}
-            fetchPriority={priority ? 'high' : 'auto'}
-            decoding={priority ? 'sync' : 'async'}
+            fetchPriority={priority ? 'high' : 'low'}
+            decoding={priority ? 'async' : 'async'}
             className="marketplace-offer-card__image"
           />
         ) : (
@@ -47,8 +50,11 @@ export default function MarketplaceOfferCard({ offer, onClick, topBadge, priorit
           <img
             src={storeLogoSrc}
             alt=""
+            width={64}
+            height={64}
             className="marketplace-offer-card__logo"
             loading="lazy"
+            fetchPriority="low"
             decoding="async"
           />
         )}

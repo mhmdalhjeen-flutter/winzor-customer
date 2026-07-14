@@ -113,7 +113,7 @@ const Home = () => {
     queryKey: queryKeys.offersReels(feedKey),
     queryFn: async () => {
       // First batch only — ProgressiveCategoryReels reveals more as user scrolls
-      const params = { limit: 8 };
+      const params = { limit: 4 };
       if (selectedRegionId) params.region = selectedRegionId;
       const { data } = await api.get('/offers/reels', { params });
       return data?.reels || [];
@@ -160,13 +160,6 @@ const Home = () => {
 
   const searchPlaceholder = (
     <div className="max-w-6xl mx-auto px-1.5 sm:px-2 h-14 rounded-2xl bg-white/70 border border-gray-100 animate-pulse" />
-  );
-
-  const competitionsPlaceholder = (
-    <div className="max-w-6xl mx-auto px-1.5 sm:px-2 grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div className="h-32 rounded-[24px] bg-white border border-gray-100 shadow-sm animate-pulse" />
-      <div className="h-32 rounded-[24px] bg-white border border-gray-100 shadow-sm animate-pulse hidden md:block" />
-    </div>
   );
 
   return (
@@ -232,8 +225,8 @@ const Home = () => {
         </Suspense>
 
         {/* Competitions / rewards teasers — below fold */}
-        <DeferredMount rootMargin="200px" placeholder={competitionsPlaceholder}>
-          <Suspense fallback={competitionsPlaceholder}>
+        <DeferredMount rootMargin="40px" placeholder={null}>
+          <Suspense fallback={null}>
             <FeaturedCompetitions />
           </Suspense>
         </DeferredMount>

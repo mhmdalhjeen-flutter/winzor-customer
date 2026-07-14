@@ -52,7 +52,7 @@ export function optimizeCloudinaryUrl(url, options = {}) {
 
   if (!rest) return url;
 
-  const transforms = ['f_auto', 'q_auto'];
+  const transforms = ['f_auto', 'q_auto', 'c_limit'];
   if (options.width) transforms.push(`w_${Number(options.width)}`);
   if (options.height) transforms.push(`h_${Number(options.height)}`);
   if (options.crop) transforms.push(`c_${options.crop}`);
@@ -109,22 +109,24 @@ export function resolveProductImage(product, options = {}) {
   return null;
 }
 
-export function resolveStoreLogo(store, options = { width: 150 }) {
+export function resolveStoreLogo(store, options = {}) {
   if (!store) return null;
-  const direct = resolveImageUrl(store.logo, options);
+  const opts = { width: 64, ...options };
+  const direct = resolveImageUrl(store.logo, opts);
   if (direct) return direct;
   if (store.hasLogo && store._id) {
-    return resolveImageUrl(`/stores/${store._id}/logo`, options);
+    return resolveImageUrl(`/stores/${store._id}/logo`, opts);
   }
   return null;
 }
 
-export function resolveStoreCover(store, options = { width: 800 }) {
+export function resolveStoreCover(store, options = {}) {
   if (!store) return null;
-  const direct = resolveImageUrl(store.coverImage, options);
+  const opts = { width: 800, ...options };
+  const direct = resolveImageUrl(store.coverImage, opts);
   if (direct) return direct;
   if (store.hasCoverImage && store._id) {
-    return resolveImageUrl(`/stores/${store._id}/cover`, options);
+    return resolveImageUrl(`/stores/${store._id}/cover`, opts);
   }
   return null;
 }

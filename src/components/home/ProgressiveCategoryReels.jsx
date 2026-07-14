@@ -3,13 +3,15 @@ import CategoryCarousel, { buildMultiCategoryViewerState } from '../marketplace/
 
 const OfferReelViewer = lazy(() => import('../marketplace/OfferReelViewer'));
 
-const INITIAL_OFFERS = 2;
-const OFFERS_BATCH = 3;
+const INITIAL_OFFERS = 1;
+const OFFERS_BATCH = 2;
 const INITIAL_PRODUCTS = 2;
-const PRODUCTS_BATCH = 3;
+const PRODUCTS_BATCH = 2;
 
 function getOffersGate(totalOffers) {
-  return Math.min(INITIAL_OFFERS, totalOffers);
+  // Do not unlock products until at least 2 offer slots revealed (or all offers if fewer)
+  if (totalOffers <= 1) return totalOffers;
+  return Math.min(2, totalOffers);
 }
 
 function offersReadyForProducts(offerLimit, totalOffers) {

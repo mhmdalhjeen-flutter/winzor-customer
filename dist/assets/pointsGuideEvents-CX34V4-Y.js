@@ -1,0 +1,1 @@
+var e=`points-guide-enter-card`,t=`points-guide-referral-cards`;function n(e){window.requestAnimationFrame(()=>{window.dispatchEvent(new CustomEvent(e))})}export{t as n,n as r,e as t};
