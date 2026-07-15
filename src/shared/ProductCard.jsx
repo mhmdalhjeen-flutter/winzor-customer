@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, memo } from 'react';
 import { ShoppingCart, Eye, Check, Loader2, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatPrice } from '../utils/currency';
@@ -43,10 +42,9 @@ const ProductCard = ({ product, storeId }) => {
   const imageSrcSet = cloudinarySrcSet(imageSrc, [300]);
 
   return (
-    <motion.div
-      whileHover={{ y: -3 }}
+    <div
       onClick={() => navigate(`/product/${product._id}`)}
-      className="bg-white rounded-[24px] border border-gray-100 overflow-hidden shadow-sm cursor-pointer flex flex-col"
+      className="bg-white rounded-[24px] border border-gray-100 overflow-hidden shadow-sm cursor-pointer flex flex-col transition-transform duration-200 hover:-translate-y-[3px]"
     >
       <div className="aspect-square bg-gray-50 relative">
         {imageSrc ? (
@@ -88,8 +86,8 @@ const ProductCard = ({ product, storeId }) => {
           </button>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };
 
-export default ProductCard;
+export default memo(ProductCard);

@@ -150,49 +150,63 @@ const GoogleSignInButton = ({
     setLoadFailed(false);
 
     let cancelled = false;
+    let idleId;
+    let timeoutId;
     const clientId = String(import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
-    loadGoogleSdk()
-      .then(async () => {
-        if (cancelled || !window.google?.accounts?.id || !clientId) return;
+    const startSdk = () => {
+      if (cancelled) return;
+      loadGoogleSdk()
+        .then(async () => {
+          if (cancelled || !window.google?.accounts?.id || !clientId) return;
 
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: handleGoogleCredential,
-          auto_select: false,
-          cancel_on_tap_outside: true,
-        });
-
-        const host = hiddenHostRef.current;
-        hiddenBtnRef.current = null;
-        if (host) {
-          host.innerHTML = '';
-          const mount = document.createElement('div');
-          mount.id = HIDDEN_BTN_ID;
-          host.appendChild(mount);
-          window.google.accounts.id.renderButton(mount, {
-            theme: 'outline',
-            size: 'large',
-            type: 'standard',
-            text: 'signin_with',
-            width: 320,
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCredential,
+            auto_select: false,
+            cancel_on_tap_outside: true,
           });
 
-          const hiddenBtn = await waitForHiddenGoogleButton(mount);
-          if (cancelled) return;
-          hiddenBtnRef.current = hiddenBtn;
-          if (hiddenBtn) setReady(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setReady(false);
-          setLoadFailed(true);
-        }
-      });
+          const host = hiddenHostRef.current;
+          hiddenBtnRef.current = null;
+          if (host) {
+            host.innerHTML = '';
+            const mount = document.createElement('div');
+            mount.id = HIDDEN_BTN_ID;
+            host.appendChild(mount);
+            window.google.accounts.id.renderButton(mount, {
+              theme: 'outline',
+              size: 'large',
+              type: 'standard',
+              text: 'signin_with',
+              width: 320,
+            });
+
+            const hiddenBtn = await waitForHiddenGoogleButton(mount);
+            if (cancelled) return;
+            hiddenBtnRef.current = hiddenBtn;
+            if (hiddenBtn) setReady(true);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setReady(false);
+            setLoadFailed(true);
+          }
+        });
+    };
+
+    // Defer Google SDK until after first paint so login UI paints first
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(startSdk, { timeout: 2000 });
+    } else {
+      timeoutId = window.setTimeout(startSdk, 1);
+    }
 
     return () => {
       cancelled = true;
+      if (idleId != null && window.cancelIdleCallback) window.cancelIdleCallback(idleId);
+      if (timeoutId) window.clearTimeout(timeoutId);
       hiddenBtnRef.current = null;
       setReady(false);
     };
@@ -235,7 +249,7 @@ const GoogleSignInButton = ({
         <span className="text-center leading-snug">{label}</span>
       </button>
 
-      <p className="text-center text-[10px] font-bold text-white/45">الأسرع والأكثر أمانًا</p>
+      <p className="text-center text-[10px] font-bold text-white/70">الأسرع والأكثر أمانًا</p>
 
       <div
         ref={hiddenHostRef}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { ImageOff } from 'lucide-react';
 import OfferPriceDisplay, { getOfferBadge } from '../OfferPriceDisplay';
 import VerifiedBadge from './VerifiedBadge';
@@ -11,7 +11,7 @@ import { resolveOfferImage, resolveStoreLogo } from '../../utils/mediaUrl';
  * JPG (fbcdn.net), NOT Cloudinary. Prioritize that single image at w_600 max;
  * skip the store logo on the LCP card so it does not compete for bandwidth.
  */
-export default function MarketplaceOfferCard({ offer, onClick, topBadge, priority = false }) {
+function MarketplaceOfferCard({ offer, onClick, topBadge, priority = false }) {
   const store = offer?.store;
   const isVerified = store?.isVerifiedStore;
   // LCP: up to w_600; other cards: w_300
@@ -80,3 +80,5 @@ export default function MarketplaceOfferCard({ offer, onClick, topBadge, priorit
     </button>
   );
 }
+
+export default memo(MarketplaceOfferCard);

@@ -12,6 +12,11 @@ export default defineConfig({
   build: {
     target: 'es2020',
     cssCodeSplit: true,
+    modulePreload: {
+      // Avoid preloading every async chunk on Home — only the entry graph
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((d) => !/vendor-(swiper|motion)|html5-qrcode|HorizontalSwipe|PointsBalance|Verification|OfferReel|FloatingCode/i.test(d)),
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -24,6 +29,7 @@ export default defineConfig({
           if (id.includes('axios')) return 'vendor-axios';
           if (id.includes('swiper')) return 'vendor-swiper';
           if (id.includes('lucide-react')) return 'vendor-icons';
+          if (id.includes('html5-qrcode')) return 'vendor-qr';
           return undefined;
         },
       },

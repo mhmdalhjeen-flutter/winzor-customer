@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, Suspense, lazy } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, Suspense, lazy, memo } from 'react';
 import CategoryCarousel, { buildMultiCategoryViewerState } from '../marketplace/CategoryCarousel';
 
 const OfferReelViewer = lazy(() => import('../marketplace/OfferReelViewer'));
@@ -19,7 +19,7 @@ function offersReadyForProducts(offerLimit, totalOffers) {
   return offerLimit >= getOffersGate(totalOffers);
 }
 
-export default function ProgressiveCategoryReels({
+function ProgressiveCategoryReels({
   reels = [],
   favoriteIds = new Set(),
   onToggleFavorite,
@@ -132,36 +132,39 @@ export default function ProgressiveCategoryReels({
     return () => obs.disconnect();
   }, [reels, visibleCategoryCount, visibleOffersByCategory, visibleProductsByCategory, revealMore]);
 
-  const visibleReels = reels.slice(0, visibleCategoryCount).map((reel, idx) => {
-    const offerLimit = visibleOffersByCategory[idx] ?? INITIAL_OFFERS;
-    const totalOffers = reel?.offers?.length || 0;
-    const totalProducts = reel?.products?.length || 0;
-    const productsUnlocked = offersReadyForProducts(offerLimit, totalOffers);
-    const productLimit = productsUnlocked ? (visibleProductsByCategory[idx] ?? 0) : 0;
+  const visibleReels = useMemo(
+    () => reels.slice(0, visibleCategoryCount).map((reel, idx) => {
+      const offerLimit = visibleOffersByCategory[idx] ?? INITIAL_OFFERS;
+      const totalOffers = reel?.offers?.length || 0;
+      const totalProducts = reel?.products?.length || 0;
+      const productsUnlocked = offersReadyForProducts(offerLimit, totalOffers);
+      const productLimit = productsUnlocked ? (visibleProductsByCategory[idx] ?? 0) : 0;
 
-    return {
-      ...reel,
-      offers: (reel.offers || []).slice(0, offerLimit),
-      products: (reel.products || []).slice(0, productLimit),
-    };
-  });
-
-  const findReelIndex = (reel) => reels.findIndex(
-    (r) => (r.categoryId || r.categoryName) === (reel.categoryId || reel.categoryName)
+      return {
+        ...reel,
+        offers: (reel.offers || []).slice(0, offerLimit),
+        products: (reel.products || []).slice(0, productLimit),
+      };
+    }),
+    [reels, visibleCategoryCount, visibleOffersByCategory, visibleProductsByCategory]
   );
 
-  const openOfferViewer = (reel, offerIndex) => {
-    const reelIndex = findReelIndex(reel);
+  const openOfferViewer = useCallback((reel, offerIndex) => {
+    const reelIndex = reels.findIndex(
+      (r) => (r.categoryId || r.categoryName) === (reel.categoryId || reel.categoryName)
+    );
     const { offers, boundaries, initialIndex } = buildMultiCategoryViewerState(
       reels,
       Math.max(reelIndex, 0),
       offerIndex
     );
     setViewer({ offers, boundaries, initialIndex, multiCategory: true });
-  };
+  }, [reels]);
 
-  const openProductViewer = (reel, productIndex) => {
-    const reelIndex = findReelIndex(reel);
+  const openProductViewer = useCallback((reel, productIndex) => {
+    const reelIndex = reels.findIndex(
+      (r) => (r.categoryId || r.categoryName) === (reel.categoryId || reel.categoryName)
+    );
     const { offers, boundaries, initialIndex } = buildMultiCategoryViewerState(
       reels,
       Math.max(reelIndex, 0),
@@ -169,7 +172,9 @@ export default function ProgressiveCategoryReels({
       productIndex
     );
     setViewer({ offers, boundaries, initialIndex, multiCategory: true });
-  };
+  }, [reels]);
+
+  const closeViewer = useCallback(() => setViewer(null), []);
 
   const lastIdx = visibleCategoryCount - 1;
   const lastReel = reels[lastIdx];
@@ -218,13 +223,13 @@ export default function ProgressiveCategoryReels({
 
       {hasMore && (
         <div ref={sentinelRef} className="h-12 flex items-center justify-center">
-          <span className="text-gray-400 text-xs font-bold">جاري تحميل المزيد...</span>
+          <span className="text-gray-600 text-xs font-bold">جاري تحميل المزيد...</span>
         </div>
       )}
 
       {!hasMore && reels.length > 0 && (
         <div className="h-8 flex items-center justify-center">
-          <span className="text-gray-300 text-xs font-bold">— انتهت العروض —</span>
+          <span className="text-gray-500 text-xs font-bold">— انتهت العروض —</span>
         </div>
       )}
 
@@ -235,7 +240,7 @@ export default function ProgressiveCategoryReels({
             boundaries={viewer.boundaries}
             initialIndex={viewer.initialIndex}
             multiCategory={viewer.multiCategory}
-            onClose={() => setViewer(null)}
+            onClose={closeViewer}
             favoriteIds={favoriteIds}
             onToggleFavorite={onToggleFavorite}
           />
@@ -244,3 +249,5 @@ export default function ProgressiveCategoryReels({
     </>
   );
 }
+
+export default memo(ProgressiveCategoryReels);

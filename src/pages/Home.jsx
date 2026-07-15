@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy, useMemo } from 'react';
+import React, { useState, useEffect, Suspense, lazy, useMemo, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/axios';
@@ -133,7 +133,7 @@ const Home = () => {
     return normalizedReels.filter((reel) => reelMatchesCategory(reel, effectiveCategoryId, maps));
   }, [normalizedReels, effectiveCategoryId, categories]);
 
-  const handleToggleFavorite = async (offer) => {
+  const handleToggleFavorite = useCallback(async (offer) => {
     const id = String(offer._id);
     setFavoriteIdsOverride((prev) => {
       const base = prev ?? new Set(favoritesData?.favoriteIds ?? []);
@@ -147,16 +147,16 @@ const Home = () => {
     } catch {
       setFavoriteIdsOverride(null);
     }
-  };
+  }, [favoritesData?.favoriteIds]);
+
+  const resetFilters = useCallback(() => {
+    setRegionPath([]);
+    setCategoryPath([]);
+  }, []);
 
   const isLoadingOffers = reelsLoading;
   const hasOffers = displayReels?.length > 0;
   const hasActiveFilters = regionPath.length > 0 || categoryPath.length > 0;
-
-  const resetFilters = () => {
-    setRegionPath([]);
-    setCategoryPath([]);
-  };
 
   const searchPlaceholder = (
     <div className="max-w-6xl mx-auto px-1.5 sm:px-2 h-14 rounded-2xl bg-white/70 border border-gray-100 animate-pulse" />
