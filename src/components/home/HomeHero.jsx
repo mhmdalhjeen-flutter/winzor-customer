@@ -87,7 +87,7 @@ export default function HomeHero() {
                   width={44}
                   height={44}
                   loading="eager"
-                  fetchPriority="high"
+                  fetchpriority="high"
                   decoding="async"
                 />
               </span>

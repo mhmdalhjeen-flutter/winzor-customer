@@ -2,39 +2,64 @@ import { API_URL } from '../lib/apiUrl';
 
 const ABSOLUTE_SRC_RE = /^(https?:|data:|blob:)/i;
 const CLOUDINARY_HOST_RE = /^(https?:)?\/\/res\.cloudinary\.com\//i;
-const HEAVY_REMOTE_HOST_RE =
-  /(fbcdn\.net|facebook\.com|cdninstagram\.com|googleusercontent\.com|gstatic\.com|ggpht\.com)/i;
+/** Single Cloudinary transform token (w_300, f_auto, c_fill, …) — not a folder name. */
+const CLOUDINARY_TRANSFORM_TOKEN_RE =
+  /^(a|ar|b|bo|c|co|cs|d|dl|dn|du|e|f|fl|g|h|l|o|p|q|r|t|u|w|x|y|z|dpr|if|so|eo|ac|af|br|vs)[_:].+/i;
 
 /**
- * Display-only image optimizer.
+ * Display-only image resolver (parity with Flutter media_url.dart).
  *
- * Production Home LCP is the first offer card <img>. Catalog images are often
- * Facebook CDN (fbcdn.net) / Google thumbs — NOT Cloudinary uploads. Rewriting
- * `/upload/` transforms does nothing for those hosts.
+ * - Absolute http(s)/data/blob → use as-is (optimize Cloudinary /upload/ only)
+ * - Relative /offers|/products|/stores/... → prefix API base
+ * - Invalid / non-URL strings (e.g. accidental text in image fields) → null
  *
- * Strategy (does not change API/DB fields):
- * 1. Native Cloudinary delivery → f_auto,q_auto,c_limit,w_*
- * 2. Else if VITE_CLOUDINARY_CLOUD_NAME → image/fetch with same transforms
- * 3. Else Facebook CDN → smaller ctp/stp size params
- * 4. Else heavy remotes → wsrv.nl resize proxy (webp)
+ * Does not change API responses or database fields.
+ * Does not proxy Facebook/Google through Cloudinary fetch or wsrv.nl.
  */
-
-const CLOUD_NAME = String(import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '').trim();
 
 export function isCloudinaryUrl(url) {
   if (!url || typeof url !== 'string') return false;
-  return CLOUDINARY_HOST_RE.test(url) && /\/(upload|fetch)\//i.test(url);
+  return CLOUDINARY_HOST_RE.test(url) && /\/upload\//i.test(url);
+}
+
+/** True when the value is safe to use as an <img src>. */
+export function isDisplayableImageSrc(src) {
+  if (!src || typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (ABSOLUTE_SRC_RE.test(trimmed)) return true;
+  // API-relative media paths only (not arbitrary relative text)
+  return (
+    trimmed.startsWith('/offers/')
+    || trimmed.startsWith('/products/')
+    || trimmed.startsWith('/stores/')
+    || trimmed.startsWith('/brand/')
+    || trimmed.startsWith('/uploads/')
+  );
+}
+
+function isCloudinaryTransformSegment(seg) {
+  if (!seg || /^v\d+$/i.test(seg)) return false;
+  const parts = seg.split(',');
+  if (parts.length === 0) return false;
+  return parts.every((part) => CLOUDINARY_TRANSFORM_TOKEN_RE.test(part));
 }
 
 function buildTransformSegment(options = {}) {
-  const parts = ['f_auto', 'q_auto', 'c_limit'];
+  const parts = ['f_auto', 'q_auto'];
   if (options.width) parts.push(`w_${Number(options.width)}`);
   if (options.height) parts.push(`h_${Number(options.height)}`);
   if (options.crop) parts.push(`c_${options.crop}`);
   return parts.join(',');
 }
 
-function optimizeCloudinaryUploadUrl(url, options = {}) {
+/**
+ * Insert/replace Cloudinary transforms after /upload/ on delivery URLs.
+ * Non-Cloudinary absolute URLs are returned unchanged.
+ */
+export function optimizeCloudinaryUrl(url, options = {}) {
+  if (!url || typeof url !== 'string' || !isCloudinaryUrl(url)) return url;
+
   const marker = '/upload/';
   const idx = url.indexOf(marker);
   if (idx === -1) return url;
@@ -44,13 +69,8 @@ function optimizeCloudinaryUploadUrl(url, options = {}) {
 
   const slash = rest.indexOf('/');
   const firstSeg = slash === -1 ? rest : rest.slice(0, slash);
-  const isVersion = /^v\d+$/i.test(firstSeg);
-  const looksLikeTransform =
-    !isVersion &&
-    firstSeg.length > 0 &&
-    (/^[^/]*_/i.test(firstSeg) || firstSeg.includes(','));
 
-  if (looksLikeTransform) {
+  if (isCloudinaryTransformSegment(firstSeg)) {
     rest = slash === -1 ? '' : rest.slice(slash + 1);
   }
   if (!rest) return url;
@@ -58,86 +78,20 @@ function optimizeCloudinaryUploadUrl(url, options = {}) {
   return `${prefix}${buildTransformSegment(options)}/${rest}`;
 }
 
-function buildWeservUrl(url, width = 600) {
-  const w = Math.max(160, Math.min(Number(width) || 600, 600));
-  const params = new URLSearchParams({
-    url: url.replace(/^https?:\/\//i, ''),
-    w: String(w),
-    q: '70',
-    output: 'webp',
-    fit: 'inside',
-  });
-  return `https://wsrv.nl/?${params.toString()}`;
-}
-
-function buildCloudinaryFetchUrl(url, options = {}) {
-  if (!CLOUD_NAME) return null;
-  const transforms = buildTransformSegment(options);
-  return `https://res.cloudinary.com/${CLOUD_NAME}/image/fetch/${transforms}/${encodeURIComponent(url)}`;
-}
-
-/**
- * Master display optimizer for absolute image URLs.
- * @param {string} url
- * @param {{ width?: number, height?: number, crop?: string }} [options]
- */
-export function optimizeRemoteImageUrl(url, options = {}) {
-  if (!url || typeof url !== 'string') return url;
-  const trimmed = url.trim();
-  if (!trimmed || /^(data:|blob:)/i.test(trimmed)) return trimmed;
-  if (trimmed.startsWith('/brand/')) return trimmed;
-
-  const width = options.width || 600;
-  const opts = { ...options, width };
-
-  if (CLOUDINARY_HOST_RE.test(trimmed) && trimmed.includes('/upload/')) {
-    return optimizeCloudinaryUploadUrl(trimmed, opts);
-  }
-  if (CLOUDINARY_HOST_RE.test(trimmed) && trimmed.includes('/fetch/')) {
-    return trimmed;
-  }
-
-  if (!/^https?:\/\//i.test(trimmed)) return trimmed;
-
-  const viaCloudinary = buildCloudinaryFetchUrl(trimmed, opts);
-  if (viaCloudinary) return viaCloudinary;
-
-  // Facebook/Google/Instagram originals are the Home LCP weight — always resize when
-  // Cloudinary fetch is unavailable (FB ctp/stp alone is not reliable for byte savings).
-  if (HEAVY_REMOTE_HOST_RE.test(trimmed)) {
-    return buildWeservUrl(trimmed, width);
-  }
-
-  return trimmed;
-}
-
-/** @deprecated Prefer optimizeRemoteImageUrl — kept so existing imports keep working. */
-export function optimizeCloudinaryUrl(url, options = {}) {
-  return optimizeRemoteImageUrl(url, options);
-}
-
 export function cloudinarySrcSet(url, widths = [300, 600]) {
-  if (!url || typeof url !== 'string') return undefined;
-  if (
-    !CLOUDINARY_HOST_RE.test(url) &&
-    !CLOUD_NAME &&
-    !HEAVY_REMOTE_HOST_RE.test(url)
-  ) {
-    return undefined;
-  }
+  if (!isCloudinaryUrl(url)) return undefined;
   return widths
-    .map((w) => `${optimizeRemoteImageUrl(url, { width: w })} ${w}w`)
+    .map((w) => `${optimizeCloudinaryUrl(url, { width: w })} ${w}w`)
     .join(', ');
 }
 
 export function resolveImageUrl(src, options = {}) {
-  if (!src || typeof src !== 'string') return null;
+  if (!isDisplayableImageSrc(src)) return null;
   const trimmed = src.trim();
-  if (!trimmed) return null;
 
   if (ABSOLUTE_SRC_RE.test(trimmed)) {
     if (/^(data:|blob:)/i.test(trimmed)) return trimmed;
-    return optimizeRemoteImageUrl(trimmed, options);
+    return optimizeCloudinaryUrl(trimmed, options);
   }
 
   const base = API_URL.replace(/\/+$/, '');
@@ -146,6 +100,11 @@ export function resolveImageUrl(src, options = {}) {
 }
 
 export const resolveMediaSrc = resolveImageUrl;
+
+/** Alias kept for callers that used the remote-optimizer name. */
+export function optimizeRemoteImageUrl(url, options = {}) {
+  return optimizeCloudinaryUrl(url, options);
+}
 
 export function resolveOfferImage(offer, options = {}) {
   if (!offer) return null;

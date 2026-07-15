@@ -164,7 +164,7 @@ const OfferDetail = () => {
             width={600}
             height={400}
             loading="eager"
-            fetchPriority="high"
+            fetchpriority="high"
             decoding="async"
           />
         ) : (

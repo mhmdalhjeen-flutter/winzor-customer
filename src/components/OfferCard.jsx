@@ -44,7 +44,7 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
   };
 
   const imageSrc = resolveOfferImage(offer, { width: 300 });
-  const imageSrcSet = cloudinarySrcSet(imageSrc, [300]);
+  const imageSrcSet = cloudinarySrcSet(offer?.image, [300, 600]);
 
   return (
     <div

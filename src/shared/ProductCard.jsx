@@ -39,7 +39,7 @@ const ProductCard = ({ product, storeId }) => {
   };
 
   const imageSrc = resolveProductImage(product, { width: 300 });
-  const imageSrcSet = cloudinarySrcSet(imageSrc, [300]);
+  const imageSrcSet = cloudinarySrcSet(product?.image, [300, 600]);
 
   return (
     <div

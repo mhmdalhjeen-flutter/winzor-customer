@@ -338,7 +338,7 @@ const Register = () => {
               width={144}
               height={144}
               loading="eager"
-              fetchPriority="high"
+              fetchpriority="high"
               decoding="async"
             />
           </div>

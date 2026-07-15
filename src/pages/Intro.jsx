@@ -50,7 +50,7 @@ const IntroHeroLogo = () => (
         width={192}
         height={192}
         loading="eager"
-        fetchPriority="high"
+        fetchpriority="high"
         decoding="async"
       />
     </div>

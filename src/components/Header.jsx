@@ -275,7 +275,7 @@ const Header = () => {
                 width={36}
                 height={36}
                 loading="eager"
-                fetchPriority="high"
+                fetchpriority="high"
                 decoding="async"
               />
               <span className="text-[15px] font-black text-gray-900 tracking-tight truncate">Win GoldenStore</span>

@@ -112,8 +112,7 @@ const Home = () => {
   const { data: reelsData, isLoading: reelsLoading } = useQuery({
     queryKey: queryKeys.offersReels(feedKey),
     queryFn: async () => {
-      // First batch only — ProgressiveCategoryReels reveals more as user scrolls
-      const params = { limit: 2 };
+      const params = { limit: 20 };
       if (selectedRegionId) params.region = selectedRegionId;
       const { data } = await api.get('/offers/reels', { params });
       return data?.reels || [];
@@ -169,6 +168,7 @@ const Home = () => {
       <div className="relative z-10 space-y-4 sm:space-y-5 pb-20">
         <HomeHero />
 
+        {/* Offers first — LCP element is the first offer card image */}
         <div id="home-offers" className="max-w-6xl mx-auto space-y-3 sm:space-y-4 scroll-mt-4">
           <div className="flex items-center justify-between gap-2 px-1.5 sm:px-2">
             <h3 className="text-base sm:text-lg font-black text-gray-900 flex items-center gap-2">
@@ -224,7 +224,7 @@ const Home = () => {
           )}
         </Suspense>
 
-        {/* Competitions / rewards teasers — below fold */}
+        {/* Competitions — below fold, mount when near viewport */}
         <DeferredMount rootMargin="40px" placeholder={null}>
           <Suspense fallback={null}>
             <FeaturedCompetitions />
