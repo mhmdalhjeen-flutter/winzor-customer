@@ -375,21 +375,19 @@ const Register = () => {
 
               <div className="space-y-3">
                 {showGoogle && (
-                  <div className="relative register-premium-google">
+                  <div className="relative register-premium-google [&_button]:relative [&_button]:z-[1] [&_button]:min-h-[4.35rem] [&_button]:rounded-[1.35rem] [&_button]:border-2 [&_button]:border-white [&_button]:px-5 [&_button]:py-5 [&_button]:text-base [&_button]:font-black [&_button]:shadow-[0_14px_36px_rgba(66,133,244,0.22),0_6px_18px_rgba(15,23,42,0.08)] [&_button]:ring-2 [&_button]:ring-blue-100 [&_svg]:h-9 [&_svg]:w-9 [&_p]:hidden">
                     <div className="pointer-events-none absolute -inset-0.5 rounded-[1.4rem] bg-gradient-to-r from-[#4285F4] via-[#EA4335] to-[#34A853] opacity-25 blur-[2px]" aria-hidden />
-                    <div className="relative z-[1]">
-                      <GoogleSignInButton
-                        label="المتابعة باستخدام Google"
-                        onSuccess={handleSocialSuccess}
-                        onStart={startSocialLoading}
-                        onError={(msg) => {
-                          setError(msg);
-                          handleSocialError(msg);
-                        }}
-                        disabled={busy}
-                        loading={socialLoading}
-                      />
-                    </div>
+                    <GoogleSignInButton
+                      label="المتابعة باستخدام Google"
+                      onSuccess={handleSocialSuccess}
+                      onStart={startSocialLoading}
+                      onError={(msg) => {
+                        setError(msg);
+                        handleSocialError(msg);
+                      }}
+                      disabled={busy}
+                      loading={socialLoading}
+                    />
                   </div>
                 )}
 

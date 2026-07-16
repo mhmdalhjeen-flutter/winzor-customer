@@ -8,6 +8,16 @@ export default defineConfig({
     port: 5173,
     // يمنع Vite من التبديل إلى 5174 — يجب أن يطابق Authorized JavaScript origins في Google
     strictPort: true,
+    // Match production _headers: GIS popup must postMessage back to opener after account select.
+    // https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid#cross_origin_opener_policy
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    },
+  },
+  preview: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    },
   },
   build: {
     target: 'es2020',
