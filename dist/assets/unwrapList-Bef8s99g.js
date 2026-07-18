@@ -1,1 +1,0 @@
-function e(e,t=[]){if(Array.isArray(e))return e;if(!e||typeof e!=`object`)return[];let n=t.length?t:[`items`,`data`,`list`,`results`,`offers`,`products`,`listings`,`competitions`,`draws`,`wins`,`notifications`,`boxes`,`favorites`];for(let t of n)if(Array.isArray(e[t]))return e[t];return[]}export{e as t};

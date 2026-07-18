@@ -1,0 +1,1 @@
+function e(e,t=null){try{let n=localStorage.getItem(e);return n==null||n===``?t:JSON.parse(n)}catch{return t}}function t(t=null){return e(`user`,t)}export{e as n,t};
