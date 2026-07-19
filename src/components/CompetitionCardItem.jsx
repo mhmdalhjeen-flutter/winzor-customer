@@ -12,7 +12,7 @@ import { queryKeys } from '../lib/queryClient';
 import { commitPointsUpdate } from '../utils/pointsAnimation';
 import { resolveImageUrl } from '../utils/mediaUrl';
 import { useSecondTick } from '../hooks/useSecondTick';
-import CompetitionCountdownLabel, { formatCompetitionCountdownClock } from './CompetitionCountdownLabel';
+import CompetitionCountdownLabel, { formatCompetitionCountdown } from './CompetitionCountdownLabel';
 
 const getRemaining = (endDate) => {
   if (!endDate) return null;
@@ -230,11 +230,10 @@ export default function CompetitionCardItem({
           </div>
 
           {remaining && !remaining.ended && (
-            <div className="text-center bg-white/10 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl border border-white/15 shrink-0 min-w-[4.5rem] sm:min-w-[5rem]">
+            <div className="text-center shrink-0 min-w-[5.5rem] sm:min-w-[6.25rem] rounded-xl border border-amber-300/30 bg-gradient-to-br from-amber-500/25 via-orange-500/15 to-amber-600/10 px-2.5 py-2 sm:px-3 sm:py-2.5 shadow-[0_4px_14px_rgba(251,191,36,0.12)]">
               <CompetitionCountdownLabel
-                time={formatCompetitionCountdownClock(competition.endDate)}
-                labelClassName="text-[9px] sm:text-[10px] text-white/80 font-bold leading-tight mb-1"
-                timeClassName="text-sm sm:text-base font-black text-white tabular-nums leading-none tracking-wide"
+                variant="dark"
+                time={formatCompetitionCountdown(competition.endDate)}
               />
             </div>
           )}

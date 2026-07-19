@@ -12,7 +12,7 @@ import { queryKeys } from '../lib/queryClient';
 import { commitPointsUpdate } from '../utils/pointsAnimation';
 import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
 import { useSecondTick } from '../hooks/useSecondTick';
-import CompetitionCountdownLabel from '../components/CompetitionCountdownLabel';
+import CompetitionCountdownLabel, { formatCompetitionCountdown } from '../components/CompetitionCountdownLabel';
 
 const getRemaining = (endDate) => {
   if (!endDate) return null;
@@ -145,13 +145,11 @@ const CompetitionDetail = () => {
           <span className="flex items-center gap-1"><Users size={14} /> {competition.participantsCount || 0} مشارك</span>
           {competition.location && <span className="flex items-center gap-1"><MapPin size={14} /> {competition.location}</span>}
           {remaining && !remaining.ended && (
-            <span className="inline-flex items-center gap-1">
-              <Clock size={14} />
+            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-orange-50 px-2.5 py-1">
+              <Clock size={14} className="text-amber-600 shrink-0" />
               <CompetitionCountdownLabel
-                time={`${remaining.days}ي ${remaining.hours}س`}
+                time={formatCompetitionCountdown(competition.endDate)}
                 inline
-                labelClassName="text-[10px] font-bold text-gray-500"
-                timeClassName="text-xs font-black text-gray-700 tabular-nums"
               />
             </span>
           )}

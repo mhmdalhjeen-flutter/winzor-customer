@@ -6,7 +6,6 @@ import {
   DEFAULT_HOME_FEED_KEY,
   DEFAULT_STORES_BROWSE_KEY,
 } from './cacheConfig';
-import { OFFERS_REELS_PER_CATEGORY_LIMIT } from '../utils/offersReelsConfig';
 
 async function fetchCompetitionsList() {
   const { data } = await api.get('/competitions');
@@ -32,7 +31,7 @@ export function scheduleBackgroundRefresh(queryClient, { isAuth } = {}) {
       queryClient.prefetchQuery({
         queryKey: queryKeys.offersReels(DEFAULT_HOME_FEED_KEY),
         queryFn: async () => {
-          const { data } = await api.get('/offers/reels', { params: { limit: OFFERS_REELS_PER_CATEGORY_LIMIT } });
+          const { data } = await api.get('/offers/reels', { params: {} });
           return data?.reels || [];
         },
         staleTime: 60 * 1000,

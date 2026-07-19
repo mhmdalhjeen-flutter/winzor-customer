@@ -11,7 +11,6 @@ import ProgressiveCategoryReels from '../components/home/ProgressiveCategoryReel
 import { useCategoryTree } from '../hooks/useCategories';
 import { useRegionTree } from '../hooks/useRegionTree';
 import { normalizeCategoryReels, buildCategoryMaps } from '../utils/categoryDisplay';
-import { OFFERS_REELS_PER_CATEGORY_LIMIT } from '../utils/offersReelsConfig';
 
 const FeaturedCompetitions = lazy(() => import('../components/home/FeaturedCompetitions'));
 const HomeSearchCards = lazy(() => import('../components/home/HomeSearchCards'));
@@ -112,7 +111,7 @@ const Home = () => {
   const { data: reelsData, isLoading: reelsLoading } = useQuery({
     queryKey: queryKeys.offersReels(feedKey),
     queryFn: async () => {
-      const params = { limit: OFFERS_REELS_PER_CATEGORY_LIMIT };
+      const params = {};
       if (selectedRegionId) params.region = selectedRegionId;
       const { data } = await api.get('/offers/reels', { params });
       return data?.reels || [];

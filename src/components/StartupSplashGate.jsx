@@ -8,7 +8,6 @@ import {
   DEFAULT_STORES_BROWSE_KEY,
 } from '../lib/cacheConfig';
 import { warmOfferReelImages, warmStoreBrowseImages } from '../utils/cacheImages';
-import { OFFERS_REELS_PER_CATEGORY_LIMIT } from '../utils/offersReelsConfig';
 import { BRAND_LOGO_256, BRAND_NAME } from '../utils/brandAssets';
 
 const SPLASH_DONE_KEY = 'app-startup-splash-done';
@@ -38,7 +37,7 @@ async function prefetchHomeData() {
     queryClient.prefetchQuery({
       queryKey: queryKeys.offersReels(DEFAULT_HOME_FEED_KEY),
       queryFn: async () => {
-        const { data } = await api.get('/offers/reels', { params: { limit: OFFERS_REELS_PER_CATEGORY_LIMIT } });
+        const { data } = await api.get('/offers/reels', { params: {} });
         return data?.reels || [];
       },
       staleTime: 60 * 1000,

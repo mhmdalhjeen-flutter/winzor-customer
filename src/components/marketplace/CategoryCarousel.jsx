@@ -64,7 +64,6 @@ function CategoryCarousel({
 
   const offers = reel?.offers || [];
   const products = reel?.products || [];
-  const totalItems = offers.length + products.length;
 
   const countLabel = products.length
     ? `${offers.length} عرض · ${products.length} منتج`
@@ -81,12 +80,12 @@ function CategoryCarousel({
           </span>
           <h3 className="category-reel__title">{reel.categoryName}</h3>
           <span className="category-reel__count">{countLabel}</span>
-          {totalItems > 2 && (
+          {offers.length > 3 && (
             <button
               type="button"
               className="category-reel__scroll-hint"
-              onClick={() => scrollOffers(-1)}
-              aria-label="تمرير للخلف"
+              onClick={() => scrollOffers(1)}
+              aria-label="تمرير العروض"
             >
               <ChevronLeft size={16} />
             </button>
@@ -110,6 +109,19 @@ function CategoryCarousel({
 
       {products.length > 0 && (
         <div className="category-reel__products-wrap category-reel__products-rail">
+          {products.length > 3 && (
+            <div className="category-reel__products-header">
+              <span className="category-reel__products-label">منتجات</span>
+              <button
+                type="button"
+                className="category-reel__scroll-hint"
+                onClick={() => scrollProducts(1)}
+                aria-label="تمرير المنتجات"
+              >
+                <ChevronLeft size={16} />
+              </button>
+            </div>
+          )}
           <OfferRailTrack trackRef={productsTrackRef} resetKey={`${resetKey}-products`}>
             {products.map((product, idx) => (
               <div key={product._id} className="home-offers-rail__slide">

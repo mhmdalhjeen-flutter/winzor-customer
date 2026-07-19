@@ -615,13 +615,11 @@ const UserCenter = () => {
                             <Coins size={11} />
                             {minPts}+ نقطة
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-xl bg-gray-100 px-2 py-1 text-[10px] font-black text-gray-600">
-                            <Clock size={11} />
+                          <span className="inline-flex items-center gap-1 rounded-xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-orange-50 px-2 py-1 text-[10px] font-black text-amber-800">
+                            <Clock size={11} className="text-amber-600 shrink-0" />
                             <CompetitionCountdownLabel
                               time={timeLeft(comp.endDate)}
                               inline
-                              labelClassName="text-[9px] font-bold text-gray-500"
-                              timeClassName="text-[10px] font-black text-gray-700 tabular-nums"
                             />
                           </span>
                         </div>
