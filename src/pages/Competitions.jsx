@@ -6,9 +6,11 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useVerificationGate } from '../context/VerificationGateContext';
 import { useCompetitionsList } from '../hooks/useCompetitionsList';
+import { useSecondTick } from '../hooks/useSecondTick';
 import { queryKeys } from '../lib/queryClient';
 import { commitPointsUpdate } from '../utils/pointsAnimation';
 import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
+import CompetitionCountdownLabel from '../components/CompetitionCountdownLabel';
 
 const timeLeft = (endDate) => {
   if (!endDate) return '—';
@@ -52,6 +54,7 @@ const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
         commitPointsUpdate(updateUser, data.userPoints, { queryClient: qc });
       }
       qc.invalidateQueries({ queryKey: queryKeys.competitionsList });
+      qc.invalidateQueries({ queryKey: queryKeys.competitionsFeatured });
       onJoined?.(data.competition);
     } catch (err) {
       updateUser({ points: prevPoints });
@@ -94,7 +97,15 @@ const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
           <div className="flex flex-wrap gap-2 text-[11px] font-bold text-gray-500">
             <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1"><Coins size={12} /> {competition.minPoints}+ نقطة</span>
             <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1"><Users size={12} /> {competition.participantsCount ?? 0}</span>
-            <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1"><Clock size={12} /> {timeLeft(competition.endDate)}</span>
+            <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1">
+              <Clock size={12} />
+              <CompetitionCountdownLabel
+                time={timeLeft(competition.endDate)}
+                inline
+                labelClassName="text-[9px] font-bold text-gray-500"
+                timeClassName="text-[11px] font-black text-gray-700 tabular-nums"
+              />
+            </span>
             {competition.location && <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1"><MapPin size={12} /> {competition.location}</span>}
           </div>
 
@@ -153,6 +164,7 @@ const Competitions = () => {
   const { user } = useAuth();
   const { data: list = [], isLoading, isError, refetch } = useCompetitionsList();
   const userPoints = user?.points ?? 0;
+  useSecondTick(list.some((c) => c?.endDate && !c?.hasEnded));
 
   return (
     <div className="pb-24 space-y-5 text-right" dir="rtl">
@@ -219,7 +231,12 @@ const Competitions = () => {
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-xl bg-gray-100 px-2.5 py-1.5 text-[11px] font-black text-gray-600">
                       <Clock size={12} className="shrink-0" />
-                      {timeLeft(c.endDate)}
+                      <CompetitionCountdownLabel
+                        time={timeLeft(c.endDate)}
+                        inline
+                        labelClassName="text-[9px] font-bold text-gray-500"
+                        timeClassName="text-[11px] font-black text-gray-700 tabular-nums"
+                      />
                     </span>
                   </div>
 

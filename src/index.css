@@ -1942,8 +1942,9 @@ body.offer-viewer-open {
 .onboarding-tour-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(1px);
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .onboarding-tour-spotlight {
@@ -1951,11 +1952,19 @@ body.offer-viewer-open {
   z-index: 521;
   border-radius: 16px;
   box-shadow:
-    0 0 0 9999px rgba(0, 0, 0, 0.72),
-    0 0 0 2px rgba(255, 255, 255, 0.95),
-    0 8px 32px rgba(0, 0, 0, 0.35);
+    0 0 0 9999px rgba(15, 23, 42, 0.34),
+    0 0 0 2px rgba(255, 255, 255, 0.98),
+    0 0 0 5px rgba(124, 58, 237, 0.28),
+    0 14px 36px rgba(15, 23, 42, 0.18);
   pointer-events: none;
   transition: top 0.32s ease, left 0.32s ease, width 0.32s ease, height 0.32s ease;
+}
+
+.onboarding-tour-target-active {
+  position: relative;
+  z-index: 521 !important;
+  filter: none !important;
+  opacity: 1 !important;
 }
 
 .onboarding-tour-card {
