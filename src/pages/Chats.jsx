@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { CornerUpLeft } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
@@ -77,6 +76,7 @@ export default function Chats() {
   const pollingRef = useRef(null);
   const activeConvRef = useRef(null);
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
   const chatContextHandledRef = useRef(null);
 
   useEffect(() => { activeConvRef.current = activeConv; }, [activeConv]);
@@ -317,52 +317,89 @@ export default function Chats() {
   const referencedItems = activeConv ? getReferencedItems(activeConv) : [];
 
   if (loading) {
-    return <p className="text-center py-12 text-gray-500 font-bold">⏳ جاري التحميل...</p>;
+    return <p className="chat-window--empty" style={{ padding: '3rem', textAlign: 'center' }}>⏳ جاري التحميل...</p>;
   }
 
   return (
     <div className="chats-page" dir="rtl">
       {showWarning && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[99] bg-slate-800 text-white p-4 rounded-xl max-w-sm w-[90%] shadow-xl text-sm">
-          <p className="font-bold mb-1">⏳ الرسائل تُحذف بعد 4 أيام</p>
-          <button type="button" onClick={dismissWarning} className="mt-2 w-full py-2 bg-indigo-500 rounded-lg font-bold">فهمت ✓</button>
+        <div className="chat-expiry-toast">
+          <div className="chat-expiry-toast__inner">
+            <span className="chat-expiry-toast__icon">⏳</span>
+            <div>
+              <p className="chat-expiry-toast__title">تنبيه: الرسائل تُحذف تلقائياً</p>
+              <p className="chat-expiry-toast__text">
+                تُحذف الرسائل بعد <strong>4 أيام</strong> من إرسالها لتخفيف التخزين.
+              </p>
+            </div>
+          </div>
+          <button type="button" className="chat-expiry-toast__btn" onClick={dismissWarning}>
+            فهمت ✓
+          </button>
         </div>
       )}
 
-      {bootError && (
-        <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
-          {bootError}
-        </div>
-      )}
+      {bootError && <div className="chat-boot-error">{bootError}</div>}
 
-      <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => handleImageSelect(e.target.files[0])} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden-input"
+        onChange={(e) => handleImageSelect(e.target.files[0])}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="environment"
+        className="hidden-input"
+        onChange={(e) => handleImageSelect(e.target.files[0])}
+      />
 
       <div className="messenger-container">
         <div className={`chats-sidebar ${showWindow ? 'mobile-hidden' : ''}`}>
-          <div className="sidebar-header flex justify-between items-center">
-            <h3 className="font-black text-gray-800">💬 الرسائل</h3>
-            <span className="text-xs text-gray-400">{conversations.length} محادثة</span>
+          <div className="sidebar-header">
+            <h3>💬 الرسائل</h3>
+            <span>{conversations.length} محادثة</span>
           </div>
-          <div className="chats-list-scroll">
+          <div className="chats-list">
             {conversations.length === 0 ? (
-              <p className="text-center text-gray-400 py-12 text-sm">لا توجد محادثات بعد</p>
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+                <p style={{ fontSize: '2rem', margin: 0 }}>💬</p>
+                <p>لا توجد محادثات بعد</p>
+              </div>
             ) : (
               conversations.map((conv) => {
                 const other = getOther(conv);
+                const unread = getUnreadCountForUser(conv.unreadCount, myId);
                 const isActive = activeConv?._id === conv._id;
-                const refCount = getReferencedItems(conv).length;
-                const lastMsg = conv.lastMessage?.image ? '📷 صورة' : conv.lastMessage?.text || 'ابدأ المحادثة';
+                const lastMsgTxt = conv.lastMessage?.image
+                  ? '📷 صورة'
+                  : conv.lastMessage?.text || 'ابدأ المحادثة';
+
                 return (
-                  <div key={conv._id} className={`chat-item ${isActive ? 'active' : ''}`} onClick={() => openConversation(conv)}>
-                    <div className="chat-avatar">{getInitial(other?.name)}</div>
+                  <div
+                    key={conv._id}
+                    className={`chat-item ${isActive ? 'active' : ''}`}
+                    onClick={() => openConversation(conv)}
+                  >
+                    <div className="chat-avatar">
+                      {getInitial(other?.name)}
+                      {unread > 0 && <span className="online-dot" />}
+                    </div>
                     <div className="chat-info">
                       <h4>{other?.name || 'مستخدم'}</h4>
-                      <p className="truncate">{lastMsg}</p>
-                      {refCount > 0 && (
-                        <span className="text-[10px] text-indigo-600 font-bold">{refCount} عنصر مرتبط</span>
+                      <p>{lastMsgTxt}</p>
+                    </div>
+                    <div className="chat-meta">
+                      <span className="chat-time">{formatTime(conv.updatedAt)}</span>
+                      {unread > 0 && (
+                        <span className="chat-unread-badge">
+                          {unread > 9 ? '9+' : unread}
+                        </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-gray-400">{formatTime(conv.updatedAt)}</span>
                   </div>
                 );
               })
@@ -371,94 +408,166 @@ export default function Chats() {
         </div>
 
         {!activeConv ? (
-          <div className={`chat-window ${showList ? 'mobile-hidden md:flex' : 'hidden md:flex'} items-center justify-center text-gray-400`}>
-            <div className="text-center">
-              <div className="text-5xl mb-2">💬</div>
-              <p className="font-bold">اختر محادثة للبدء</p>
-            </div>
+          <div className={`chat-window chat-window--empty ${showList ? 'mobile-hidden' : ''}`}>
+            <div style={{ fontSize: '4rem' }}>💬</div>
+            <p>اختر محادثة للبدء</p>
           </div>
         ) : (
           <div className={`chat-window ${showList ? 'mobile-hidden' : ''}`}>
             <div className="window-header">
-              <button type="button" className="back-mobile" onClick={backToList}>→</button>
+              <button type="button" className="back-mobile" onClick={backToList} aria-label="رجوع">
+                →
+              </button>
               <div className="user-details">
-                <div className="chat-avatar">{getInitial(getOther(activeConv)?.name)}</div>
-                <div>
-                  <h4 className="font-black text-sm m-0">{getOther(activeConv)?.name || 'مستخدم'}</h4>
-                  <span className="text-[10px] text-gray-400">⏳ تُحذف بعد 4 أيام</span>
+                <div className="chat-avatar" style={{ cursor: 'default' }}>
+                  {getInitial(getOther(activeConv)?.name)}
                 </div>
+                <div>
+                  <h4>{getOther(activeConv)?.name || 'مستخدم'}</h4>
+                  <span>⏳ الرسائل تُحذف بعد 4 أيام</span>
+                </div>
+              </div>
+              <div className="header-links">
+                <button
+                  type="button"
+                  className="mini-wa"
+                  onClick={() => {
+                    const other = getOther(activeConv);
+                    const phone = other?.phone || other?.whatsapp;
+                    if (!phone) return alert('رقم الواتساب غير متاح');
+                    window.open(`https://wa.me/${phone.replace(/\D/g, '')}`, '_blank');
+                  }}
+                >
+                  📱 واتساب
+                </button>
               </div>
             </div>
 
             <ReferencedItemsBar items={referencedItems} onItemClick={goContext} />
 
             <div className="chat-messages">
-              {messages.length === 0 && <p className="text-center text-gray-400 py-8">ابدأ المحادثة الآن 👋</p>}
+              {messages.length === 0 && (
+                <div style={{ textAlign: 'center', color: '#64748b', padding: '2rem' }}>
+                  ابدأ المحادثة الآن 👋
+                </div>
+              )}
               {messages.map((msg, i) => {
                 const senderId = msg.sender?._id || msg.sender;
                 const isMine = normalizeId(senderId) === normalizeId(myId) && !!myId;
                 return (
                   <div
                     key={msg.clientKey || msg._id || i}
-                    className={`msg-wrap ${isMine ? 'msg-wrap-mine' : 'msg-wrap-theirs'}`}
+                    className={`msg ${isMine ? 'sent' : 'received'}`}
+                    onDoubleClick={() => setReplyTo(msg)}
+                    title="انقر مرتين للرد"
                   >
-                    <div className={`msg ${isMine ? 'sent' : 'received'}`}>
-                      {msg.replyTo?.text && (
-                        <div className="msg-reply-quote">
-                          <strong>{msg.replyTo.senderName}:</strong> {msg.replyTo.text}
-                        </div>
+                    {msg.replyTo?.text && (
+                      <div className="msg-reply-quote">
+                        <span style={{ fontWeight: 'bold' }}>
+                          {msg.replyTo.senderName}:
+                        </span>{' '}
+                        {msg.replyTo.text}
+                      </div>
+                    )}
+                    {msg.image && (
+                      <img
+                        src={resolveImageUrl(msg.image, { width: 600 })}
+                        alt=""
+                        style={{
+                          maxWidth: '220px',
+                          borderRadius: '8px',
+                          display: 'block',
+                          marginBottom: msg.text ? '6px' : 0,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => window.open(msg.image, '_blank')}
+                      />
+                    )}
+                    {msg.text && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{msg.text}</p>}
+                    <span className="msg-meta">
+                      {formatTime(msg.createdAt)}
+                      {isMine && (
+                        <span className="read-status">{msg.read ? '✓✓' : '✓'}</span>
                       )}
-                      {msg.image && (
-                        <img
-                          src={resolveImageUrl(msg.image, { width: 600 })}
-                          alt=""
-                          className="max-w-[200px] rounded-lg mb-1 cursor-pointer"
-                          onClick={() => window.open(msg.image, '_blank')}
-                        />
-                      )}
-                      {msg.text && <p className="m-0 whitespace-pre-wrap">{msg.text}</p>}
-                      <span className="msg-time">{formatTime(msg.createdAt)}</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="msg-reply-btn"
-                      onClick={() => setReplyTo(msg)}
-                      aria-label="رد على الرسالة"
-                      title="رد"
-                    >
-                      <CornerUpLeft size={16} />
-                    </button>
+                    </span>
                   </div>
                 );
               })}
+              {sending && (
+                <div className="typing-indicator" aria-label="جاري الإرسال">
+                  <span /><span /><span />
+                </div>
+              )}
               <div ref={messagesEndRef} />
             </div>
 
             {replyTo && (
-              <div className="px-4 py-2 bg-indigo-50 flex justify-between items-center text-sm">
-                <span>رداً على: {replyTo.text?.slice(0, 40)}</span>
-                <button type="button" onClick={() => setReplyTo(null)}>✕</button>
+              <div className="reply-preview-bar">
+                <div>
+                  <span style={{ color: '#667eea', fontWeight: 'bold' }}>
+                    رداً على: {replyTo.sender?.name || 'مستخدم'}
+                  </span>
+                  <p>
+                    {replyTo.image ? '📷 صورة' : replyTo.text}
+                  </p>
+                </div>
+                <button type="button" onClick={() => setReplyTo(null)} aria-label="إلغاء الرد">
+                  ✕
+                </button>
               </div>
             )}
 
             {imagePreview && (
-              <div className="px-4 py-2 flex items-center gap-2 border-t">
-                <img src={imagePreview} alt="" className="w-12 h-12 rounded object-cover" />
-                <button type="button" onClick={() => { setImagePreview(null); setImageFile(null); }} className="text-red-500">✕</button>
+              <div className="image-preview-bar">
+                <img src={imagePreview} alt="" />
+                <span>صورة مرفقة</span>
+                <button
+                  type="button"
+                  onClick={() => { setImagePreview(null); setImageFile(null); }}
+                  aria-label="إزالة الصورة"
+                >
+                  ✕
+                </button>
               </div>
             )}
 
             <div className="chat-input-area">
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="text-xl">🖼️</button>
+              <button
+                type="button"
+                className="chat-media-btn"
+                title="التقاط صورة"
+                onClick={() => cameraInputRef.current?.click()}
+              >
+                📷
+              </button>
+              <button
+                type="button"
+                className="chat-media-btn"
+                title="إرفاق صورة"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                🖼️
+              </button>
               <input
+                type="text"
+                placeholder="اكتب رسالتك... (Enter للإرسال)"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), sendMessage())}
-                placeholder="اكتب رسالتك..."
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                  }
+                }}
                 disabled={sending}
               />
-              <button type="button" className="send-msg-btn" onClick={sendMessage} disabled={sending || (!text.trim() && !imageFile)}>
-                {sending ? '⏳' : 'إرسال'}
+              <button
+                type="button"
+                className="send-msg-btn"
+                onClick={sendMessage}
+                disabled={sending || (!text.trim() && !imageFile)}
+              >
+                {sending ? '⏳' : 'إرسال ←'}
               </button>
             </div>
           </div>
