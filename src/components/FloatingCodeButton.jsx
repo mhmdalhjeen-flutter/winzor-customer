@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Zap, Loader2, CheckCircle2, Camera, Gift } from 'lucide-react';
+import { X, Loader2, CheckCircle2, Camera, LayoutGrid, QrCode } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
@@ -10,87 +10,21 @@ import { queryClient, queryKeys } from '../lib/queryClient';
 import { setPointsFloatOrigin, commitPointsUpdate } from '../utils/pointsAnimation';
 import usePlatformSettings from '../hooks/usePlatformSettings';
 import ReferralCardsModal from './ReferralCardsModal';
+import QuickAccessSheet from './QuickAccessSheet';
 import {
   ENTER_CARD_EVENT,
   REFERRAL_CARDS_EVENT,
 } from '../utils/pointsGuideEvents';
-
-function WheelIcon({ size = 22, className = '' }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      className={className}
-      aria-hidden
-    >
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
-      <circle cx="12" cy="12" r="2.25" fill="currentColor" stroke="none" />
-      <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-      <circle cx="12" cy="5.25" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="17.25" cy="14.25" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="6.75" cy="14.25" r="1.1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function PremiumFloatingButton({
-  onClick,
-  label,
-  icon: Icon,
-  iconNode,
-  tone = 'primary',
-  buttonRef,
-}) {
-  const tones = {
-    primary: {
-      gradient: 'from-[#c41f1f] via-primary to-[#991b1b]',
-      glow: 'rgba(185, 28, 28, 0.38)',
-      ring: 'ring-red-100/80',
-    },
-    amber: {
-      gradient: 'from-amber-400 via-amber-500 to-orange-600',
-      glow: 'rgba(245, 158, 11, 0.38)',
-      ring: 'ring-amber-100/80',
-    },
-    violet: {
-      gradient: 'from-violet-500 via-fuchsia-500 to-purple-700',
-      glow: 'rgba(139, 92, 246, 0.38)',
-      ring: 'ring-violet-100/80',
-    },
-  };
-
-  const t = tones[tone] || tones.primary;
-
-  return (
-    <motion.button
-      ref={buttonRef}
-      type="button"
-      onClick={onClick}
-      whileHover={{ y: -2, scale: 1.03 }}
-      whileTap={{ scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-      className={`floating-action-btn group relative flex h-[3.65rem] w-[3.65rem] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[1.125rem] text-white ring-1 ${t.ring}`}
-      style={{
-        boxShadow: `0 10px 28px -8px ${t.glow}, 0 4px 12px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255,255,255,0.28)`,
-      }}
-    >
-      <span className={`absolute inset-0 bg-gradient-to-br ${t.gradient}`} aria-hidden />
-      <span
-        className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.22), transparent 55%)' }}
-        aria-hidden
-      />
-      <span className="relative z-[1] flex items-center justify-center">
-        {iconNode || (Icon ? <Icon size={20} strokeWidth={2.25} /> : null)}
-      </span>
-      <span className="relative z-[1] px-1 text-center font-cairo text-[8.5px] font-black leading-[1.05] tracking-tight">
-        {label}
-      </span>
-    </motion.button>
-  );
-}
+import {
+  OPEN_GIFT_ACTIVATION_EVENT,
+  GIFT_POST_FLOW_EVENT,
+  parseGiftCodeFromPayload,
+  isGiftActivationFlowActive,
+  isLikelyGiftCode,
+  markGiftPostFlowPending,
+  clearGiftActivationFlow,
+} from '../utils/giftActivationFlow';
+import StoreFollowChoiceModal from './giftActivation/StoreFollowChoiceModal';
 
 const FloatingCodeButton = () => {
   const [viewerOpen, setViewerOpen] = useState(
@@ -117,14 +51,17 @@ const FloatingCodeButton = () => {
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
   const [rewardPoints, setRewardPoints] = useState(0);
+  const [giftFlow, setGiftFlow] = useState(false);
+  const [followChoice, setFollowChoice] = useState(null);
   const codeBtnRef = useRef(null);
   const navigate = useNavigate();
   const { updateUser } = useAuth();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const { toast } = useToast();
   const { data: platformSettings } = usePlatformSettings();
-  const showWheel = platformSettings?.features?.wheel !== false
-    && platformSettings?.wheel?.enabled !== false;
+  const features = platformSettings?.features || {};
+  const showMarketplace = features.marketplace !== false;
+  const [quickAccessOpen, setQuickAccessOpen] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
   const scannerRef = useRef(null);
   const html5Ref = useRef(null);
@@ -163,7 +100,11 @@ const FloatingCodeButton = () => {
         { facingMode: 'environment' },
         { fps: 8, qrbox: { width: 200, height: 200 } },
         (decoded) => {
-          setCode(String(decoded).trim().toUpperCase());
+          const parsed = parseGiftCodeFromPayload(decoded);
+          if (parsed) {
+            setCode(parsed);
+            setGiftFlow(isLikelyGiftCode(parsed) || isGiftActivationFlowActive());
+          }
           stopScanner();
         },
         () => {}
@@ -183,7 +124,11 @@ const FloatingCodeButton = () => {
             try {
               const codes = await detector.detect(videoRef.current);
               if (codes[0]?.rawValue) {
-                setCode(String(codes[0].rawValue).trim().toUpperCase());
+                const parsed = parseGiftCodeFromPayload(codes[0].rawValue);
+                if (parsed) {
+                  setCode(parsed);
+                  setGiftFlow(isLikelyGiftCode(parsed) || isGiftActivationFlowActive());
+                }
                 stopScanner();
                 return;
               }
@@ -217,14 +162,24 @@ const FloatingCodeButton = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cart });
       setSuccess(true);
 
-      setTimeout(() => {
+      window.setTimeout(() => {
         setIsOpen(false);
         setSuccess(false);
         setCode('');
+
+        if (giftFlow && data.storeId) {
+          setFollowChoice({
+            storeId: data.storeId,
+            storeName: data.storeName || 'المتجر',
+          });
+          return;
+        }
+
+        clearGiftActivationFlow();
         if (data.storeId) {
           navigate(`/store/${data.storeId}`);
         }
-      }, 2200);
+      }, giftFlow ? 1600 : 2200);
     } catch (err) {
       if (handleApiVerificationError(err, handleRedeem)) return;
       toast(err.response?.data?.message || 'فشل تفعيل الكود', 'error');
@@ -233,16 +188,41 @@ const FloatingCodeButton = () => {
     }
   };
 
+  const openCodeModal = useCallback((prefillCode = '', fromGiftFlow = false) => {
+    runWithVerification(() => {
+      if (prefillCode) setCode(prefillCode);
+      setGiftFlow(fromGiftFlow || isGiftActivationFlowActive());
+      setIsOpen(true);
+    });
+  }, [runWithVerification]);
+
   useEffect(() => {
-    const openCodeFromGuide = () => runWithVerification(() => setIsOpen(true));
+    const openCodeFromGuide = () => openCodeModal('', false);
     const openReferralFromGuide = () => setReferralOpen(true);
+    const openGiftActivation = (event) => {
+      const detail = event.detail || {};
+      openCodeModal(detail.code || '', detail.giftFlow !== false);
+    };
+
     window.addEventListener(ENTER_CARD_EVENT, openCodeFromGuide);
     window.addEventListener(REFERRAL_CARDS_EVENT, openReferralFromGuide);
+    window.addEventListener(OPEN_GIFT_ACTIVATION_EVENT, openGiftActivation);
     return () => {
       window.removeEventListener(ENTER_CARD_EVENT, openCodeFromGuide);
       window.removeEventListener(REFERRAL_CARDS_EVENT, openReferralFromGuide);
+      window.removeEventListener(OPEN_GIFT_ACTIVATION_EVENT, openGiftActivation);
     };
-  }, [runWithVerification]);
+  }, [openCodeModal]);
+
+  const finishFollowChoice = () => {
+    const choice = followChoice;
+    setFollowChoice(null);
+    markGiftPostFlowPending();
+    window.dispatchEvent(new CustomEvent(GIFT_POST_FLOW_EVENT));
+    if (choice?.storeId) {
+      navigate(`/store/${choice.storeId}`);
+    }
+  };
 
   if (viewerOpen) return null;
 
@@ -250,29 +230,43 @@ const FloatingCodeButton = () => {
     <>
       {!guideOpen && (
         <div className="floating-actions-stack">
-          {showWheel && (
-            <PremiumFloatingButton
-              tone="violet"
-              label={<>عجلة<br />الحظ</>}
-              iconNode={<WheelIcon size={21} />}
-              onClick={() => navigate('/wheel')}
+          <motion.button
+            ref={codeBtnRef}
+            type="button"
+            onClick={() => setQuickAccessOpen(true)}
+            whileHover={{ y: -2, scale: 1.03 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+            className="floating-action-btn group relative flex h-[3.65rem] w-[3.65rem] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[1.125rem] text-white ring-1 ring-red-100/80"
+            style={{
+              boxShadow: '0 10px 28px -8px rgba(185, 28, 28, 0.38), 0 4px 12px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255,255,255,0.28)',
+            }}
+            aria-label="الوصول السريع"
+          >
+            <span className="absolute inset-0 bg-gradient-to-br from-[#c41f1f] via-primary to-[#991b1b]" aria-hidden />
+            <span
+              className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.22), transparent 55%)' }}
+              aria-hidden
             />
-          )}
-          <PremiumFloatingButton
-            tone="amber"
-            label={<>كروت<br />مجانية</>}
-            icon={Gift}
-            onClick={() => setReferralOpen(true)}
-          />
-          <PremiumFloatingButton
-            tone="primary"
-            buttonRef={codeBtnRef}
-            label={<>ادخل<br />الكود</>}
-            icon={Zap}
-            onClick={() => runWithVerification(() => setIsOpen(true))}
-          />
+            <span className="relative z-[1] flex items-center justify-center">
+              <LayoutGrid size={20} strokeWidth={2.25} />
+            </span>
+            <span className="relative z-[1] px-1 text-center font-cairo text-[8.5px] font-black leading-[1.05] tracking-tight">
+              وصول<br />سريع
+            </span>
+          </motion.button>
         </div>
       )}
+
+      <QuickAccessSheet
+        open={quickAccessOpen}
+        onClose={() => setQuickAccessOpen(false)}
+        showMarketplace={showMarketplace}
+        onEnterCode={() => openCodeModal('', false)}
+        onMarketplace={() => navigate('/marketplace')}
+        onPoints={() => navigate('/center')}
+      />
 
       <ReferralCardsModal open={referralOpen} onClose={() => setReferralOpen(false)} />
 
@@ -300,15 +294,22 @@ const FloatingCodeButton = () => {
 
               <div className="flex flex-col items-center gap-3">
                 <div className="bg-primary/10 w-14 h-14 rounded-[20px] flex items-center justify-center">
-                  <Zap size={28} className="text-primary fill-primary" />
+                  <QrCode size={28} className="text-primary" />
                 </div>
                 <div className="text-center space-y-1">
-                  <h3 className="text-lg font-black text-gray-900">شحن سريع للنقاط</h3>
-                  <p className="text-[11px] text-gray-400 font-bold px-2">امسح QR أو أدخل الكود من المتجر</p>
+                  <h3 className="text-lg font-black text-gray-900">
+                    {giftFlow ? 'إدخال الكود' : 'شحن سريع للنقاط'}
+                  </h3>
+                  <p className="text-[11px] text-gray-400 font-bold px-2">
+                    {giftFlow
+                      ? 'الكود جاهز — اضغط تفعيل الكود للحصول على نقاطك'
+                      : 'امسح QR أو أدخل الكود من المتجر'}
+                  </p>
                 </div>
 
                 {!success && (
                   <div className="w-full space-y-3">
+                    {!giftFlow && (
                     <div className="rounded-2xl overflow-hidden bg-gray-900 relative min-h-[160px]">
                       {scanning ? (
                         <>
@@ -334,6 +335,7 @@ const FloatingCodeButton = () => {
                         </button>
                       )}
                     </div>
+                    )}
 
                     <input
                       type="text"
@@ -348,7 +350,7 @@ const FloatingCodeButton = () => {
                       disabled={loading || !code.trim()}
                       className="w-full bg-primary text-white py-3.5 rounded-2xl font-black text-sm shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                     >
-                      {loading ? <Loader2 className="animate-spin" size={18} /> : 'تفعيل الكود الآن'}
+                      {loading ? <Loader2 className="animate-spin" size={18} /> : (giftFlow ? 'تفعيل الكود' : 'تفعيل الكود الآن')}
                     </button>
                   </div>
                 )}
@@ -365,11 +367,17 @@ const FloatingCodeButton = () => {
                     >
                       <CheckCircle2 size={56} className="text-green-500" />
                     </motion.div>
-                    <p className="font-black text-green-600">تم شحن نقاطك بنجاح!</p>
+                    <p className="font-black text-green-600">
+                      {giftFlow ? 'تم تفعيل الكود بنجاح!' : 'تم شحن نقاطك بنجاح!'}
+                    </p>
                     {rewardPoints > 0 && (
-                      <p className="text-sm text-amber-600 font-black">+{rewardPoints} نقطة</p>
+                      <p className="text-sm text-amber-600 font-black">
+                        {giftFlow ? `احصل على ${rewardPoints} نقطة` : `+${rewardPoints} نقطة`}
+                      </p>
                     )}
-                    <p className="text-[10px] text-gray-400">جاري الانتقال للمتجر...</p>
+                    <p className="text-[10px] text-gray-400">
+                      {giftFlow ? 'جاري إعداد تجربتك...' : 'جاري الانتقال للمتجر...'}
+                    </p>
                   </motion.div>
                 )}
               </div>
@@ -377,6 +385,13 @@ const FloatingCodeButton = () => {
           </div>
         )}
       </AnimatePresence>
+
+      <StoreFollowChoiceModal
+        open={Boolean(followChoice)}
+        storeId={followChoice?.storeId}
+        storeName={followChoice?.storeName}
+        onComplete={finishFollowChoice}
+      />
     </>
   );
 };
