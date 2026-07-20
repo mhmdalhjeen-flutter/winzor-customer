@@ -2034,6 +2034,15 @@ body.offer-viewer-open {
   isolation: isolate;
 }
 
+/* Keep app shell above dim overlay for the whole tour (header + bottom nav) */
+body.onboarding-tour-active header[data-onboarding="top-nav"] {
+  z-index: 521 !important;
+}
+
+body.onboarding-tour-active nav[data-onboarding="bottom-nav"] {
+  z-index: 521 !important;
+}
+
 .onboarding-tour-card {
   position: fixed;
   z-index: 522;
