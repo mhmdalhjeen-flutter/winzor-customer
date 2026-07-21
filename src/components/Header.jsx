@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
-  MessageCircle, ShoppingCart, CircleDot, Medal,
+  MessageCircle, Package, CircleDot, Medal,
   BarChart3, Settings, LogOut, X, Heart, Store, Download,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -289,9 +289,9 @@ const Header = () => {
                   className="header-icon-btn"
                   title="طلباتي"
                   aria-label="طلباتي"
-                  onClick={() => navigate('/cart', { state: { tab: 'orders' } })}
+                  onClick={() => navigate('/orders')}
                 >
-                  <ShoppingCart size={22} strokeWidth={2} />
+                  <Package size={22} strokeWidth={2} />
                 </button>
                 <button
                   type="button"

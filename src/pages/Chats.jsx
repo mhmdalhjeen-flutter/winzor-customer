@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import {
+  Send, Camera, ChevronRight, Check, CheckCheck,
+  MessageCircle, X, Paperclip,
+} from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { mergeChatMessages, messagesShallowEqual } from '../utils/chatMessages';
@@ -302,8 +306,23 @@ export default function Chats() {
     const diff = Date.now() - d;
     if (diff < 86400000) return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
     if (diff < 172800000) return 'أمس';
-    return d.toLocaleDateString('ar-EG');
+    if (diff < 604800000) {
+      return d.toLocaleDateString('ar-EG', { weekday: 'short' });
+    }
+    return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
   };
+
+  const formatListTime = (date) => {
+    if (!date) return '';
+    const d = new Date(date);
+    const diff = Date.now() - d;
+    if (diff < 60000) return 'الآن';
+    if (diff < 86400000) return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    if (diff < 172800000) return 'أمس';
+    return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+  };
+
+  const [lightboxUrl, setLightboxUrl] = useState(null);
 
   const backToList = () => {
     stopPolling();
@@ -317,7 +336,32 @@ export default function Chats() {
   const referencedItems = activeConv ? getReferencedItems(activeConv) : [];
 
   if (loading) {
-    return <p className="chat-window--empty" style={{ padding: '3rem', textAlign: 'center' }}>⏳ جاري التحميل...</p>;
+    return (
+      <div className="chats-page" dir="rtl">
+        <div className="messenger-container chat-skeleton">
+          <div className="chats-sidebar">
+            <div className="sidebar-header">
+              <div className="chat-skeleton__line chat-skeleton__line--title" />
+            </div>
+            <div className="chats-list">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="chat-skeleton__item">
+                  <div className="chat-skeleton__avatar" />
+                  <div className="chat-skeleton__body">
+                    <div className="chat-skeleton__line chat-skeleton__line--name" />
+                    <div className="chat-skeleton__line chat-skeleton__line--msg" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="chat-window chat-window--empty chat-skeleton__window">
+            <MessageCircle size={48} strokeWidth={1.5} className="chat-empty-icon" />
+            <p>جاري تحميل المحادثات...</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -360,14 +404,15 @@ export default function Chats() {
       <div className="messenger-container">
         <div className={`chats-sidebar ${showWindow ? 'mobile-hidden' : ''}`}>
           <div className="sidebar-header">
-            <h3>💬 الرسائل</h3>
+            <h3><MessageCircle size={20} strokeWidth={2.2} /> الرسائل</h3>
             <span>{conversations.length} محادثة</span>
           </div>
           <div className="chats-list">
             {conversations.length === 0 ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-                <p style={{ fontSize: '2rem', margin: 0 }}>💬</p>
+              <div className="chats-empty-state">
+                <MessageCircle size={40} strokeWidth={1.5} />
                 <p>لا توجد محادثات بعد</p>
+                <span>تواصل مع المتاجر من صفحة المنتج أو العرض</span>
               </div>
             ) : (
               conversations.map((conv) => {
@@ -381,19 +426,18 @@ export default function Chats() {
                 return (
                   <div
                     key={conv._id}
-                    className={`chat-item ${isActive ? 'active' : ''}`}
+                    className={`chat-item${isActive ? ' active' : ''}${unread > 0 ? ' has-unread' : ''}`}
                     onClick={() => openConversation(conv)}
                   >
                     <div className="chat-avatar">
                       {getInitial(other?.name)}
-                      {unread > 0 && <span className="online-dot" />}
                     </div>
                     <div className="chat-info">
                       <h4>{other?.name || 'مستخدم'}</h4>
-                      <p>{lastMsgTxt}</p>
+                      <p className={unread > 0 ? 'chat-preview-unread' : ''}>{lastMsgTxt}</p>
                     </div>
                     <div className="chat-meta">
-                      <span className="chat-time">{formatTime(conv.updatedAt)}</span>
+                      <span className={`chat-time${unread > 0 ? ' chat-time--unread' : ''}`}>{formatListTime(conv.updatedAt)}</span>
                       {unread > 0 && (
                         <span className="chat-unread-badge">
                           {unread > 9 ? '9+' : unread}
@@ -409,14 +453,15 @@ export default function Chats() {
 
         {!activeConv ? (
           <div className={`chat-window chat-window--empty ${showList ? 'mobile-hidden' : ''}`}>
-            <div style={{ fontSize: '4rem' }}>💬</div>
-            <p>اختر محادثة للبدء</p>
+            <MessageCircle size={56} strokeWidth={1.2} className="chat-empty-icon" />
+            <p className="chat-empty-title">اختر محادثة للبدء</p>
+            <span className="chat-empty-sub">رسائلك مع المتاجر تظهر هنا</span>
           </div>
         ) : (
           <div className={`chat-window ${showList ? 'mobile-hidden' : ''}`}>
             <div className="window-header">
               <button type="button" className="back-mobile" onClick={backToList} aria-label="رجوع">
-                →
+                <ChevronRight size={22} />
               </button>
               <div className="user-details">
                 <div className="chat-avatar" style={{ cursor: 'default' }}>
@@ -447,8 +492,9 @@ export default function Chats() {
 
             <div className="chat-messages">
               {messages.length === 0 && (
-                <div style={{ textAlign: 'center', color: '#64748b', padding: '2rem' }}>
-                  ابدأ المحادثة الآن 👋
+                <div className="chat-messages-empty">
+                  <span>👋</span>
+                  <p>ابدأ المحادثة الآن</p>
                 </div>
               )}
               {messages.map((msg, i) => {
@@ -457,37 +503,38 @@ export default function Chats() {
                 return (
                   <div
                     key={msg.clientKey || msg._id || i}
-                    className={`msg ${isMine ? 'sent' : 'received'}`}
+                    className={`msg msg--animate ${isMine ? 'sent' : 'received'}`}
                     onDoubleClick={() => setReplyTo(msg)}
                     title="انقر مرتين للرد"
                   >
                     {msg.replyTo?.text && (
                       <div className="msg-reply-quote">
-                        <span style={{ fontWeight: 'bold' }}>
+                        <span className="msg-reply-name">
                           {msg.replyTo.senderName}:
                         </span>{' '}
                         {msg.replyTo.text}
                       </div>
                     )}
                     {msg.image && (
-                      <img
-                        src={resolveImageUrl(msg.image, { width: 600 })}
-                        alt=""
-                        style={{
-                          maxWidth: '220px',
-                          borderRadius: '8px',
-                          display: 'block',
-                          marginBottom: msg.text ? '6px' : 0,
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => window.open(msg.image, '_blank')}
-                      />
+                      <button
+                        type="button"
+                        className="msg-image-btn"
+                        onClick={() => setLightboxUrl(resolveImageUrl(msg.image, { width: 1200 }))}
+                      >
+                        <img
+                          src={resolveImageUrl(msg.image, { width: 600 })}
+                          alt=""
+                          className="msg-image"
+                        />
+                      </button>
                     )}
-                    {msg.text && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{msg.text}</p>}
+                    {msg.text && <p className="msg-text">{msg.text}</p>}
                     <span className="msg-meta">
                       {formatTime(msg.createdAt)}
                       {isMine && (
-                        <span className="read-status">{msg.read ? '✓✓' : '✓'}</span>
+                        <span className="read-status" aria-label={msg.read ? 'مقروء' : 'مُرسَل'}>
+                          {msg.read ? <CheckCheck size={14} /> : <Check size={14} />}
+                        </span>
                       )}
                     </span>
                   </div>
@@ -526,7 +573,7 @@ export default function Chats() {
                   onClick={() => { setImagePreview(null); setImageFile(null); }}
                   aria-label="إزالة الصورة"
                 >
-                  ✕
+                  <X size={18} />
                 </button>
               </div>
             )}
@@ -538,7 +585,7 @@ export default function Chats() {
                 title="التقاط صورة"
                 onClick={() => cameraInputRef.current?.click()}
               >
-                📷
+                <Camera size={20} strokeWidth={2} />
               </button>
               <button
                 type="button"
@@ -546,11 +593,11 @@ export default function Chats() {
                 title="إرفاق صورة"
                 onClick={() => fileInputRef.current?.click()}
               >
-                🖼️
+                <Paperclip size={20} strokeWidth={2} />
               </button>
               <input
                 type="text"
-                placeholder="اكتب رسالتك... (Enter للإرسال)"
+                placeholder="اكتب رسالتك..."
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
@@ -566,13 +613,23 @@ export default function Chats() {
                 className="send-msg-btn"
                 onClick={sendMessage}
                 disabled={sending || (!text.trim() && !imageFile)}
+                aria-label="إرسال"
               >
-                {sending ? '⏳' : 'إرسال ←'}
+                <Send size={20} strokeWidth={2.2} />
               </button>
             </div>
           </div>
         )}
       </div>
+
+      {lightboxUrl && (
+        <div className="chat-lightbox" onClick={() => setLightboxUrl(null)} role="presentation">
+          <button type="button" className="chat-lightbox__close" onClick={() => setLightboxUrl(null)} aria-label="إغلاق">
+            <X size={24} />
+          </button>
+          <img src={lightboxUrl} alt="" onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { Bell, Clock, AlertCircle, RefreshCw, Tag, Gift, UserPlus, Trophy, Messa
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getNotifications, markRead, markAllRead } from '../services/notificationService';
 import { queryKeys } from '../lib/queryClient';
+import { cleanupNotifications } from '../utils/notificationCleanup';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import '../styles/Notifications.css';
 
@@ -35,7 +36,7 @@ export default function Notifications() {
     queryKey: queryKeys.notifications,
     queryFn: async () => {
       const { data } = await getNotifications();
-      return data.notifications || [];
+      return cleanupNotifications(data.notifications || []);
     },
     staleTime: 30 * 1000,
   });
