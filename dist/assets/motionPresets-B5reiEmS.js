@@ -1,0 +1,1 @@
+var e={duration:.12,ease:`easeOut`},t={type:`spring`,stiffness:520,damping:34,mass:.65},n={type:`spring`,stiffness:480,damping:32,mass:.7};export{e as n,t as r,n as t};

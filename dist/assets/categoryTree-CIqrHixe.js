@@ -1,0 +1,1 @@
+import{r as e}from"./hierarchyTree-DuAxMgOM.js";function t(e,n=0){let r=[];for(let i of e||[])r.push({...i,depth:n}),i.children?.length&&r.push(...t(i.children,n+1));return r}function n(t){return e(t)}export{n,t};
