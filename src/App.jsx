@@ -56,6 +56,9 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const CartSummaryBar = lazy(() => import('./components/cart/CartSummaryBar'));
 const CompetitionDetail = lazy(() => import('./pages/CompetitionDetail'));
 const Competitions = lazy(() => import('./pages/Competitions'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const DataDeletion = lazy(() => import('./pages/DataDeletion'));
 
 const LazyPage = ({ children }) => (
   <Suspense fallback={<LightLoadingHint />}>{children}</Suspense>
@@ -151,6 +154,11 @@ function AppShell() {
             <Route path="/register" element={!isAuth ? <LazyPage><Register /></LazyPage> : <Navigate to="/" />} />
             <Route path="/verify-email" element={<LazyPage><VerifyEmail /></LazyPage>} />
             <Route path="/forgot-password" element={!isAuth ? <LazyPage><ForgotPassword /></LazyPage> : <Navigate to="/" />} />
+
+            {/* صفحات قانونية عامة — مطلوبة لـ Meta / Facebook Login */}
+            <Route path="/privacy" element={<LazyPage><PrivacyPolicy /></LazyPage>} />
+            <Route path="/terms" element={<LazyPage><TermsOfService /></LazyPage>} />
+            <Route path="/data-deletion" element={<LazyPage><DataDeletion /></LazyPage>} />
             
             <Route path="/explore" element={<LazyPage><Explore /></LazyPage>} />
             <Route path="/stores/points" element={<LazyPage><PointsProgramStores /></LazyPage>} />
