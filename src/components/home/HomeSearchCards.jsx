@@ -170,7 +170,7 @@ export default function HomeSearchCards({
                 key={mode.id}
                 type="button"
                 onClick={() => toggleMode(mode.id)}
-                className={`home-search-card flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[2.75rem] rounded-lg sm:rounded-xl bg-white border border-gray-100 shadow-sm active:scale-[0.99] transition-all whitespace-nowrap ${
+                className={`home-search-card flex items-center justify-center gap-1 px-1.5 sm:px-2 py-1 min-h-[2.75rem] rounded-lg sm:rounded-xl bg-white border border-gray-100 shadow-sm active:scale-[0.99] transition-all whitespace-nowrap ${
                   isActive ? `ring-2 ${mode.activeRing} border-transparent` : ''
                 }`}
               >
@@ -188,7 +188,7 @@ export default function HomeSearchCards({
         <button
           type="button"
           onClick={searchOpen ? closeSearch : openSearch}
-          className={`home-search-card flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 min-h-[3.5rem] sm:min-h-[3.75rem] w-[3.25rem] sm:w-[3.75rem] shrink-0 rounded-lg sm:rounded-xl border shadow-sm active:scale-[0.99] transition-all ${
+          className={`home-search-card flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 min-h-[2.75rem] w-[2.75rem] sm:w-[3rem] shrink-0 rounded-lg sm:rounded-xl border shadow-sm active:scale-[0.99] transition-all ${
             searchOpen
               ? 'bg-violet-600 border-violet-600 text-white ring-2 ring-violet-400/40'
               : 'bg-white border-gray-100 text-gray-800'

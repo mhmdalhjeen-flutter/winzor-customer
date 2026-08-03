@@ -14,6 +14,7 @@ import useMaintenanceMode from './hooks/useMaintenanceMode';
 import StartupSplashGate from './components/StartupSplashGate';
 import BackgroundRefreshHost from './components/cache/BackgroundRefreshHost';
 import useBrowserBackGuard from './hooks/useBrowserBackGuard';
+import useCartSummary from './hooks/useCartSummary';
 import PwaHost from './components/pwa/PwaHost';
 import PushSubscriptionHost from './components/pwa/PushSubscriptionHost';
 import PwaShortcutHandler from './components/pwa/PwaShortcutHandler';
@@ -59,7 +60,11 @@ const CheckoutPending = lazy(() => import('./pages/checkout/CheckoutPending'));
 const OrderHistory = lazy(() => import('./pages/OrderHistory'));
 const OrderDetails = lazy(() => import('./pages/OrderDetails'));
 const Notifications = lazy(() => import('./pages/Notifications'));
+const DeliveryConfirm = lazy(() => import('./pages/delivery/DeliveryConfirm'));
+const DeliveryPayment = lazy(() => import('./pages/delivery/DeliveryPayment'));
+const DeliverySuccess = lazy(() => import('./pages/delivery/DeliverySuccess'));
 const CartSummaryBar = lazy(() => import('./components/cart/CartSummaryBar'));
+const DeliveryConfirmBar = lazy(() => import('./components/delivery/DeliveryConfirmBar'));
 const CompetitionDetail = lazy(() => import('./pages/CompetitionDetail'));
 const Competitions = lazy(() => import('./pages/Competitions'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -122,6 +127,16 @@ function AppShell() {
   const hideCartBar = hideOverlayChrome;
   const showFloatingActions = !offerViewerOpen
     && (location.pathname === '/' || location.pathname === '/explore');
+
+  const { data: cartStats } = useCartSummary({ enabled: deferChrome });
+  const onCartPage = location.pathname === '/cart';
+  const onCheckoutPage = location.pathname.startsWith('/checkout');
+  const cartBarVisible = !hideCartBar
+    && !onCartPage
+    && !onCheckoutPage
+    && cartStats
+    && !cartStats.isEmpty
+    && cartStats.itemCount > 0;
 
   return (
     <StartupSplashGate active={splashActive}>
@@ -198,6 +213,9 @@ function AppShell() {
             <Route path="/checkout/payment/:storeId" element={<ProtectedRoute><LazyPage><CheckoutPayment /></LazyPage></ProtectedRoute>} />
             <Route path="/checkout/payment/:storeId/details" element={<ProtectedRoute><LazyPage><CheckoutPaymentDetails /></LazyPage></ProtectedRoute>} />
             <Route path="/checkout/pending" element={<ProtectedRoute><LazyPage><CheckoutPending /></LazyPage></ProtectedRoute>} />
+            <Route path="/delivery/confirm" element={<ProtectedRoute><LazyPage><DeliveryConfirm /></LazyPage></ProtectedRoute>} />
+            <Route path="/delivery/payment" element={<ProtectedRoute><LazyPage><DeliveryPayment /></LazyPage></ProtectedRoute>} />
+            <Route path="/delivery/success" element={<ProtectedRoute><LazyPage><DeliverySuccess /></LazyPage></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><LazyPage><Notifications /></LazyPage></ProtectedRoute>} />
             <Route path="/competitions" element={<LazyPage><Competitions /></LazyPage>} />
             <Route path="/competitions/:id" element={<LazyPage><CompetitionDetail /></LazyPage>} />
@@ -219,6 +237,7 @@ function AppShell() {
         {deferChrome && (
           <Suspense fallback={null}>
             <CartSummaryBar hidden={hideCartBar} />
+            <DeliveryConfirmBar hidden={hideCartBar} cartVisible={cartBarVisible} />
           </Suspense>
         )}
       </div>

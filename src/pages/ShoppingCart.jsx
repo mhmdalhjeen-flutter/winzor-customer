@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ShoppingCart as ShoppingCartIcon, Loader2, Minus, Plus, Trash2, CheckCircle2, Package, ClipboardList,
+  ShoppingCart as ShoppingCartIcon, Loader2, Minus, Plus, Trash2, CheckCircle2, Package,
 } from 'lucide-react';
 import { queryKeys } from '../lib/queryClient';
 import { formatPrice } from '../utils/currency';
@@ -18,6 +18,7 @@ import { useAuthGate } from '../context/AuthGateContext';
 import { useCheckout } from '../context/CheckoutContext';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
 import { updateCartItemQty, removeCartItem } from '../utils/cartActions';
+import OrdersWorkflowNav from '../components/orders/OrdersWorkflowNav';
 import '../styles/shoppingCart.css';
 
 function getStoreLogo(container) {
@@ -42,9 +43,9 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, x: 12 }}
+      initial={{ opacity: 0, x: 8 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, height: 0, marginTop: 0, marginBottom: 0 }}
+      exit={{ opacity: 0, height: 0 }}
       transition={{ type: 'spring', stiffness: 480, damping: 34 }}
       className="cart-item-row"
     >
@@ -60,11 +61,11 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
         <p className="cart-item-row__name">{name}</p>
         <p className="cart-item-row__math">
           <span>{formatOrderLineMeta(row, currency)}</span>
-          <span className="cart-item-row__equals">= {formatPrice(lineTotal, currency)}</span>
+          <span className="cart-item-row__equals">{formatPrice(lineTotal, currency)}</span>
         </p>
         <div className="cart-item-row__controls">
           {!isPricePurchase ? (
-            <>
+            <div className="cart-item-row__qty">
               <button
                 type="button"
                 className="cart-qty-btn"
@@ -72,7 +73,7 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
                 onClick={() => onUpdateQty(row, row.quantity - 1)}
                 aria-label="تقليل"
               >
-                <Minus size={14} />
+                <Minus size={15} />
               </button>
               <span className="cart-qty-value">{row.quantity}</span>
               <button
@@ -82,9 +83,9 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
                 onClick={() => onUpdateQty(row, row.quantity + 1)}
                 aria-label="زيادة"
               >
-                <Plus size={14} />
+                <Plus size={15} />
               </button>
-            </>
+            </div>
           ) : (
             <span className="cart-item-row__price-badge">بالقيمة</span>
           )}
@@ -95,7 +96,7 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
             onClick={() => onRemove(row)}
             aria-label="حذف"
           >
-            <Trash2 size={15} />
+            <Trash2 size={16} />
           </button>
         </div>
       </div>
@@ -108,8 +109,6 @@ function StoreContainerCard({
   index,
   proceeding,
   deleting,
-  notes,
-  onNotesChange,
   onUpdateQty,
   onRemove,
   onProceed,
@@ -123,10 +122,10 @@ function StoreContainerCard({
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96, height: 0 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 32, delay: index * 0.04 }}
+      exit={{ opacity: 0, scale: 0.98, height: 0 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 32, delay: index * 0.03 }}
       className="store-container-card"
     >
       <header className="store-container-card__head">
@@ -138,23 +137,18 @@ function StoreContainerCard({
               {getStoreInitial(storeName)}
             </div>
           )}
-          <div className="store-container-card__store-text">
-            <span className="store-container-card__store-label">🏪</span>
-            <h3>{storeName}</h3>
-          </div>
+          <h3 className="store-container-card__name">{storeName}</h3>
         </div>
         <button
           type="button"
           className="store-container-card__delete"
           disabled={deleting || proceeding}
           onClick={() => onDeleteContainer(storeId, storeName, container.items || [])}
+          aria-label="حذف سلة المتجر"
         >
-          <Trash2 size={14} />
-          حذف السلة
+          <Trash2 size={15} />
         </button>
       </header>
-
-      <div className="store-container-card__divider" />
 
       <div className="store-container-card__items">
         <AnimatePresence initial={false}>
@@ -170,18 +164,8 @@ function StoreContainerCard({
         </AnimatePresence>
       </div>
 
-      <label className="store-container-card__notes">
-        <span>ملاحظات للمتجر (اختياري)</span>
-        <textarea
-          value={notes}
-          onChange={(e) => onNotesChange(storeId, e.target.value)}
-          placeholder="مثال: بدون بصل، التوصيل بعد المغرب..."
-          rows={2}
-        />
-      </label>
-
       <footer className="store-container-card__foot">
-        <div className="store-container-card__total-block">
+        <div className="store-container-card__total-row">
           <span className="store-container-card__total-label">إجمالي المتجر</span>
           <strong className="store-container-card__total-value">
             {formatPrice(container.total, 'ILS')}
@@ -213,16 +197,12 @@ export default function ShoppingCart() {
   const [proceedingStoreId, setProceedingStoreId] = useState(null);
   const [deletingStoreId, setDeletingStoreId] = useState(null);
   const [proceedingAll, setProceedingAll] = useState(false);
-  const [notesByStore, setNotesByStore] = useState({});
 
   const containers = cartStats?.containers || [];
   const grandTotal = cartStats?.grandTotal ?? 0;
   const storeCount = cartStats?.storeCount ?? 0;
   const itemCount = cartStats?.itemCount ?? 0;
-
-  const updateNotes = (storeId, value) => {
-    setNotesByStore((prev) => ({ ...prev, [storeId]: value }));
-  };
+  const subtotal = containers.reduce((sum, c) => sum + (c.total || 0), 0);
 
   const refreshCart = useCallback(async () => {
     await qc.invalidateQueries({ queryKey: queryKeys.cart });
@@ -288,11 +268,7 @@ export default function ShoppingCart() {
 
   const proceedToCheckout = (storeId, storeName) => {
     setProceedingStoreId(storeId);
-    startCheckout({
-      mode: 'single',
-      storeIds: [String(storeId)],
-      notesByStore: { [storeId]: notesByStore[storeId] || '' },
-    });
+    startCheckout({ mode: 'single', storeIds: [String(storeId)] });
     navigate(`/checkout/review/${storeId}`);
     setProceedingStoreId(null);
   };
@@ -307,7 +283,7 @@ export default function ShoppingCart() {
   const proceedAllToCheckout = () => {
     setProceedingAll(true);
     const storeIds = containers.map((c) => String(getStoreIdFromContainer(c)));
-    startCheckout({ mode: 'all', storeIds, notesByStore });
+    startCheckout({ mode: 'all', storeIds });
     navigate('/checkout/review/all');
     setProceedingAll(false);
   };
@@ -318,24 +294,15 @@ export default function ShoppingCart() {
 
   return (
     <div className="shopping-cart-page" dir="rtl">
-      <header className="shopping-cart-page__head">
-        <div>
-          <h1 className="shopping-cart-page__title">
-            <ShoppingCartIcon size={26} strokeWidth={2.2} />
+      <header className="orders-workflow-header">
+        <div className="orders-workflow-header__main">
+          <h1 className="orders-workflow-header__title">
+            <ShoppingCartIcon size={24} strokeWidth={2.2} />
             سلة المشتريات
           </h1>
-          <p className="shopping-cart-page__lead">
-            كل متجر له سلة مستقلة — Talabat-style
-          </p>
+          <p className="orders-workflow-header__subtitle">كل متجر له سلة مستقلة</p>
         </div>
-        <button
-          type="button"
-          className="shopping-cart-page__pending-orders"
-          onClick={() => runWithAuth(() => navigate('/orders'), AUTH_GATE_MESSAGES.orderConfirm)}
-        >
-          <ClipboardList size={22} strokeWidth={2.2} />
-          الطلبات قيد الانتظار
-        </button>
+        <OrdersWorkflowNav current="cart" />
       </header>
 
       {isLoading && (
@@ -350,9 +317,9 @@ export default function ShoppingCart() {
           animate={{ opacity: 1, y: 0 }}
           className="shopping-cart-page__empty"
         >
-          <ShoppingCartIcon size={52} strokeWidth={1.2} />
+          <ShoppingCartIcon size={48} strokeWidth={1.2} />
           <p>سلتك فارغة</p>
-          <span>اضغط «اطلب الآن» على أي منتج أو عرض لإضافته هنا</span>
+          <span>اضغط «أضف» على أي منتج أو عرض لإضافته هنا</span>
           <button type="button" onClick={() => navigate('/explore')} className="shopping-cart-page__cta">
             تصفّح المتاجر
           </button>
@@ -372,8 +339,6 @@ export default function ShoppingCart() {
                     index={index}
                     proceeding={proceedingStoreId === storeId}
                     deleting={deletingStoreId === storeId}
-                    notes={notesByStore[storeId] ?? container.customerNotes ?? ''}
-                    onNotesChange={updateNotes}
                     onUpdateQty={updateQty}
                     onRemove={removeItem}
                     onProceed={proceedStore}
@@ -391,33 +356,38 @@ export default function ShoppingCart() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <div className="cart-grand-summary__stats">
-              <div className="cart-grand-summary__stat">
-                <span>عدد المتاجر</span>
-                <strong>{storeCount}</strong>
+            <div className="cart-grand-summary__card">
+              <div className="cart-grand-summary__rows">
+                <div className="cart-grand-summary__row">
+                  <span>عدد المتاجر</span>
+                  <strong>{storeCount}</strong>
+                </div>
+                <div className="cart-grand-summary__row">
+                  <span>عدد العناصر</span>
+                  <strong>{itemCount}</strong>
+                </div>
+                <div className="cart-grand-summary__row">
+                  <span>المجموع الفرعي</span>
+                  <strong>{formatPrice(subtotal, 'ILS')}</strong>
+                </div>
+                <div className="cart-grand-summary__row cart-grand-summary__row--total">
+                  <span>الإجمالي النهائي</span>
+                  <strong>{formatPrice(grandTotal, 'ILS')}</strong>
+                </div>
               </div>
-              <div className="cart-grand-summary__stat">
-                <span>عدد المنتجات</span>
-                <strong>{itemCount}</strong>
-              </div>
-              <div className="cart-grand-summary__stat cart-grand-summary__stat--total">
-                <span>الإجمالي الكلي</span>
-                <strong>{formatPrice(grandTotal, 'ILS')}</strong>
-              </div>
+              <button
+                type="button"
+                className="cart-grand-summary__confirm-all"
+                disabled={proceedingAll || Boolean(proceedingStoreId) || Boolean(deletingStoreId)}
+                onClick={proceedAll}
+              >
+                {proceedingAll ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />}
+                تأكيد جميع الطلبات
+              </button>
             </div>
-            <button
-              type="button"
-              className="cart-grand-summary__confirm-all"
-              disabled={proceedingAll || Boolean(proceedingStoreId) || Boolean(deletingStoreId)}
-              onClick={proceedAll}
-            >
-              {proceedingAll ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />}
-              تأكيد جميع الطلبات
-            </button>
           </motion.footer>
         </>
       )}
-
     </div>
   );
 }

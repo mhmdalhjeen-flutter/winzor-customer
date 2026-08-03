@@ -1,26 +1,83 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { CreditCard } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Truck, CreditCard, MessageSquare } from 'lucide-react';
 import useCartSummary from '../../hooks/useCartSummary';
 import { useCheckout } from '../../context/CheckoutContext';
 import { useAuthGate } from '../../context/AuthGateContext';
+import { useToast } from '../../shared/Toast';
 import { AUTH_GATE_MESSAGES } from '../../utils/authGateMessages';
 import { getStoreIdFromContainer } from '../../utils/cartHelpers';
-import { DELIVERY_METHODS } from '../../utils/checkoutConstants';
+import {
+  DELIVERY_METHODS,
+  PAYMENT_METHODS,
+  getDeliveryMethodLabel,
+  getPaymentMethodLabel,
+} from '../../utils/checkoutConstants';
+import {
+  submitStoreOrder,
+  submitAllOrders,
+  buildVerificationEntriesFromConfirm,
+  buildVerificationEntriesFromCheckout,
+} from '../../utils/checkoutActions';
+import {
+  isDigitalPaymentMethod,
+  isSimplePaymentMethod,
+  getStorePaymentInfo,
+  validatePaymentDraft,
+} from '../../utils/storePaymentHelpers';
+import { queryKeys } from '../../lib/queryClient';
+import api from '../../api/axios';
 import CheckoutPageShell from '../../components/checkout/CheckoutPageShell';
 import CheckoutFixedBar from '../../components/checkout/CheckoutFixedBar';
 import CheckoutInvoiceCard from '../../components/checkout/CheckoutInvoiceCard';
-import DeliveryMethodSection from '../../components/checkout/DeliveryMethodSection';
+import CheckoutSelectorCard from '../../components/checkout/CheckoutSelectorCard';
+import CheckoutBottomSheet from '../../components/checkout/CheckoutBottomSheet';
+import DeliveryMethodPicker from '../../components/checkout/DeliveryMethodPicker';
+import PaymentMethodPicker from '../../components/checkout/PaymentMethodPicker';
+import DeliveryInfoDialog from '../../components/checkout/DeliveryInfoDialog';
+import DeliveryCompanyPicker from '../../components/checkout/DeliveryCompanyPicker';
+import DeliverySessionPanel from '../../components/checkout/DeliverySessionPanel';
+import { useDeliverySession } from '../../context/DeliverySessionContext';
+import StorePaymentInfoCard from '../../components/checkout/StorePaymentInfoCard';
+import TransferVerificationSection from '../../components/checkout/TransferVerificationSection';
 import '../../styles/checkout.css';
+
+const DIGITAL_METHODS = [
+  PAYMENT_METHODS.BANK_PALESTINE,
+  PAYMENT_METHODS.PALPAY,
+  PAYMENT_METHODS.JAWWAL_PAY,
+];
 
 export default function OrderReview() {
   const { storeId } = useParams();
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { toast } = useToast();
   const { runWithAuth } = useAuthGate();
   const { data: cartStats, isLoading, isError, refetch } = useCartSummary();
-  const { getDraft, updateDraft, checkoutMode, activeStoreIds } = useCheckout();
+  const { getDraft, updateDraft, checkoutMode, activeStoreIds, setSubmitResult } = useCheckout();
+  const {
+    session,
+    hasActiveSession,
+    deliveryOrderCount,
+    shouldShowInfoDialog,
+    dismissInfoDialog,
+    startSession,
+    changeCompany,
+    attachConfirmedOrder,
+  } = useDeliverySession();
+
   const [locationError, setLocationError] = useState(null);
+  const [deliveryError, setDeliveryError] = useState(null);
+  const [deliverySheetOpen, setDeliverySheetOpen] = useState(false);
+  const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
+  const [deliveryInfoOpen, setDeliveryInfoOpen] = useState(false);
+  const [companySheetOpen, setCompanySheetOpen] = useState(false);
+  const [companyPickerMode, setCompanyPickerMode] = useState('select');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [validationErrors, setValidationErrors] = useState({});
 
   const isAllMode = storeId === 'all' || checkoutMode === 'all';
 
@@ -40,6 +97,31 @@ export default function OrderReview() {
     : String(storeId);
 
   const draft = getDraft(primaryStoreId, containers[0]?.customerNotes || '');
+  const grandTotal = containers.reduce((sum, c) => sum + (c.total || 0), 0);
+
+  const { data: storeData } = useQuery({
+    queryKey: queryKeys.storeDetail(primaryStoreId),
+    queryFn: async () => {
+      const { data } = await api.get(`/stores/${primaryStoreId}`);
+      return data?.store || data;
+    },
+    enabled: Boolean(primaryStoreId) && !isAllMode,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const store = storeData || containers[0]?.store || null;
+
+  const unavailableDigitalMethods = useMemo(() => {
+    if (isAllMode || !storeData) return DIGITAL_METHODS;
+    return DIGITAL_METHODS.filter((methodId) => {
+      const info = getStorePaymentInfo(storeData, methodId);
+      return !info?.configured || !info?.enabled;
+    });
+  }, [storeData, isAllMode]);
+
+  const paymentInfo = isDigitalPaymentMethod(draft.paymentMethod)
+    ? getStorePaymentInfo(store, draft.paymentMethod)
+    : null;
 
   useEffect(() => {
     if (!isLoading && containers.length === 0) {
@@ -47,27 +129,163 @@ export default function OrderReview() {
     }
   }, [isLoading, containers.length, navigate]);
 
-  const handleDeliveryChange = (method) => {
+  const applyDeliveryMethod = (method) => {
     updateDraft(primaryStoreId, { deliveryMethod: method });
     if (method !== DELIVERY_METHODS.NEARBY) {
       setLocationError(null);
     }
+    if (method !== DELIVERY_METHODS.DELIVERY) {
+      setDeliveryError(null);
+    }
+    setDeliverySheetOpen(false);
   };
 
-  const handleContinue = () => {
+  const openCompanyPicker = (mode = 'select') => {
+    setCompanyPickerMode(mode);
+    setCompanySheetOpen(true);
+  };
+
+  const handleCompanySelect = (company) => {
+    if (companyPickerMode === 'change') {
+      changeCompany(company);
+    } else {
+      startSession(company);
+    }
+    applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
+    setCompanySheetOpen(false);
+    setDeliveryError(null);
+  };
+
+  const beginDeliverySelection = () => {
+    if (hasActiveSession) {
+      applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
+      return;
+    }
+    if (shouldShowInfoDialog()) {
+      setDeliveryInfoOpen(true);
+      return;
+    }
+    openCompanyPicker('select');
+  };
+
+  const handleDeliverySelect = (method) => {
+    if (method === DELIVERY_METHODS.DELIVERY) {
+      beginDeliverySelection();
+      return;
+    }
+    applyDeliveryMethod(method);
+  };
+
+  const handleDeliveryInfoContinue = (dontShowAgain) => {
+    dismissInfoDialog(dontShowAgain);
+    setDeliveryInfoOpen(false);
+    openCompanyPicker('select');
+  };
+
+  const handleDeliveryInfoCancel = () => {
+    setDeliveryInfoOpen(false);
+  };
+
+  const handlePaymentSelect = (method) => {
+    updateDraft(primaryStoreId, { paymentMethod: method });
+    setValidationErrors({});
+    setSubmitError(null);
+    setPaymentSheetOpen(false);
+  };
+
+  const handleDraftChange = (patch) => {
+    updateDraft(primaryStoreId, patch);
+    setValidationErrors({});
+    setSubmitError(null);
+  };
+
+  const validateBeforeSubmit = () => {
     if (
       draft.deliveryMethod === DELIVERY_METHODS.NEARBY
       && !draft.locationDetails?.trim()
     ) {
-      setLocationError('يرجى إضافة تفاصيل موقعك لمساعدة المتجر في الوصول إليك');
-      return;
+      const msg = 'يرجى إضافة تفاصيل موقعك لمساعدة المتجر في الوصول إليك';
+      setLocationError(msg);
+      toast(msg, 'error');
+      return false;
     }
     setLocationError(null);
 
-    const paymentPath = isAllMode
-      ? '/checkout/payment/all'
-      : `/checkout/payment/${storeId}`;
-    navigate(paymentPath);
+    if (
+      draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+      && !hasActiveSession
+    ) {
+      const msg = 'يرجى اختيار شركة التوصيل قبل تأكيد الطلب';
+      setDeliveryError(msg);
+      toast(msg, 'error');
+      return false;
+    }
+    setDeliveryError(null);
+
+    const validation = validatePaymentDraft(draft);
+    if (!validation.valid) {
+      setValidationErrors({ general: validation.message });
+      setSubmitError(validation.message);
+      toast(validation.message, 'error');
+      return false;
+    }
+    return true;
+  };
+
+  const doSubmit = async () => {
+    if (!validateBeforeSubmit()) return;
+
+    setSubmitting(true);
+    setSubmitError(null);
+    setValidationErrors({});
+
+    try {
+      let data;
+      let verificationCodes = [];
+
+      if (isAllMode) {
+        data = await submitAllOrders();
+        verificationCodes = buildVerificationEntriesFromCheckout(data, containers);
+      } else {
+        const storeName = containers[0]?.storeName || containers[0]?.store?.name;
+        data = await submitStoreOrder(storeId, draft);
+        verificationCodes = buildVerificationEntriesFromConfirm(data, storeName);
+      }
+
+      await qc.invalidateQueries({ queryKey: queryKeys.cart });
+      await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
+
+      setSubmitResult({
+        message: 'سيتم مراجعة طلبك من المتجر وسيصلك إشعار عند تأكيده',
+        verificationCodes,
+        storeCount: containers.length,
+        grandTotal,
+      });
+
+      if (
+        !isAllMode
+        && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+        && hasActiveSession
+      ) {
+        attachConfirmedOrder({
+          orderId: data?.order?.id || data?.order?._id || null,
+          storeId,
+          storeName: containers[0]?.storeName || containers[0]?.store?.name || '',
+        });
+      }
+
+      navigate('/checkout/pending', { replace: true });
+    } catch (err) {
+      const msg = err.response?.data?.message || 'تعذّر إرسال الطلب. حاول مجدداً.';
+      setSubmitError(msg);
+      toast(msg, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = () => {
+    runWithAuth(doSubmit, AUTH_GATE_MESSAGES.orderConfirm);
   };
 
   const emptyMessage = isError
@@ -76,55 +294,153 @@ export default function OrderReview() {
 
   return (
     <CheckoutPageShell
-      title="مراجعة الطلب"
-      subtitle="تأكد من تفاصيل طلبك قبل المتابعة"
+      title="إتمام الطلب"
+      subtitle="راجع طلبك واختر طريقة الاستلام والدفع"
       currentStep={1}
       backTo="/cart"
       loading={isLoading}
       error={emptyMessage}
       footer={!isLoading && containers.length > 0 && (
         <CheckoutFixedBar
-          label="متابعة الدفع"
-          icon={CreditCard}
-          onClick={() => runWithAuth(handleContinue, AUTH_GATE_MESSAGES.orderConfirm)}
+          label="تأكيد الطلب"
+          icon={CheckCircle2}
+          onClick={handleSubmit}
+          loading={submitting}
+          hint={submitError}
         />
       )}
     >
       {containers.length > 0 && (
-        <motion.div
-          className="checkout-content"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-        >
-          {containers.map((container) => (
-            <CheckoutInvoiceCard
-              key={getStoreIdFromContainer(container)}
-              container={container}
-            />
-          ))}
+        <div className="checkout-content checkout-content--unified">
+          {/* 1. Order summary */}
+          <section className="checkout-section checkout-section--compact">
+            <h3 className="checkout-section__title">ملخص الطلب</h3>
+            {containers.map((container) => (
+              <CheckoutInvoiceCard
+                key={getStoreIdFromContainer(container)}
+                container={container}
+              />
+            ))}
+          </section>
 
-          <DeliveryMethodSection
-            value={draft.deliveryMethod}
-            locationDetails={draft.locationDetails}
-            onChange={handleDeliveryChange}
-            onLocationChange={(val) => {
-              updateDraft(primaryStoreId, { locationDetails: val });
-              if (val.trim()) setLocationError(null);
-            }}
-            error={locationError}
-          />
+          {/* 2. Delivery method */}
+          <CheckoutSelectorCard
+            title="طريقة الاستلام"
+            value={getDeliveryMethodLabel(draft.deliveryMethod)}
+            placeholder="اختر طريقة الاستلام"
+            icon={Truck}
+            onPress={() => setDeliverySheetOpen(true)}
+            onEdit={() => setDeliverySheetOpen(true)}
+          >
+            {draft.deliveryMethod === DELIVERY_METHODS.NEARBY && (
+              <div className="checkout-selector-card__expand">
+                <label htmlFor="checkout-location-details" className="checkout-notes-field">
+                  <span>تفاصيل الموقع</span>
+                  <textarea
+                    id="checkout-location-details"
+                    value={draft.locationDetails}
+                    onChange={(e) => {
+                      handleDraftChange({ locationDetails: e.target.value });
+                      if (e.target.value.trim()) setLocationError(null);
+                    }}
+                    placeholder="مثال: شارع الرئيسي، حي النزهة، بجانب مسجد..."
+                    rows={2}
+                  />
+                </label>
+                {locationError && (
+                  <p className="checkout-location__error">{locationError}</p>
+                )}
+              </div>
+            )}
+
+            {draft.deliveryMethod === DELIVERY_METHODS.DELIVERY && (
+              <div className="checkout-selector-card__expand">
+                {hasActiveSession ? (
+                  <DeliverySessionPanel
+                    session={session}
+                    deliveryOrderCount={deliveryOrderCount}
+                    onChangeCompany={() => openCompanyPicker('change')}
+                  />
+                ) : (
+                  <div className="delivery-session-panel delivery-session-panel--empty">
+                    <p>لم يتم اختيار شركة توصيل بعد.</p>
+                    <button
+                      type="button"
+                      className="delivery-session-panel__choose-btn"
+                      onClick={beginDeliverySelection}
+                    >
+                      اختر شركة التوصيل
+                    </button>
+                  </div>
+                )}
+                {deliveryError && (
+                  <p className="checkout-location__error">{deliveryError}</p>
+                )}
+              </div>
+            )}
+          </CheckoutSelectorCard>
+
+          {/* 3. Payment method + dynamic details */}
+          <CheckoutSelectorCard
+            title="طريقة الدفع"
+            value={getPaymentMethodLabel(draft.paymentMethod)}
+            placeholder="اختر طريقة الدفع"
+            icon={CreditCard}
+            onPress={() => setPaymentSheetOpen(true)}
+            onEdit={() => setPaymentSheetOpen(true)}
+          >
+            {isSimplePaymentMethod(draft.paymentMethod) && (
+              <div className="checkout-selector-card__expand">
+                <label className="checkout-notes-field">
+                  <span>ملاحظة (اختياري)</span>
+                  <textarea
+                    value={draft.paymentNotes}
+                    onChange={(e) => handleDraftChange({ paymentNotes: e.target.value })}
+                    placeholder="أي تعليمات خاصة للمتجر..."
+                    rows={2}
+                  />
+                </label>
+              </div>
+            )}
+
+            {isDigitalPaymentMethod(draft.paymentMethod) && (
+              <div className="checkout-selector-card__expand checkout-selector-card__expand--payment">
+                <StorePaymentInfoCard
+                  paymentInfo={paymentInfo}
+                  methodLabel={getPaymentMethodLabel(draft.paymentMethod)}
+                />
+                <TransferVerificationSection
+                  draft={draft}
+                  onChange={handleDraftChange}
+                  errors={validationErrors}
+                />
+              </div>
+            )}
+          </CheckoutSelectorCard>
+
+          {/* 4. General notes */}
+          <section className="checkout-section checkout-section--compact">
+            <h3 className="checkout-section__title">
+              <MessageSquare size={16} />
+              ملاحظات الطلب
+            </h3>
+            <label className="checkout-notes-field">
+              <span>ملاحظة عامة (اختياري)</span>
+              <textarea
+                value={draft.customerNotes}
+                onChange={(e) => handleDraftChange({ customerNotes: e.target.value })}
+                placeholder="أي ملاحظات إضافية للمتجر..."
+                rows={2}
+              />
+            </label>
+          </section>
 
           {isError && (
-            <button
-              type="button"
-              className="checkout-retry-btn"
-              onClick={() => refetch()}
-            >
+            <button type="button" className="checkout-retry-btn" onClick={() => refetch()}>
               إعادة المحاولة
             </button>
           )}
-        </motion.div>
+        </div>
       )}
 
       {!isLoading && !isError && containers.length === 0 && (
@@ -135,6 +451,47 @@ export default function OrderReview() {
           </button>
         </div>
       )}
+
+      <CheckoutBottomSheet
+        open={deliverySheetOpen}
+        title="طريقة الاستلام"
+        onClose={() => setDeliverySheetOpen(false)}
+      >
+        <DeliveryMethodPicker
+          value={draft.deliveryMethod}
+          onSelect={handleDeliverySelect}
+        />
+      </CheckoutBottomSheet>
+
+      <CheckoutBottomSheet
+        open={paymentSheetOpen}
+        title="طريقة الدفع"
+        onClose={() => setPaymentSheetOpen(false)}
+      >
+        <PaymentMethodPicker
+          value={draft.paymentMethod}
+          onSelect={handlePaymentSelect}
+          disableDigital={isAllMode}
+          unavailableMethods={unavailableDigitalMethods}
+        />
+      </CheckoutBottomSheet>
+
+      <DeliveryInfoDialog
+        open={deliveryInfoOpen}
+        onContinue={handleDeliveryInfoContinue}
+        onCancel={handleDeliveryInfoCancel}
+      />
+
+      <CheckoutBottomSheet
+        open={companySheetOpen}
+        title={companyPickerMode === 'change' ? 'تغيير شركة التوصيل' : 'اختر شركة التوصيل'}
+        onClose={() => setCompanySheetOpen(false)}
+      >
+        <DeliveryCompanyPicker
+          value={session?.companyId}
+          onSelect={handleCompanySelect}
+        />
+      </CheckoutBottomSheet>
     </CheckoutPageShell>
   );
 }

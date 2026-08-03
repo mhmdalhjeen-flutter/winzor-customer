@@ -97,7 +97,12 @@ export default function ItemPurchaseControls({
           </div>
         ) : (
           <button type="button" className="item-purchase__add" disabled={busy} onClick={(e) => addByQty(e, 1)}>
-            {busy ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : (
+              <>
+                <Plus size={15} strokeWidth={2.5} />
+                <span className="item-purchase__add-label">أضف</span>
+              </>
+            )}
           </button>
         )}
       </div>
@@ -144,7 +149,12 @@ export default function ItemPurchaseControls({
             </button>
           ) : (
             <button type="button" className="item-purchase__confirm" disabled={busy || !amountInput} onClick={addByPrice}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : 'إضافة'}
+              {busy ? <Loader2 size={16} className="animate-spin" /> : (
+                <>
+                  <Plus size={14} strokeWidth={2.5} />
+                  <span className="item-purchase__add-label">أضف</span>
+                </>
+              )}
             </button>
           )}
         </div>
@@ -160,7 +170,12 @@ export default function ItemPurchaseControls({
         </div>
       ) : (
         <button type="button" className="item-purchase__add" disabled={busy} onClick={(e) => addByQty(e, 1)}>
-          {busy ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}
+          {busy ? <Loader2 size={16} className="animate-spin" /> : (
+            <>
+              <Plus size={15} strokeWidth={2.5} />
+              <span className="item-purchase__add-label">أضف</span>
+            </>
+          )}
         </button>
       )}
     </div>

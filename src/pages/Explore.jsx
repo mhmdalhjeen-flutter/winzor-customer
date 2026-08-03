@@ -154,14 +154,14 @@ const Explore = () => {
             value={productQuery}
             onChange={(e) => setProductQuery(e.target.value)}
             placeholder="ابحث عن متجر..."
-            className="w-full border border-gray-200 bg-white rounded-2xl py-3.5 pr-10 pl-4 text-sm font-bold text-gray-900 placeholder:text-gray-400 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 shadow-sm"
+            className="w-full border border-gray-200 bg-white rounded-2xl py-2.5 pr-10 pl-3 text-sm font-bold text-gray-900 placeholder:text-gray-400 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 shadow-sm"
           />
         </div>
         {hasActiveSearch ? (
           <button
             type="button"
             onClick={clearSearch}
-            className="shrink-0 inline-flex items-center gap-2 px-3 rounded-2xl border border-violet-100 bg-violet-50 text-xs font-black text-violet-700 shadow-sm hover:bg-violet-100 transition-colors"
+            className="shrink-0 inline-flex items-center gap-1.5 px-2 py-2 min-h-[2.75rem] rounded-2xl border border-violet-100 bg-violet-50 text-xs font-black text-violet-700 shadow-sm hover:bg-violet-100 transition-colors"
           >
             إلغاء الفلترة
           </button>
@@ -169,7 +169,7 @@ const Explore = () => {
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="relative shrink-0 inline-flex items-center gap-2 px-4 rounded-2xl border border-gray-200 bg-white text-sm font-black text-gray-800 shadow-sm hover:bg-gray-50 transition-colors"
+            className="relative shrink-0 inline-flex items-center gap-1.5 px-2 py-2 min-h-[2.75rem] rounded-2xl border border-gray-200 bg-white text-sm font-black text-gray-800 shadow-sm hover:bg-gray-50 transition-colors"
           >
             <SlidersHorizontal size={18} className="text-primary" />
             <span className="hidden sm:inline">بحث سريع</span>

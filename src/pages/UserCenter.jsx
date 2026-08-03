@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -16,6 +16,9 @@ import { useCategoryTree } from '../hooks/useCategories';
 import { flattenCategoryTree } from '../utils/categoryTree';
 import ReferralCardsModal from '../components/ReferralCardsModal';
 import SettingsSheet from '../components/userCenter/SettingsSheet';
+import PointsHelpDialog from '../components/points/PointsHelpDialog';
+
+const CompactCompetitionCard = lazy(() => import('../components/competition/CompactCompetitionCard'));
 import usePlatformSettings from '../hooks/usePlatformSettings';
 import { useRecentPointSources } from '../hooks/useRecentPointSources';
 import { queryKeys } from '../lib/queryClient';
@@ -24,30 +27,6 @@ import { uploadImage } from '../utils/imageUpload';
 import { BRAND_NAME } from '../utils/brandAssets';
 import { overlayFade, sheetSpring } from '../utils/motionPresets';
 import api from '../api/axios';
-
-function useAnimatedCounter(target, duration = 700) {
-  const [display, setDisplay] = useState(target);
-  const fromRef = useRef(target);
-  const frameRef = useRef(null);
-
-  useEffect(() => {
-    if (target === fromRef.current) return undefined;
-    const from = fromRef.current;
-    const to = target;
-    const start = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - t) ** 3;
-      setDisplay(Math.round(from + (to - from) * eased));
-      if (t < 1) frameRef.current = requestAnimationFrame(step);
-      else fromRef.current = to;
-    };
-    frameRef.current = requestAnimationFrame(step);
-    return () => { if (frameRef.current) cancelAnimationFrame(frameRef.current); };
-  }, [target, duration]);
-
-  return display;
-}
 
 const MENU_ITEMS = [
   { id: 'support', label: 'الدعم الفني', icon: Headphones, tone: 'sky' },
@@ -77,6 +56,7 @@ const UserCenter = () => {
   const [suggestion, setSuggestion] = useState('');
   const [toast, setToast] = useState('');
   const [referralOpen, setReferralOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const { data: storeCategoryTree = [] } = useCategoryTree('store', { enabled: showPrefs });
   const { data: productCategoryTree = [] } = useCategoryTree('product', { enabled: showPrefs });
@@ -140,7 +120,6 @@ const UserCenter = () => {
   };
 
   const points = center?.stats?.points ?? user?.points ?? 0;
-  const displayPoints = useAnimatedCounter(points);
   const legal = center?.legal || {};
   const avatarSrc = center?.user?.avatar || user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User';
   const displayName = center?.user?.name || user?.name || 'مستخدم';
@@ -194,11 +173,25 @@ const UserCenter = () => {
               تصفّح برنامج النقاط والجوائز — سجّل الدخول لحفظ نقاطك والمشاركة في السحوبات
             </p>
             <div className="rounded-2xl border border-emerald-100 bg-white/80 px-4 py-4">
-              <p className="text-xs font-black text-emerald-700/80">عدد النقاط</p>
+              <div className="flex items-center justify-center gap-2">
+                <p className="text-xs font-black text-emerald-700/80">عدد النقاط</p>
+                <button
+                  type="button"
+                  onClick={() => setHelpOpen(true)}
+                  className="shrink-0 px-2 py-0.5 rounded-full bg-gradient-to-l from-emerald-50 to-amber-50 text-emerald-700 text-[10px] font-black ring-1 ring-emerald-200/80"
+                  aria-label="حول النقاط؟"
+                >
+                  حول النقاط؟
+                </button>
+              </div>
               <p className="mt-1 font-cairo text-4xl font-black text-gray-300">—</p>
             </div>
           </div>
         </motion.div>
+
+        <Suspense fallback={<div className="h-[5.5rem] rounded-2xl bg-gray-100 animate-pulse" aria-hidden />}>
+          <CompactCompetitionCard />
+        </Suspense>
 
         {showReferralEarn && (
           <motion.button
@@ -257,6 +250,8 @@ const UserCenter = () => {
             </button>
           ))}
         </section>
+
+        <PointsHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
       </div>
     );
   }
@@ -366,11 +361,7 @@ const UserCenter = () => {
       <input ref={galleryRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => handleAvatarFile(e.target.files?.[0])} />
 
       {/* Premium profile + points header */}
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-[1.75rem] border border-emerald-100/80 shadow-[0_12px_40px_-12px_rgba(16,185,129,0.25)]"
-      >
+      <div className="relative overflow-hidden rounded-[1.75rem] border border-emerald-100/80 shadow-[0_12px_40px_-12px_rgba(16,185,129,0.25)]">
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-amber-50" aria-hidden />
         <div className="absolute -top-8 -left-8 h-32 w-32 rounded-full bg-amber-200/30 blur-3xl" aria-hidden />
         <div className="absolute -bottom-10 -right-6 h-28 w-28 rounded-full bg-emerald-200/35 blur-3xl" aria-hidden />
@@ -389,15 +380,20 @@ const UserCenter = () => {
           </div>
 
           <div className="rounded-2xl border border-emerald-100/90 bg-white/80 backdrop-blur-sm px-4 py-4 text-center shadow-sm">
-            <p className="text-xs font-black text-emerald-700/80">عدد النقاط</p>
-            <motion.p
-              key={displayPoints}
-              initial={{ scale: 0.97, opacity: 0.8 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="mt-1 font-cairo text-4xl sm:text-[2.75rem] font-black tabular-nums text-gray-900"
-            >
-              {displayPoints.toLocaleString('en-US')}
-            </motion.p>
+            <div className="flex items-center justify-center gap-2">
+              <p className="text-xs font-black text-emerald-700/80">عدد النقاط</p>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(true)}
+                className="shrink-0 px-2 py-0.5 rounded-full bg-gradient-to-l from-emerald-50 to-amber-50 text-emerald-700 text-[10px] font-black ring-1 ring-emerald-200/80 hover:from-emerald-100 hover:to-amber-100 active:scale-95 transition-all"
+                aria-label="حول النقاط؟"
+              >
+                حول النقاط؟
+              </button>
+            </div>
+            <p className="mt-1 font-cairo text-4xl sm:text-[2.75rem] font-black tabular-nums text-gray-900">
+              {points.toLocaleString('en-US')}
+            </p>
             <button
               type="button"
               onClick={() => navigate('/orders/history')}
@@ -408,7 +404,12 @@ const UserCenter = () => {
             </button>
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Compact competition card */}
+      <Suspense fallback={<div className="h-[5.5rem] rounded-2xl bg-gray-100 animate-pulse" aria-hidden />}>
+        <CompactCompetitionCard />
+      </Suspense>
 
       {/* Referral card */}
       {showReferralEarn && (
@@ -508,6 +509,7 @@ const UserCenter = () => {
       </div>
 
       <ReferralCardsModal open={referralOpen} onClose={() => setReferralOpen(false)} />
+      <PointsHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <SettingsSheet
         open={showSettings}

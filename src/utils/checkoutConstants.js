@@ -48,11 +48,11 @@ export const DELIVERY_METHOD_OPTIONS = [
 
     label: 'التوصيل عبر الدليفري',
 
-    description: 'ستتوفر الخدمة قريباً',
+    description: 'توصيل عبر شركة دليفري — يمكن دمج عدة طلبات في رحلة واحدة',
 
     requiresLocation: false,
 
-    available: false,
+    available: true,
 
   },
 

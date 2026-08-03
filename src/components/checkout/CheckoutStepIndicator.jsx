@@ -2,16 +2,13 @@ import React from 'react';
 import { Check } from 'lucide-react';
 
 const STEPS = [
-  { id: 1, label: 'مراجعة' },
-  { id: 2, label: 'الاستلام' },
-  { id: 3, label: 'الدفع' },
-  { id: 4, label: 'التفاصيل' },
-  { id: 5, label: 'التأكيد' },
+  { id: 1, label: 'الطلب' },
+  { id: 2, label: 'التأكيد' },
 ];
 
 export default function CheckoutStepIndicator({ currentStep = 1 }) {
   return (
-    <nav className="checkout-steps" aria-label="خطوات إتمام الطلب">
+    <nav className="checkout-steps checkout-steps--compact" aria-label="خطوات إتمام الطلب">
       {STEPS.map((step, index) => {
         const done = step.id < currentStep;
         const active = step.id === currentStep;

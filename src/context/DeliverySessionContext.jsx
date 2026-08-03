@@ -1,0 +1,206 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  useEffect,
+} from 'react';
+import {
+  loadDeliverySession,
+  saveDeliverySession,
+  clearDeliverySession as clearStoredSession,
+  isDeliveryInfoDismissed,
+  setDeliveryInfoDismissed,
+  createDeliverySessionId,
+} from '../utils/deliverySessionStorage';
+import {
+  getDeliveryCompanyById,
+  normalizeDeliverySession,
+  fetchDeliveryCompanies,
+} from '../utils/deliveryCompanies';
+import { buildDeliveryFeeBreakdown } from '../utils/deliveryPaymentHelpers';
+
+const DeliverySessionContext = createContext(null);
+
+export function DeliverySessionProvider({ children }) {
+  const [session, setSession] = useState(() => normalizeDeliverySession(loadDeliverySession()));
+
+  useEffect(() => {
+    saveDeliverySession(session);
+  }, [session]);
+
+  const hydrateSessionCompany = useCallback(() => {
+    setSession((prev) => normalizeDeliverySession(prev));
+  }, []);
+
+  useEffect(() => {
+    fetchDeliveryCompanies().then(() => {
+      hydrateSessionCompany();
+    });
+  }, [hydrateSessionCompany]);
+
+  const hasActiveSession = Boolean(session?.companyId);
+  const confirmedOrderCount = session?.orders?.length ?? 0;
+  const storeCount = useMemo(() => {
+    const ids = new Set((session?.orders || []).map((o) => String(o.storeId)));
+    return ids.size;
+  }, [session?.orders]);
+
+  const feeBreakdown = useMemo(() => {
+    if (!session?.company || confirmedOrderCount === 0) {
+      return { lines: [], total: 0, currency: 'ILS' };
+    }
+    return buildDeliveryFeeBreakdown(session.company, confirmedOrderCount);
+  }, [session?.company, confirmedOrderCount]);
+
+  const estimatedCost = feeBreakdown.total;
+
+  const showConfirmBar = Boolean(
+    hasActiveSession
+    && confirmedOrderCount > 0
+    && !session?.submitted
+    && session?.phase !== 'payment',
+  );
+
+  const shouldShowInfoDialog = useCallback(() => {
+    if (hasActiveSession) return false;
+    return !isDeliveryInfoDismissed();
+  }, [hasActiveSession]);
+
+  const dismissInfoDialog = useCallback((dontShowAgain) => {
+    if (dontShowAgain) {
+      setDeliveryInfoDismissed(true);
+    }
+  }, []);
+
+  const startSession = useCallback((company) => {
+    setSession({
+      sessionId: createDeliverySessionId(),
+      companyId: company.id,
+      company,
+      orders: [],
+      submitted: false,
+      phase: 'collecting',
+      createdAt: Date.now(),
+    });
+  }, []);
+
+  const changeCompany = useCallback((company) => {
+    setSession((prev) => {
+      if (!prev) {
+        return {
+          sessionId: createDeliverySessionId(),
+          companyId: company.id,
+          company,
+          orders: [],
+          submitted: false,
+          phase: 'collecting',
+          createdAt: Date.now(),
+        };
+      }
+      return {
+        ...prev,
+        companyId: company.id,
+        company,
+      };
+    });
+  }, []);
+
+  const attachConfirmedOrder = useCallback(({ orderId, storeId, storeName }) => {
+    const id = String(storeId);
+    setSession((prev) => {
+      if (!prev?.companyId) return prev;
+      const exists = (prev.orders || []).some(
+        (o) => (orderId && o.orderId === orderId) || String(o.storeId) === id,
+      );
+      if (exists) return prev;
+      return {
+        ...prev,
+        orders: [
+          ...(prev.orders || []),
+          {
+            orderId: orderId || null,
+            storeId: id,
+            storeName: storeName || '',
+            confirmedAt: Date.now(),
+          },
+        ],
+      };
+    });
+  }, []);
+
+  /** @deprecated use attachConfirmedOrder */
+  const attachOrder = useCallback((storeId) => {
+    attachConfirmedOrder({ storeId, storeName: '' });
+  }, [attachConfirmedOrder]);
+
+  const markSessionSubmitted = useCallback(() => {
+    setSession((prev) => (prev ? { ...prev, submitted: true, phase: 'completed' } : prev));
+  }, []);
+
+  const beginPaymentPhase = useCallback(() => {
+    setSession((prev) => (prev ? { ...prev, phase: 'payment' } : prev));
+  }, []);
+
+  const clearSession = useCallback(() => {
+    setSession(null);
+    clearStoredSession();
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      session,
+      hasActiveSession,
+      confirmedOrderCount,
+      deliveryOrderCount: confirmedOrderCount,
+      storeCount,
+      estimatedCost,
+      feeBreakdown,
+      showConfirmBar,
+      shouldShowInfoDialog,
+      dismissInfoDialog,
+      startSession,
+      changeCompany,
+      attachConfirmedOrder,
+      attachOrder,
+      markSessionSubmitted,
+      beginPaymentPhase,
+      clearSession,
+      hydrateSessionCompany,
+    }),
+    [
+      session,
+      hasActiveSession,
+      confirmedOrderCount,
+      storeCount,
+      estimatedCost,
+      feeBreakdown,
+      showConfirmBar,
+      shouldShowInfoDialog,
+      dismissInfoDialog,
+      startSession,
+      changeCompany,
+      attachConfirmedOrder,
+      attachOrder,
+      markSessionSubmitted,
+      beginPaymentPhase,
+      clearSession,
+      hydrateSessionCompany,
+    ],
+  );
+
+  return (
+    <DeliverySessionContext.Provider value={value}>
+      {children}
+    </DeliverySessionContext.Provider>
+  );
+}
+
+export function useDeliverySession() {
+  const ctx = useContext(DeliverySessionContext);
+  if (!ctx) {
+    throw new Error('useDeliverySession must be used within DeliverySessionProvider');
+  }
+  return ctx;
+}

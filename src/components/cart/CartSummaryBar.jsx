@@ -35,14 +35,20 @@ export default function CartSummaryBar({ hidden = false }) {
           whileTap={{ scale: 0.98 }}
         >
           <span className="cart-summary-bar__icon-wrap">
-            <ShoppingCart size={22} strokeWidth={2.2} />
+            <ShoppingCart size={20} strokeWidth={2.2} />
           </span>
           <span className="cart-summary-bar__text">
-            <strong>🛒 عرض السلة</strong>
-            <span className="cart-summary-bar__meta">
-              عدد العناصر: {cartStats.itemCount}
-              <span className="cart-summary-bar__dot">·</span>
-              الإجمالي: {formatPrice(cartStats.grandTotal, 'ILS')}
+            <strong className="cart-summary-bar__title">عرض السلة</strong>
+            <span className="cart-summary-bar__lines">
+              <span className="cart-summary-bar__line">
+                عدد المتاجر: <strong>{cartStats.storeCount}</strong>
+              </span>
+              <span className="cart-summary-bar__line">
+                عدد العناصر: <strong>{cartStats.itemCount}</strong>
+              </span>
+              <span className="cart-summary-bar__line cart-summary-bar__line--total">
+                الإجمالي: <strong>{formatPrice(cartStats.grandTotal, 'ILS')}</strong>
+              </span>
             </span>
           </span>
           <span className="cart-summary-bar__chevron" aria-hidden>‹</span>

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronRight, MapPin, Clock, Tag, Store as StoreIcon,
-  MessageCircle, ShoppingCart, Check, Loader2, ImageOff, Heart
+  MessageCircle, Plus, Check, Loader2, ImageOff, Heart
 } from 'lucide-react';
 import axios from '../api/axios';
 import { logActivity, toggleFavorite } from '../utils/activity';
@@ -293,8 +293,8 @@ const OfferDetail = () => {
             disabled={adding || unavailable}
             className="flex-[2] bg-primary text-white py-4 rounded-2xl font-black shadow-lg shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {unavailable ? null : adding ? <Loader2 size={20} className="animate-spin" /> : added ? <Check size={20} /> : <ShoppingCart size={20} />}
-            {unavailable ? 'غير متوفر حالياً' : added ? 'تمت الإضافة للسلة' : 'إضافة للسلة'}
+            {unavailable ? null : adding ? <Loader2 size={20} className="animate-spin" /> : added ? <Check size={20} /> : <Plus size={20} strokeWidth={2.5} />}
+            {unavailable ? 'غير متوفر حالياً' : added ? 'تمت الإضافة' : 'أضف'}
           </button>
           <button
             onClick={contactStore}

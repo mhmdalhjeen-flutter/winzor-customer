@@ -1,0 +1,98 @@
+.delivery-confirm-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
+  z-index: 56;
+  width: min(calc(100% - 0.75rem), 26rem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 45%, #ecfdf5 100%);
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.85) inset;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: right;
+  direction: rtl;
+  animation: deliveryBarIn 0.22s ease-out;
+}
+
+.delivery-confirm-bar--stacked {
+  bottom: calc(9.1rem + env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes deliveryBarIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.delivery-confirm-bar__icon-wrap {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.32);
+}
+
+.delivery-confirm-bar__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.delivery-confirm-bar__title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.delivery-confirm-bar__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.delivery-confirm-bar__line {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.delivery-confirm-bar__line strong {
+  font-weight: 900;
+  color: #334155;
+}
+
+.delivery-confirm-bar__line--total strong {
+  color: #2563eb;
+  font-size: 12px;
+}
+
+.delivery-confirm-bar__chevron {
+  flex-shrink: 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: #2563eb;
+  line-height: 1;
+  transform: rotate(180deg);
+}

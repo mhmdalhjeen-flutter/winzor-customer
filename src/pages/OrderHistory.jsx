@@ -1,12 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, History, Loader2, Package, ShoppingBag } from 'lucide-react';
+import { History, Loader2 } from 'lucide-react';
 import { queryKeys } from '../lib/queryClient';
 import { fetchMyActiveOrders, fetchMyOrderHistory } from '../services/orderService';
 import { mergeOrders, getOrderId, navigateToOrder } from '../utils/orderHelpers';
 import { useOrderStatusPolling } from '../hooks/useOrderStatusPolling';
 import OrderHistoryCard from '../components/orders/OrderHistoryCard';
+import OrdersWorkflowNav from '../components/orders/OrdersWorkflowNav';
 import '../styles/orders.css';
 
 export default function OrderHistory() {
@@ -37,36 +38,17 @@ export default function OrderHistory() {
 
   return (
     <div className="orders-page text-right" dir="rtl">
-      <header className="orders-page__header">
-        <button type="button" className="orders-page__back" onClick={() => navigate(-1)}>
-          <ArrowRight size={14} />
-          رجوع
-        </button>
-        <h1 className="orders-page__title">
-          <History className="text-primary" size={26} />
-          كل الطلبات السابقة
-        </h1>
-        <p className="orders-page__subtitle">
-          جميع طلباتك في مكان واحد — الطلبات النشطة والمكتملة خلال آخر 7 أيام
-        </p>
-        <div className="orders-page__actions">
-          <button
-            type="button"
-            className="orders-page__action-btn orders-page__action-btn--primary"
-            onClick={() => navigate('/orders')}
-          >
-            <Package size={16} />
-            الطلبات النشطة
-          </button>
-          <button
-            type="button"
-            className="orders-page__action-btn orders-page__action-btn--ghost"
-            onClick={() => navigate('/cart')}
-          >
-            <ShoppingBag size={16} />
-            السلة
-          </button>
+      <header className="orders-workflow-header">
+        <div className="orders-workflow-header__main">
+          <h1 className="orders-workflow-header__title">
+            <History size={24} className="text-primary" />
+            الطلبات السابقة
+          </h1>
+          <p className="orders-workflow-header__subtitle">
+            جميع طلباتك في مكان واحد
+          </p>
         </div>
+        <OrdersWorkflowNav current="history" />
       </header>
 
       {isLoading && (
@@ -80,7 +62,7 @@ export default function OrderHistory() {
           <p>تعذّر تحميل الطلبات</p>
           <button
             type="button"
-            className="orders-page__action-btn orders-page__action-btn--primary mt-3"
+            className="orders-page__retry-btn"
             onClick={() => refetch()}
           >
             إعادة المحاولة
@@ -90,11 +72,9 @@ export default function OrderHistory() {
 
       {!isLoading && !isError && orders.length === 0 && (
         <div className="orders-empty">
-          <History size={48} className="orders-empty__icon" />
+          <History size={44} className="orders-empty__icon" />
           <p>لا توجد طلبات بعد</p>
-          <p className="mt-2 text-xs font-medium text-gray-400">
-            أضف منتجات للسلة ثم أكّد طلبك
-          </p>
+          <p className="orders-empty__hint">أضف منتجات للسلة ثم أكّد طلبك</p>
           <button
             type="button"
             className="orders-empty__cta"

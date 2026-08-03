@@ -7,6 +7,7 @@ import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext';
 import { AuthGateProvider } from './context/AuthGateContext';
 import { CheckoutProvider } from './context/CheckoutContext';
+import { DeliverySessionProvider } from './context/DeliverySessionContext';
 import { VerificationGateProvider } from './context/VerificationGateContext';
 import { ToastProvider } from './shared/Toast';
 import { queryClient } from './lib/queryClient';
@@ -14,8 +15,10 @@ import { persistOptions } from './lib/queryPersister';
 import ErrorBoundary from './shared/ErrorBoundary';
 import './index.css';
 import { initPwaServiceWorker } from './pwa/registerServiceWorker';
+import { initFirstAppOpen } from './utils/firstAppOpen';
 
 initPwaServiceWorker();
+initFirstAppOpen();
 
 onlineManager.setEventListener((setOnline) => {
   const onOnline = () => setOnline(true);
@@ -48,11 +51,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <AuthProvider>
             <AuthGateProvider>
               <CheckoutProvider>
-                <VerificationGateProvider>
-                  <ToastProvider>
-                    <App />
-                  </ToastProvider>
-                </VerificationGateProvider>
+                <DeliverySessionProvider>
+                  <VerificationGateProvider>
+                    <ToastProvider>
+                      <App />
+                    </ToastProvider>
+                  </VerificationGateProvider>
+                </DeliverySessionProvider>
               </CheckoutProvider>
             </AuthGateProvider>
           </AuthProvider>
