@@ -18,15 +18,16 @@ export default function DeliverySuccess() {
   useEffect(() => {
     if (!state.companyName) {
       navigate('/', { replace: true });
+      return;
     }
-  }, [state.companyName, navigate]);
-
-  const handleGoHome = () => {
     clearSession();
-    navigate('/');
-  };
+  }, [state.companyName, navigate, clearSession]);
 
   if (!state.companyName) return null;
+
+  const handleGoHome = () => {
+    navigate('/');
+  };
 
   return (
     <div className="delivery-page delivery-page--success" dir="rtl">
@@ -53,9 +54,11 @@ export default function DeliverySuccess() {
         </div>
 
         <p className="delivery-success__message">
-          سيستلم طلب التوصيل لدى شركة الدلفري بعد موافقة جميع المتاجر
+          تم إنشاء طلب التوصيل بنجاح.
+          {' '}
+          ستستلم شركة الدلفري الطلب بعد موافقة جميع المتاجر
           على الطلبات المضمنة في هذه الرحلة.
-          قد لا يظهر السائق فوراً — هذا طبيعي حتى يتم تأكيد الطلبات من المتاجر.
+          قد لا يظهر السائق فوراً — وهذا طبيعي حتى تتم مراجعة الطلبات من المتاجر.
         </p>
 
         <button type="button" className="delivery-success__primary" onClick={handleGoHome}>

@@ -161,7 +161,7 @@ const Explore = () => {
           <button
             type="button"
             onClick={clearSearch}
-            className="shrink-0 inline-flex items-center gap-1.5 px-2 py-2 min-h-[2.75rem] rounded-2xl border border-violet-100 bg-violet-50 text-xs font-black text-violet-700 shadow-sm hover:bg-violet-100 transition-colors"
+            className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 min-h-[2.75rem] rounded-2xl border border-violet-100 bg-violet-50 text-xs font-black text-violet-700 shadow-sm hover:bg-violet-100 transition-colors"
           >
             إلغاء الفلترة
           </button>
@@ -169,7 +169,7 @@ const Explore = () => {
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="relative shrink-0 inline-flex items-center gap-1.5 px-2 py-2 min-h-[2.75rem] rounded-2xl border border-gray-200 bg-white text-sm font-black text-gray-800 shadow-sm hover:bg-gray-50 transition-colors"
+            className="relative shrink-0 inline-flex items-center gap-1 px-1.5 py-1 min-h-[2.75rem] rounded-2xl border border-gray-200 bg-white text-sm font-black text-gray-800 shadow-sm hover:bg-gray-50 transition-colors"
           >
             <SlidersHorizontal size={18} className="text-primary" />
             <span className="hidden sm:inline">بحث سريع</span>

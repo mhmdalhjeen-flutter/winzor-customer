@@ -90,6 +90,7 @@ export default function ActiveOrders() {
               <div key={id} className="orders-list__item">
                 <OrderHistoryCard
                   order={order}
+                  mode="pending"
                   onClick={() => navigateToOrder(navigate, id)}
                 />
                 {isPending && (

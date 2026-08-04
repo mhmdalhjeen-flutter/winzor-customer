@@ -37,7 +37,7 @@ export default function OrdersWorkflowNav({ current }) {
             className="orders-workflow-nav__btn"
             onClick={() => navigate(link.path)}
           >
-            <link.icon size={14} strokeWidth={2.2} />
+            <link.icon size={15} strokeWidth={2.2} aria-hidden />
             <span>{link.label}</span>
           </button>
         ))}

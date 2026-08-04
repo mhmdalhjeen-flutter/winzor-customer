@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, forwardRef } from 'react';
 import { Eye, ImageOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../shared/Toast';
@@ -11,7 +11,7 @@ import { CART_VERIFICATION } from '../../utils/verificationGateConfig';
 import { normalizePurchaseMode, getDefaultPurchaseMethod } from '../../utils/purchaseMode';
 import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
 
-export default function StoreCatalogCard({
+const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   item,
   itemType,
   title,
@@ -20,7 +20,7 @@ export default function StoreCatalogCard({
   imageSrcSet,
   detailPath,
   unavailable = false,
-}) {
+}, ref) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
@@ -79,6 +79,7 @@ export default function StoreCatalogCard({
 
   return (
     <article
+      ref={ref}
       className={`store-catalog-card${unavailable ? ' store-catalog-card--unavailable' : ''}`}
       onClick={() => navigate(detailPath)}
       role="button"
@@ -90,7 +91,7 @@ export default function StoreCatalogCard({
           <img
             src={imageSrc}
             srcSet={imageSrcSet}
-            sizes="(max-width: 640px) 38vw, 140px"
+            sizes="(max-width: 640px) 42vw, 160px"
             alt=""
             loading="lazy"
             decoding="async"
@@ -103,10 +104,12 @@ export default function StoreCatalogCard({
       </div>
 
       <div className="store-catalog-card__body">
-        <h4 className="store-catalog-card__title">{title}</h4>
-        {priceLabel && (
-          <p className="store-catalog-card__price">{priceLabel}</p>
-        )}
+        <div className="store-catalog-card__info">
+          <h4 className="store-catalog-card__title">{title}</h4>
+          {priceLabel && (
+            <p className="store-catalog-card__price">{priceLabel}</p>
+          )}
+        </div>
 
         {unavailable ? (
           <p className="store-catalog-card__unavailable">غير متوفر حالياً</p>
@@ -138,4 +141,6 @@ export default function StoreCatalogCard({
       </div>
     </article>
   );
-}
+});
+
+export default StoreCatalogCard;

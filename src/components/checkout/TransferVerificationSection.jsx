@@ -1,10 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, memo } from 'react';
 import { Upload, ImagePlus, Loader2, X } from 'lucide-react';
 import { uploadImage } from '../../utils/imageUpload';
 import { useToast } from '../../shared/Toast';
 import PalestinianPhoneInput from '../PalestinianPhoneInput';
 
-export default function TransferVerificationSection({
+function TransferVerificationSection({
   draft,
   onChange,
   errors = {},
@@ -174,3 +174,5 @@ export default function TransferVerificationSection({
     </section>
   );
 }
+
+export default memo(TransferVerificationSection);

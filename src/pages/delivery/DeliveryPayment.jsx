@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CreditCard, CheckCircle2, Truck } from 'lucide-react';
-import { useDeliverySession } from '../../context/DeliverySessionContext';
+import { useDeliverySession, isCollectingDeliverySession } from '../../context/DeliverySessionContext';
 import { useToast } from '../../shared/Toast';
 import api from '../../api/axios';
 import {
@@ -43,7 +43,7 @@ export default function DeliveryPayment() {
   const [submitError, setSubmitError] = useState(null);
 
   useEffect(() => {
-    if (!session?.company || confirmedOrderCount === 0 || session?.submitted) {
+    if (!isCollectingDeliverySession(session) || confirmedOrderCount === 0) {
       navigate('/', { replace: true });
     }
   }, [session, confirmedOrderCount, navigate]);
@@ -59,9 +59,12 @@ export default function DeliveryPayment() {
     }
   }, [enabledMethods, draft.paymentMethod]);
 
-  const paymentInfo = isDeliveryDigitalPayment(draft.paymentMethod)
-    ? getDeliveryCompanyPaymentInfo(session?.company, draft.paymentMethod)
-    : null;
+  const paymentInfo = useMemo(
+    () => (isDeliveryDigitalPayment(draft.paymentMethod)
+      ? getDeliveryCompanyPaymentInfo(session?.company, draft.paymentMethod)
+      : null),
+    [draft.paymentMethod, session?.company],
+  );
 
   const handleDraftChange = (patch) => {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -98,7 +101,9 @@ export default function DeliveryPayment() {
         },
       });
     } catch (err) {
-      const msg = err?.message || 'تعذّر إرسال طلب التوصيل. حاول مجدداً.';
+      const msg = err?.response?.data?.message
+        || err?.message
+        || 'تعذّر إرسال طلب التوصيل. حاول مجدداً.';
       setSubmitError(msg);
       toast(msg, 'error');
     } finally {
@@ -172,6 +177,7 @@ export default function DeliveryPayment() {
               <StorePaymentInfoCard
                 paymentInfo={paymentInfo}
                 methodLabel={getPaymentMethodLabel(draft.paymentMethod)}
+                entityLabel="شركة التوصيل"
               />
               <TransferVerificationSection
                 draft={draft}

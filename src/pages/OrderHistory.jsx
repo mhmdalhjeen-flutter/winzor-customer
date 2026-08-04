@@ -91,6 +91,7 @@ export default function OrderHistory() {
             <OrderHistoryCard
               key={getOrderId(order)}
               order={order}
+              mode="history"
               onClick={() => openOrder(order)}
             />
           ))}

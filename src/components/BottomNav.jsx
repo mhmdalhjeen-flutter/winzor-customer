@@ -1,7 +1,10 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Home, Store, ShoppingBag } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import usePlatformSettings from '../hooks/usePlatformSettings';
+import api from '../api/axios';
+import { queryKeys } from '../lib/queryClient';
 
 function RewardsNavIcon({ size = 24, active = false }) {
   return (
@@ -41,7 +44,19 @@ function RewardsNavIcon({ size = 24, active = false }) {
 
 const BottomNav = () => {
   const { data: settings } = usePlatformSettings();
+  const queryClient = useQueryClient();
   const features = settings?.features || {};
+
+  const prefetchCenter = () => {
+    queryClient.prefetchQuery({
+      queryKey: queryKeys.userCenter,
+      queryFn: async () => {
+        const { data } = await api.get('/users/me/center');
+        return data;
+      },
+      staleTime: 5 * 60 * 1000,
+    }).catch(() => {});
+  };
 
   const navItems = [
     { to: '/', icon: Home, label: 'الرئيسية', show: true },
@@ -56,7 +71,14 @@ const BottomNav = () => {
       className="app-bottom-nav fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-gray-200/80 px-1 flex justify-around items-center shadow-[0_-4px_20px_rgba(0,0,0,0.06)] max-w-2xl mx-auto"
     >
       {navItems.map((item) => (
-        <NavLink key={item.to} to={item.to} className="flex-1 max-w-[5rem]" data-onboarding={item.to === '/' ? 'bottom-nav-home' : undefined}>
+        <NavLink
+          key={item.to}
+          to={item.to}
+          className="flex-1 max-w-[5rem]"
+          data-onboarding={item.to === '/' ? 'bottom-nav-home' : undefined}
+          onTouchStart={item.to === '/center' ? prefetchCenter : undefined}
+          onMouseEnter={item.to === '/center' ? prefetchCenter : undefined}
+        >
           {({ isActive }) => (
             <div
               className={`app-bottom-nav__item flex flex-col items-center justify-center gap-0.5 py-0.5 px-1 rounded-2xl transition-all duration-200 ${

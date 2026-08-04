@@ -1,15 +1,9 @@
 import React, { useEffect } from 'react';
-
 import { useNavigate } from 'react-router-dom';
-
 import { motion } from 'framer-motion';
-
-import { CheckCircle2, History } from 'lucide-react';
-
+import { CheckCircle2, History, Truck } from 'lucide-react';
 import { useCheckout } from '../../context/CheckoutContext';
-
 import OrderVerificationDialog from '../../components/orders/OrderVerificationDialog';
-
 import '../../styles/checkout.css';
 
 
@@ -40,7 +34,7 @@ export default function CheckoutPending() {
 
 
 
-  const { message, verificationCodes = [] } = submitResult;
+  const { message, verificationCodes = [], addedToDeliverySession, deliveryCompanyName } = submitResult;
 
 
 
@@ -83,6 +77,20 @@ export default function CheckoutPending() {
           <h1 className="checkout-success__title">تم إرسال طلبك بنجاح</h1>
 
           <p className="checkout-success__message">{message}</p>
+
+          {addedToDeliverySession && (
+            <div className="checkout-pending__delivery-hint">
+              <Truck size={16} />
+              <div>
+                <strong>تمت إضافة طلبك لرحلة التوصيل</strong>
+                <p>
+                  {deliveryCompanyName
+                    ? `سيُجمَع مع طلبات أخرى عبر ${deliveryCompanyName}. يمكنك تأكيد رحلة التوصيل ودفع رسومها لاحقاً.`
+                    : 'سيُجمَع مع طلبات التوصيل الأخرى. يمكنك تأكيد رحلة التوصيل ودفع رسومها لاحقاً.'}
+                </p>
+              </div>
+            </div>
+          )}
 
 
 

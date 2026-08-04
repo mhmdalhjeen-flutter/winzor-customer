@@ -1,1 +1,0 @@
-import"./rolldown-runtime-CNC7AqOf.js";import{Kt as e}from"./vendor-icons-DnjhCIzS.js";import{a as t}from"./vendor-query-BRFUIytJ.js";import{i as n,n as r,t as i}from"./LegalPageLayout-CqnrgO4o.js";e();var a=t();function o(){return(0,a.jsx)(i,{title:`الشروط والأحكام`,subtitle:`شروط استخدام منصة Win Gold`,activePath:`/terms`,children:(0,a.jsx)(r,{body:n})})}export{o as default};

@@ -26,6 +26,7 @@ export default function DeliveryPendingOrdersDialog({ open, onContinue, onCancel
         </h3>
 
         <p className="delivery-pending-dialog__body">
+          لا تزال لديك عناصر في السلة أو طلبات لم تُؤكَّد بعد.
           إذا تابعت الآن، ستشمل رحلة التوصيل فقط الطلبات التي تم تأكيدها مسبقاً
           بخيار «التوصيل عبر الدليفري».
           يمكنك تأكيد الطلبات المتبقية لاحقاً، لكنها لن تُضاف إلى هذه الرحلة.

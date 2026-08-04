@@ -44,45 +44,67 @@
 
 .orders-workflow-nav {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 6px;
   flex-shrink: 0;
   align-items: stretch;
+  justify-content: flex-end;
+  max-width: min(100%, 11rem);
 }
 
 .orders-workflow-nav__btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  min-height: 40px;
+  padding: 7px 9px;
+  border-radius: 11px;
   border: 1.5px solid #e2e8f0;
   background: #fff;
   color: #334155;
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 900;
   cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s, transform 0.12s;
+  line-height: 1.2;
+  text-align: center;
+  transition: background 0.15s, transform 0.12s, border-color 0.15s;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  flex: 1 1 calc(50% - 3px);
+  min-width: 0;
+}
+
+.orders-workflow-nav__btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .orders-workflow-nav__btn:active {
   transform: scale(0.97);
   background: #f8fafc;
+  border-color: #cbd5e1;
 }
 
 .orders-workflow-nav__btn svg {
   flex-shrink: 0;
-  color: var(--color-primary, #ea580c);
+  color: var(--color-primary, #059669);
 }
 
 @media (min-width: 480px) {
+  .orders-workflow-nav {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+
   .orders-workflow-nav__btn {
+    min-height: 40px;
     font-size: 0.75rem;
-    padding: 7px 12px;
+    padding: 8px 12px;
+    flex: 0 1 auto;
+    white-space: nowrap;
   }
 }
 
@@ -264,8 +286,16 @@
 .order-card__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.order-card__field--wide {
+  grid-column: 1 / -1;
+}
+
+.order-card__field-value--status {
+  color: #0f172a;
 }
 
 .order-card__field {

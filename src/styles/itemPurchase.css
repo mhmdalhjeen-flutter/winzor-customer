@@ -7,7 +7,9 @@
 }
 
 .item-purchase--compact {
-  align-items: flex-end;
+  align-items: stretch;
+  width: auto;
+  max-width: 100%;
 }
 
 .item-purchase--compact .item-purchase__toggle {
@@ -16,11 +18,14 @@
 
 .item-purchase--compact .item-purchase__price-row {
   width: 100%;
+  flex-wrap: wrap;
 }
 
 .item-purchase--compact .item-purchase__price-input {
   font-size: 11px;
   padding: 5px 6px;
+  min-width: 0;
+  flex: 1 1 72px;
 }
 
 .item-purchase__toggle {
@@ -113,10 +118,15 @@
 
 .item-purchase--compact .item-purchase__add,
 .item-purchase--compact .item-purchase__confirm {
-  height: 32px;
-  padding: 0 8px;
+  height: 30px;
+  padding: 0 9px;
   font-size: 10px;
   border-radius: 9px;
+  min-width: 58px;
+}
+
+.item-purchase--compact .item-purchase__qty {
+  height: 30px;
 }
 
 .item-purchase:not(.item-purchase--compact) .item-purchase__add,

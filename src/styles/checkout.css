@@ -792,6 +792,40 @@
   line-height: 1.55;
 }
 
+.checkout-pending__delivery-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eff6ff, #ecfdf5);
+  border: 1px solid #bfdbfe;
+  text-align: right;
+}
+
+.checkout-pending__delivery-hint svg {
+  flex-shrink: 0;
+  color: #2563eb;
+  margin-top: 2px;
+}
+
+.checkout-pending__delivery-hint strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 900;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.checkout-pending__delivery-hint p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.55;
+}
+
 .checkout-pending__codes-btn {
   display: block;
   width: 100%;
@@ -925,7 +959,7 @@
 }
 
 .store-payment-info__qr {
-  width: min(220px, 70vw);
+  width: min(260px, 78vw);
   height: auto;
   border-radius: 18px;
   border: 2px solid #e2e8f0;
@@ -1323,6 +1357,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
+  min-height: 52px;
   padding: 14px;
   border: 2px solid #e2e8f0;
   border-radius: 16px;
@@ -1384,6 +1419,43 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.checkout-selector-card__expand--instant {
+  animation: none;
+}
+
+.checkout-digital-payment {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.checkout-digital-panels {
+  position: relative;
+  min-height: 0;
+}
+
+.checkout-digital-panels__panel {
+  transition: opacity 0.1s ease-out;
+}
+
+.checkout-digital-panels__panel--active {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+}
+
+.checkout-digital-panels__panel--hidden {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+  max-height: 0;
+  overflow: hidden;
 }
 
 .checkout-selector-card__expand--payment .store-payment-info,
@@ -1506,6 +1578,7 @@
 }
 
 .checkout-picker-item {
+  min-height: 52px;
   display: flex;
   align-items: center;
   gap: 12px;

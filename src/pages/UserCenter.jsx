@@ -14,15 +14,14 @@ import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
 import { useVerificationGate } from '../context/VerificationGateContext';
 import { useCategoryTree } from '../hooks/useCategories';
 import { flattenCategoryTree } from '../utils/categoryTree';
-import ReferralCardsModal from '../components/ReferralCardsModal';
-import SettingsSheet from '../components/userCenter/SettingsSheet';
-import PointsHelpDialog from '../components/points/PointsHelpDialog';
 
+const ReferralCardsModal = lazy(() => import('../components/ReferralCardsModal'));
+const SettingsSheet = lazy(() => import('../components/userCenter/SettingsSheet'));
+const PointsHelpDialog = lazy(() => import('../components/points/PointsHelpDialog'));
 const CompactCompetitionCard = lazy(() => import('../components/competition/CompactCompetitionCard'));
 import usePlatformSettings from '../hooks/usePlatformSettings';
 import { useRecentPointSources } from '../hooks/useRecentPointSources';
 import { queryKeys } from '../lib/queryClient';
-import LightLoadingHint from '../shared/LightLoadingHint';
 import { uploadImage } from '../utils/imageUpload';
 import { BRAND_NAME } from '../utils/brandAssets';
 import { overlayFade, sheetSpring } from '../utils/motionPresets';
@@ -66,8 +65,6 @@ const UserCenter = () => {
   const { data: platformSettings } = usePlatformSettings();
   const showReferralEarn = platformSettings?.features?.referralProgram !== false;
 
-  const { data: recentPointSources = [], isLoading: pointSourcesLoading } = useRecentPointSources(5);
-
   const {
     data: center,
     isLoading,
@@ -87,6 +84,10 @@ const UserCenter = () => {
     enabled: isAuth,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+  });
+
+  const { data: recentPointSources = [], isLoading: pointSourcesLoading } = useRecentPointSources(5, {
+    enabled: isAuth && Boolean(center),
   });
 
   useEffect(() => {
@@ -161,9 +162,7 @@ const UserCenter = () => {
   if (!isAuth) {
     return (
       <div className="space-y-4 pb-28 text-right" dir="rtl">
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="relative overflow-hidden rounded-[1.75rem] border border-emerald-100/80 shadow-[0_12px_40px_-12px_rgba(16,185,129,0.25)]"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-amber-50" aria-hidden />
@@ -187,18 +186,17 @@ const UserCenter = () => {
               <p className="mt-1 font-cairo text-4xl font-black text-gray-300">—</p>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         <Suspense fallback={<div className="h-[5.5rem] rounded-2xl bg-gray-100 animate-pulse" aria-hidden />}>
           <CompactCompetitionCard />
         </Suspense>
 
         {showReferralEarn && (
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.98 }}
             onClick={() => runWithAuth(() => setReferralOpen(true), AUTH_GATE_MESSAGES.referral)}
-            className="group relative w-full overflow-hidden rounded-[1.35rem] border border-amber-100/80 p-4 text-right shadow-[0_8px_28px_-8px_rgba(245,158,11,0.35)]"
+            className="group relative w-full overflow-hidden rounded-[1.35rem] border border-amber-100/80 p-4 text-right shadow-[0_8px_28px_-8px_rgba(245,158,11,0.35)] active:scale-[0.98] transition-transform"
           >
             <div className="absolute inset-0 bg-gradient-to-l from-amber-400/90 via-amber-300/85 to-emerald-300/80" aria-hidden />
             <div className="relative flex items-center gap-3">
@@ -213,7 +211,7 @@ const UserCenter = () => {
               </div>
               <ChevronLeft size={18} className="shrink-0 text-amber-900/60" />
             </div>
-          </motion.button>
+          </button>
         )}
 
         <section className="grid grid-cols-2 gap-2">
@@ -251,7 +249,9 @@ const UserCenter = () => {
           ))}
         </section>
 
-        <PointsHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+        <Suspense fallback={null}>
+          <PointsHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+        </Suspense>
       </div>
     );
   }
@@ -336,15 +336,9 @@ const UserCenter = () => {
     });
   };
 
-  if (isLoading && !center) {
-    return (
-      <div className="pb-28 text-right" dir="rtl">
-        <LightLoadingHint label="جاري تحميل نقاطك..." />
-      </div>
-    );
-  }
+  const centerLoadFailed = !isLoading && !center;
 
-  if (!center) {
+  if (centerLoadFailed) {
     return (
       <div className="pb-28 text-center text-gray-500 font-bold" dir="rtl">
         <p className="py-12">تعذّر تحميل مركز المستخدم</p>
@@ -392,7 +386,14 @@ const UserCenter = () => {
               </button>
             </div>
             <p className="mt-1 font-cairo text-4xl sm:text-[2.75rem] font-black tabular-nums text-gray-900">
-              {points.toLocaleString('en-US')}
+              {isLoading && !center ? (
+                <span className="inline-flex items-center gap-2 text-2xl text-gray-400">
+                  <Loader2 className="animate-spin" size={22} />
+                  <span className="text-sm font-bold">جاري التحديث...</span>
+                </span>
+              ) : (
+                points.toLocaleString('en-US')
+              )}
             </p>
             <button
               type="button"
@@ -413,11 +414,10 @@ const UserCenter = () => {
 
       {/* Referral card */}
       {showReferralEarn && (
-        <motion.button
+        <button
           type="button"
-          whileTap={{ scale: 0.98 }}
           onClick={() => runWithAuth(() => setReferralOpen(true), AUTH_GATE_MESSAGES.referral)}
-          className="group relative w-full overflow-hidden rounded-[1.35rem] border border-amber-100/80 p-4 text-right shadow-[0_8px_28px_-8px_rgba(245,158,11,0.35)]"
+          className="group relative w-full overflow-hidden rounded-[1.35rem] border border-amber-100/80 p-4 text-right shadow-[0_8px_28px_-8px_rgba(245,158,11,0.35)] active:scale-[0.98] transition-transform"
         >
           <div className="absolute inset-0 bg-gradient-to-l from-amber-400/90 via-amber-300/85 to-emerald-300/80" aria-hidden />
           <div className="relative flex items-center gap-3">
@@ -432,7 +432,7 @@ const UserCenter = () => {
             </div>
             <ChevronLeft size={18} className="shrink-0 text-amber-900/60" />
           </div>
-        </motion.button>
+        </button>
       )}
 
       {/* Activity timeline */}
@@ -508,10 +508,15 @@ const UserCenter = () => {
         </button>
       </div>
 
-      <ReferralCardsModal open={referralOpen} onClose={() => setReferralOpen(false)} />
-      <PointsHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <Suspense fallback={null}>
+        <ReferralCardsModal open={referralOpen} onClose={() => setReferralOpen(false)} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <PointsHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      </Suspense>
 
-      <SettingsSheet
+      <Suspense fallback={null}>
+        <SettingsSheet
         open={showSettings}
         onClose={() => setShowSettings(false)}
         user={user}
@@ -524,7 +529,8 @@ const UserCenter = () => {
         onAvatarPick={() => setShowAvatar(true)}
         cameraRef={cameraRef}
         galleryRef={galleryRef}
-      />
+        />
+      </Suspense>
 
       {/* Avatar picker */}
       <AnimatePresence>

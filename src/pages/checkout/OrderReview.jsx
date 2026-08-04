@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Truck, CreditCard, MessageSquare } from 'lucide-react';
@@ -39,8 +39,7 @@ import DeliveryInfoDialog from '../../components/checkout/DeliveryInfoDialog';
 import DeliveryCompanyPicker from '../../components/checkout/DeliveryCompanyPicker';
 import DeliverySessionPanel from '../../components/checkout/DeliverySessionPanel';
 import { useDeliverySession } from '../../context/DeliverySessionContext';
-import StorePaymentInfoCard from '../../components/checkout/StorePaymentInfoCard';
-import TransferVerificationSection from '../../components/checkout/TransferVerificationSection';
+import DigitalPaymentPanel from '../../components/checkout/DigitalPaymentPanel';
 import '../../styles/checkout.css';
 
 const DIGITAL_METHODS = [
@@ -119,9 +118,11 @@ export default function OrderReview() {
     });
   }, [storeData, isAllMode]);
 
-  const paymentInfo = isDigitalPaymentMethod(draft.paymentMethod)
-    ? getStorePaymentInfo(store, draft.paymentMethod)
-    : null;
+  const handleDraftChange = useCallback((patch) => {
+    updateDraft(primaryStoreId, patch);
+    setValidationErrors({});
+    setSubmitError(null);
+  }, [primaryStoreId, updateDraft]);
 
   useEffect(() => {
     if (!isLoading && containers.length === 0) {
@@ -157,6 +158,7 @@ export default function OrderReview() {
   };
 
   const beginDeliverySelection = () => {
+    setDeliverySheetOpen(false);
     if (hasActiveSession) {
       applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
       return;
@@ -191,12 +193,6 @@ export default function OrderReview() {
     setValidationErrors({});
     setSubmitError(null);
     setPaymentSheetOpen(false);
-  };
-
-  const handleDraftChange = (patch) => {
-    updateDraft(primaryStoreId, patch);
-    setValidationErrors({});
-    setSubmitError(null);
   };
 
   const validateBeforeSubmit = () => {
@@ -255,18 +251,22 @@ export default function OrderReview() {
       await qc.invalidateQueries({ queryKey: queryKeys.cart });
       await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
 
+      const addedToDelivery = !isAllMode
+        && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+        && hasActiveSession;
+
       setSubmitResult({
         message: 'سيتم مراجعة طلبك من المتجر وسيصلك إشعار عند تأكيده',
         verificationCodes,
         storeCount: containers.length,
         grandTotal,
+        addedToDeliverySession: addedToDelivery,
+        deliveryCompanyName: addedToDelivery
+          ? (session?.company?.nameAr || session?.company?.name || '')
+          : null,
       });
 
-      if (
-        !isAllMode
-        && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
-        && hasActiveSession
-      ) {
+      if (addedToDelivery) {
         attachConfirmedOrder({
           orderId: data?.order?.id || data?.order?._id || null,
           storeId,
@@ -404,12 +404,10 @@ export default function OrderReview() {
             )}
 
             {isDigitalPaymentMethod(draft.paymentMethod) && (
-              <div className="checkout-selector-card__expand checkout-selector-card__expand--payment">
-                <StorePaymentInfoCard
-                  paymentInfo={paymentInfo}
-                  methodLabel={getPaymentMethodLabel(draft.paymentMethod)}
-                />
-                <TransferVerificationSection
+              <div className="checkout-selector-card__expand checkout-selector-card__expand--payment checkout-selector-card__expand--instant">
+                <DigitalPaymentPanel
+                  store={store}
+                  activeMethod={draft.paymentMethod}
                   draft={draft}
                   onChange={handleDraftChange}
                   errors={validationErrors}

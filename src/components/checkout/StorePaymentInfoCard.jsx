@@ -1,16 +1,16 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Copy, QrCode } from 'lucide-react';
 import { useToast } from '../../shared/Toast';
 
-export default function StorePaymentInfoCard({ paymentInfo, methodLabel }) {
+function StorePaymentInfoCard({ paymentInfo, methodLabel, entityLabel = 'المتجر' }) {
   const { toast } = useToast();
 
   if (!paymentInfo?.configured) {
     return (
       <div className="store-payment-info store-payment-info--empty">
         <QrCode size={32} strokeWidth={1.5} />
-        <p>لم يُضبط المتجر معلومات الدفع عبر {methodLabel} بعد</p>
-        <span>تواصل مع المتجر أو اختر طريقة دفع أخرى</span>
+        <p>لم يُضبط {entityLabel} معلومات الدفع عبر {methodLabel} بعد</p>
+        <span>تواصل مع {entityLabel} أو اختر طريقة دفع أخرى</span>
       </div>
     );
   }
@@ -38,6 +38,8 @@ export default function StorePaymentInfoCard({ paymentInfo, methodLabel }) {
             src={paymentInfo.qrCodeUrl}
             alt={`رمز QR للدفع عبر ${methodLabel}`}
             className="store-payment-info__qr"
+            loading="eager"
+            decoding="async"
           />
         </div>
       )}
@@ -70,3 +72,5 @@ export default function StorePaymentInfoCard({ paymentInfo, methodLabel }) {
     </div>
   );
 }
+
+export default memo(StorePaymentInfoCard);

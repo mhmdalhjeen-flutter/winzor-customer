@@ -1,0 +1,1 @@
+import{a as e}from"./rolldown-runtime-CNC7AqOf.js";import{Yt as t}from"./vendor-icons-COCezk_3.js";import{l as n,u as r}from"./vendor-react-CZrRDt_y.js";import{t as i}from"./checkoutHelpers-DvW80FIR.js";var a=e(t(),1);function o(){let{storeId:e}=r(),t=n(),o=i(e,e===`all`);return(0,a.useEffect)(()=>{t(o.review,{replace:!0})},[t,o.review]),null}export{o as default};

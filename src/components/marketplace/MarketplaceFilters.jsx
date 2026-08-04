@@ -67,14 +67,14 @@ export default function MarketplaceFilters({
               key={mode.id}
               type="button"
               onClick={() => toggleMode(mode.id)}
-              className={`home-search-card marketplace-filter-card flex flex-col items-center justify-center gap-1 px-1.5 py-2 min-h-[4rem] rounded-xl bg-white border shadow-sm active:scale-[0.99] transition-all text-center ${
+              className={`home-search-card marketplace-filter-card flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 min-h-[2.75rem] rounded-xl bg-white border shadow-sm active:scale-[0.99] transition-all text-center ${
                 isActive || hasValue ? `ring-2 ${mode.activeRing} border-transparent` : 'border-gray-100'
               }`}
             >
-              <span className={`flex items-center justify-center w-7 h-7 rounded-lg shrink-0 ${mode.iconBg}`}>
-                <mode.icon size={15} className={mode.iconColor} strokeWidth={2.2} />
+              <span className={`flex items-center justify-center w-5 h-5 rounded-md shrink-0 ${mode.iconBg}`}>
+                <mode.icon size={12} className={mode.iconColor} strokeWidth={2.2} />
               </span>
-              <span className="text-[10px] font-black text-gray-800 leading-tight line-clamp-2">
+              <span className="text-[10px] sm:text-[11px] font-black text-gray-800 leading-tight line-clamp-2">
                 {mode.label}
               </span>
             </button>

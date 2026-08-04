@@ -1,4 +1,4 @@
-import { ChevronLeft, Hash, CalendarDays, Store } from 'lucide-react';
+import { ChevronLeft, Hash, CalendarDays, Store, CircleDot } from 'lucide-react';
 import { formatPrice } from '../../utils/currency';
 import {
   getOrderStoreName,
@@ -8,29 +8,39 @@ import {
   getOrderLastUpdate,
   summarizeOrderItems,
 } from '../../utils/orderHelpers';
-import { orderStatusGroup } from '../../utils/orderStatus';
+import { orderStatusGroup, orderStatusLabel } from '../../utils/orderStatus';
 import OrderStatusBadge from './OrderStatusBadge';
 
-function getDisplayDate(order) {
+function getDisplayDate(order, mode) {
   const group = orderStatusGroup(order.status);
   const isFinished = group === 'completed' || group === 'cancelled' || group === 'rejected';
-  if (isFinished) {
+
+  if (mode === 'pending') {
+    return {
+      label: 'تاريخ الطلب',
+      value: formatOrderDate(order.createdAt),
+    };
+  }
+
+  if (mode === 'history' || isFinished) {
     return {
       label: 'تاريخ الإتمام',
       value: formatOrderDateTime(getOrderLastUpdate(order)),
     };
   }
+
   return {
     label: 'تاريخ الطلب',
     value: formatOrderDate(order.createdAt),
   };
 }
 
-export default function OrderHistoryCard({ order, onClick }) {
+export default function OrderHistoryCard({ order, onClick, mode = 'auto' }) {
   const storeName = getOrderStoreName(order);
   const { preview, itemCount } = summarizeOrderItems(order.items || []);
-  const dateInfo = getDisplayDate(order);
+  const dateInfo = getDisplayDate(order, mode);
   const total = formatPrice(getOrderTotal(order), order.currency);
+  const statusText = orderStatusLabel(order.status);
 
   return (
     <button type="button" className="order-card" onClick={onClick}>
@@ -56,6 +66,13 @@ export default function OrderHistoryCard({ order, onClick }) {
         )}
         <div className="order-card__field">
           <span className="order-card__field-label">
+            <CircleDot size={12} />
+            حالة الطلب
+          </span>
+          <strong className="order-card__field-value order-card__field-value--status">{statusText}</strong>
+        </div>
+        <div className="order-card__field order-card__field--wide">
+          <span className="order-card__field-label">
             <CalendarDays size={12} />
             {dateInfo.label}
           </span>
@@ -72,7 +89,9 @@ export default function OrderHistoryCard({ order, onClick }) {
 
       <div className="order-card__footer">
         <div className="order-card__total-block">
-          <span className="order-card__total-label">المبلغ</span>
+          <span className="order-card__total-label">
+            {mode === 'history' ? 'المبلغ النهائي' : 'إجمالي الطلب'}
+          </span>
           <p className="order-card__total">{total}</p>
         </div>
         <span className="order-card__view-invoice">

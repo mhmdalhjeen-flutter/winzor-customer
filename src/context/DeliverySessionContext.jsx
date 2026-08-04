@@ -23,6 +23,15 @@ import { buildDeliveryFeeBreakdown } from '../utils/deliveryPaymentHelpers';
 
 const DeliverySessionContext = createContext(null);
 
+/** Session is active only while collecting orders for an open delivery trip. */
+export function isCollectingDeliverySession(session) {
+  return Boolean(
+    session?.companyId
+    && !session?.submitted
+    && session?.phase !== 'completed',
+  );
+}
+
 export function DeliverySessionProvider({ children }) {
   const [session, setSession] = useState(() => normalizeDeliverySession(loadDeliverySession()));
 
@@ -40,7 +49,7 @@ export function DeliverySessionProvider({ children }) {
     });
   }, [hydrateSessionCompany]);
 
-  const hasActiveSession = Boolean(session?.companyId);
+  const hasActiveSession = isCollectingDeliverySession(session);
   const confirmedOrderCount = session?.orders?.length ?? 0;
   const storeCount = useMemo(() => {
     const ids = new Set((session?.orders || []).map((o) => String(o.storeId)));
@@ -59,8 +68,7 @@ export function DeliverySessionProvider({ children }) {
   const showConfirmBar = Boolean(
     hasActiveSession
     && confirmedOrderCount > 0
-    && !session?.submitted
-    && session?.phase !== 'payment',
+    && !session?.submitted,
   );
 
   const shouldShowInfoDialog = useCallback(() => {
@@ -88,7 +96,7 @@ export function DeliverySessionProvider({ children }) {
 
   const changeCompany = useCallback((company) => {
     setSession((prev) => {
-      if (!prev) {
+      if (!isCollectingDeliverySession(prev)) {
         return {
           sessionId: createDeliverySessionId(),
           companyId: company.id,
@@ -110,7 +118,7 @@ export function DeliverySessionProvider({ children }) {
   const attachConfirmedOrder = useCallback(({ orderId, storeId, storeName }) => {
     const id = String(storeId);
     setSession((prev) => {
-      if (!prev?.companyId) return prev;
+      if (!isCollectingDeliverySession(prev)) return prev;
       const exists = (prev.orders || []).some(
         (o) => (orderId && o.orderId === orderId) || String(o.storeId) === id,
       );

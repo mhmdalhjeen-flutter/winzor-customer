@@ -4,17 +4,17 @@
   transform: translateX(-50%);
   bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
   z-index: 55;
-  width: min(calc(100% - 0.75rem), 26rem);
+  width: min(calc(100% - 0.75rem), 24rem);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid rgba(217, 119, 6, 0.18);
-  border-radius: 16px;
-  background: linear-gradient(135deg, #ffffff 0%, #fffbeb 40%, #ecfdf5 100%);
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid rgba(5, 150, 105, 0.16);
+  border-radius: 15px;
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 55%, #ecfdf5 100%);
   box-shadow:
-    0 10px 28px rgba(15, 23, 42, 0.12),
-    0 0 0 1px rgba(255, 255, 255, 0.85) inset;
+    0 8px 24px rgba(15, 23, 42, 0.11),
+    0 0 0 1px rgba(255, 255, 255, 0.9) inset;
   cursor: pointer;
   font-family: inherit;
   text-align: right;
@@ -23,15 +23,15 @@
 
 .cart-summary-bar__icon-wrap {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, #059669, #047857);
   color: #fff;
-  box-shadow: 0 3px 12px rgba(5, 150, 105, 0.32);
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
 }
 
 .cart-summary-bar__text {
@@ -39,11 +39,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .cart-summary-bar__title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 900;
   color: #0f172a;
   line-height: 1.2;
@@ -52,11 +52,11 @@
 .cart-summary-bar__lines {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
 }
 
 .cart-summary-bar__line {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   color: #64748b;
   line-height: 1.35;
@@ -65,6 +65,11 @@
 .cart-summary-bar__line strong {
   font-weight: 900;
   color: #334155;
+}
+
+.cart-summary-bar__line--total {
+  font-size: 11px;
+  margin-top: 1px;
 }
 
 .cart-summary-bar__line--total strong {

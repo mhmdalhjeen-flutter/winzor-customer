@@ -123,6 +123,7 @@ function AppShell() {
   }, []);
 
   const hideOverlayChrome = offerViewerOpen || pointsGuideOpen;
+  const isStoreDetailPage = /^\/(?:store|stores)\/[^/]+$/.test(location.pathname);
   const hideBottomNav = hideOverlayChrome || location.pathname === '/stores/search';
   const hideCartBar = hideOverlayChrome;
   const showFloatingActions = !offerViewerOpen
@@ -163,7 +164,13 @@ function AppShell() {
         {showAppChrome && !hideOverlayChrome && <Header />}
 
         <main
-          className={`flex-grow w-full max-w-screen-xl mx-auto ${showAppChrome && !hideOverlayChrome ? 'px-4 pt-3 pb-[calc(5.1rem+env(safe-area-inset-bottom,0px))] md:pb-8' : ''}`}
+          className={`flex-grow w-full max-w-screen-xl mx-auto ${
+            showAppChrome && !hideOverlayChrome
+              ? isStoreDetailPage
+                ? 'px-0 pt-0 pb-[calc(5.1rem+env(safe-area-inset-bottom,0px))] md:pb-8'
+                : 'px-4 pt-3 pb-[calc(5.1rem+env(safe-area-inset-bottom,0px))] md:pb-8'
+              : ''
+          }`}
         >
           {isAuth && <VerifyBanner />}
           <Routes>

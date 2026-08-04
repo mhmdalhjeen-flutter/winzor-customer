@@ -1,0 +1,1 @@
+function e(e,t){let n=t?`all`:e;return{review:`/checkout/review/${n}`,payment:`/checkout/payment/${n}`,paymentDetails:`/checkout/payment/${n}/details`}}export{e as t};

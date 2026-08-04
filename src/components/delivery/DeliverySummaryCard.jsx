@@ -1,9 +1,9 @@
-import React from 'react';
-import { Truck, Store, Package, Coins } from 'lucide-react';
+import React, { memo } from 'react';
+import { Truck, Store, Package, Coins, Phone } from 'lucide-react';
 import { formatPrice } from '../../utils/currency';
 import DeliveryFeeBreakdown from './DeliveryFeeBreakdown';
 
-export default function DeliverySummaryCard({ session, feeBreakdown, storeCount, orderCount }) {
+function DeliverySummaryCard({ session, feeBreakdown, storeCount, orderCount }) {
   const company = session?.company;
   if (!company) return null;
 
@@ -15,9 +15,15 @@ export default function DeliverySummaryCard({ session, feeBreakdown, storeCount,
         <span className="delivery-summary-card__icon" aria-hidden>
           <Truck size={20} strokeWidth={2.3} />
         </span>
-        <div>
+        <div className="delivery-summary-card__head-text">
           <p className="delivery-summary-card__eyebrow">ملخص رحلة التوصيل</p>
           <h2 className="delivery-summary-card__company">{displayName}</h2>
+          {company.phone && (
+            <span className="delivery-summary-card__phone">
+              <Phone size={12} />
+              {company.phone}
+            </span>
+          )}
         </div>
       </header>
 
@@ -41,7 +47,7 @@ export default function DeliverySummaryCard({ session, feeBreakdown, storeCount,
       </div>
 
       {(session.orders || []).length > 0 && (
-        <ul className="delivery-summary-card__orders">
+        <ul className="delivery-summary-card__orders" aria-label="الطلبات المضمنة">
           {session.orders.map((order, index) => (
             <li key={order.orderId || `${order.storeId}-${index}`}>
               {order.storeName || `متجر ${index + 1}`}
@@ -60,3 +66,5 @@ export default function DeliverySummaryCard({ session, feeBreakdown, storeCount,
     </article>
   );
 }
+
+export default memo(DeliverySummaryCard);

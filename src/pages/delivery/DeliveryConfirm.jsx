@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Truck } from 'lucide-react';
-import { useDeliverySession } from '../../context/DeliverySessionContext';
-import useCartSummary from '../../hooks/useCartSummary';
+import { useDeliverySession, isCollectingDeliverySession } from '../../context/DeliverySessionContext';
+import useHasUnconfirmedCart from '../../hooks/useHasUnconfirmedCart';
 import DeliverySummaryCard from '../../components/delivery/DeliverySummaryCard';
 import DeliveryPendingOrdersDialog from '../../components/delivery/DeliveryPendingOrdersDialog';
 import CheckoutPageShell from '../../components/checkout/CheckoutPageShell';
@@ -11,7 +11,7 @@ import '../../styles/delivery.css';
 
 export default function DeliveryConfirm() {
   const navigate = useNavigate();
-  const { data: cartStats } = useCartSummary();
+  const hasUnconfirmedCart = useHasUnconfirmedCart();
   const {
     session,
     confirmedOrderCount,
@@ -23,15 +23,10 @@ export default function DeliveryConfirm() {
   const [pendingDialogOpen, setPendingDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (!session?.company || confirmedOrderCount === 0 || session?.submitted) {
+    if (!isCollectingDeliverySession(session) || confirmedOrderCount === 0) {
       navigate('/', { replace: true });
     }
   }, [session, confirmedOrderCount, navigate]);
-
-  const hasUnconfirmedCart = useMemo(
-    () => Boolean(cartStats && !cartStats.isEmpty && cartStats.storeCount > 0),
-    [cartStats],
-  );
 
   const proceedToPayment = () => {
     beginPaymentPhase();

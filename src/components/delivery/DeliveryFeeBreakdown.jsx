@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { formatPrice } from '../../utils/currency';
 
-export default function DeliveryFeeBreakdown({ breakdown, compact = false }) {
+function DeliveryFeeBreakdown({ breakdown, compact = false }) {
   if (!breakdown?.lines?.length) return null;
 
   return (
@@ -25,3 +25,5 @@ export default function DeliveryFeeBreakdown({ breakdown, compact = false }) {
     </div>
   );
 }
+
+export default memo(DeliveryFeeBreakdown);
