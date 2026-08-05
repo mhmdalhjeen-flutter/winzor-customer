@@ -1,10 +1,10 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
-import CartSummaryBar from '../cart/CartSummaryBar';
-import DeliveryConfirmBar from '../delivery/DeliveryConfirmBar';
-import useCartSummary from '../../hooks/useCartSummary';
-import { useDeliverySession } from '../../context/DeliverySessionContext';
-import '../../styles/floatingActionBars.css';
+import CartSummaryBar from './cart/CartSummaryBar';
+import DeliveryConfirmBar from './delivery/DeliveryConfirmBar';
+import useCartSummary from '../hooks/useCartSummary';
+import { useDeliverySession } from '../context/DeliverySessionContext';
+import '../styles/floatingActionBars.css';
 
 /**
  * Renders cart + delivery confirmation chips side-by-side when both are active.
