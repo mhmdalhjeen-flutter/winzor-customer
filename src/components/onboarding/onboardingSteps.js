@@ -17,7 +17,7 @@ export const MAIN_ONBOARDING_STEPS = [
     id: 'filters',
     target: 'filters',
     title: 'الفلاتر',
-    body: 'استعرض العروض حسب منطقتك أو نوع المنتج الذي تبحث عنه.',
+    body: 'صفّ العروض حسب التصنيف، أو استخدم البحث للوصول السريع لما تحتاجه.',
     scroll: true,
   },
   {

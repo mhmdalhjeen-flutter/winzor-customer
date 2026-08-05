@@ -60,9 +60,22 @@ const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
   const heroImageSrc = resolveImageUrl(competition.image, { width: 800 });
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4" onClick={onClose}>
-      <motion.div initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-lg rounded-[32px] overflow-hidden max-h-[90vh] overflow-y-auto" dir="rtl">
-        <div className="relative aspect-[16/10] bg-gradient-to-br from-purple-600 to-indigo-800">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="competition-detail-dialog fixed inset-0 z-[100] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ y: 40 }}
+        animate={{ y: 0 }}
+        exit={{ y: 40 }}
+        onClick={(e) => e.stopPropagation()}
+        className="competition-detail-dialog__panel bg-white w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] overflow-hidden shadow-2xl flex flex-col"
+        dir="rtl"
+      >
+        <div className="relative aspect-[16/10] bg-gradient-to-br from-purple-600 to-indigo-800 shrink-0">
           {heroImageSrc ? (
             <img
               src={heroImageSrc}
@@ -82,7 +95,7 @@ const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
             </span>
           )}
         </div>
-        <div className="p-5 space-y-4 text-right">
+        <div className="competition-detail-dialog__body p-5 space-y-4 text-right">
           <h2 className="text-xl font-black text-gray-900">{competition.title}</h2>
           <p className="text-sm text-gray-600 leading-relaxed">{competition.description}</p>
           <div className="flex flex-wrap gap-2 text-[11px] font-bold text-gray-500">
@@ -136,13 +149,23 @@ const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
                 </>
               )}
               {error && <p className="text-xs text-red-500 font-bold">{error}</p>}
-              <button type="button" disabled={!eligible || joining} onClick={onJoinClick} className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-black disabled:opacity-50 flex items-center justify-center gap-2">
-                {joining ? <Loader2 className="animate-spin" size={20} /> : <Trophy size={18} />}
-                {joined ? 'شراء مشاركات إضافية' : 'انضم الآن'}
-              </button>
             </div>
           )}
         </div>
+
+        {!success && !ended && (
+          <div className="competition-detail-dialog__footer">
+            <button
+              type="button"
+              disabled={!eligible || joining}
+              onClick={onJoinClick}
+              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-black disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {joining ? <Loader2 className="animate-spin" size={20} /> : <Trophy size={18} />}
+              {joined ? 'شراء مشاركات إضافية' : 'انضم الآن'}
+            </button>
+          </div>
+        )}
       </motion.div>
     </motion.div>
   );

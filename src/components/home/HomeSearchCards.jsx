@@ -1,30 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Tag, Search, X, Loader2, Store, Package, Sparkles } from 'lucide-react';
+import { Tag, Search, X, Loader2, Store, Package, Sparkles } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import HierarchySelect from '../HierarchySelect';
 import { getEffectiveCategoryId } from '../../utils/categoryTree';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import api from '../../api/axios';
-
-const SEARCH_MODES = [
-  {
-    id: 'region',
-    label: 'فلترة حسب المنطقة',
-    icon: MapPin,
-    iconBg: 'bg-emerald-100',
-    iconColor: 'text-emerald-600',
-    activeRing: 'ring-emerald-400/50',
-  },
-  {
-    id: 'offer',
-    label: 'فلترة حسب الموقع',
-    icon: Tag,
-    iconBg: 'bg-violet-100',
-    iconColor: 'text-violet-600',
-    activeRing: 'ring-violet-400/50',
-  },
-];
 
 const SEARCH_PLACEHOLDER =
   'ابحث عن عروض، منتجات، متاجر، مناطق، أو تصنيفات...';
@@ -83,12 +64,6 @@ function scrollToOffers() {
 }
 
 export default function HomeSearchCards({
-  regionTree,
-  regionPath,
-  onRegionPathChange,
-  regionsLoading,
-  regionsError,
-  onRegionsRetry,
   categoryTree,
   categoryPath,
   onCategoryPathChange,
@@ -98,7 +73,7 @@ export default function HomeSearchCards({
 }) {
   const navigate = useNavigate();
   const inputRef = useRef(null);
-  const [activeMode, setActiveMode] = useState(null);
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedQ = useDebouncedValue(searchQuery.trim(), 350);
@@ -109,13 +84,13 @@ export default function HomeSearchCards({
     return () => window.clearTimeout(t);
   }, [searchOpen]);
 
-  const toggleMode = (id) => {
-    setActiveMode((prev) => (prev === id ? null : id));
+  const toggleCategory = () => {
+    setCategoryOpen((prev) => !prev);
     setSearchOpen(false);
   };
 
   const openSearch = () => {
-    setActiveMode(null);
+    setCategoryOpen(false);
     setSearchOpen(true);
   };
 
@@ -124,13 +99,8 @@ export default function HomeSearchCards({
     setSearchQuery('');
   };
 
-  const handleRegionSearch = () => {
-    setActiveMode(null);
-    scrollToOffers();
-  };
-
   const handleOfferSearch = () => {
-    setActiveMode(null);
+    setCategoryOpen(false);
     scrollToOffers();
   };
 
@@ -163,26 +133,20 @@ export default function HomeSearchCards({
     <section className="max-w-6xl mx-auto px-1.5 sm:px-2" dir="rtl">
       <div className="flex items-stretch gap-2">
         <div className="flex items-stretch gap-2 flex-1 min-w-0" data-onboarding="filters">
-          {SEARCH_MODES.map((mode) => {
-            const isActive = activeMode === mode.id;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => toggleMode(mode.id)}
-                className={`home-search-card flex items-center justify-center gap-1 px-1.5 sm:px-2 py-1 min-h-[2.75rem] rounded-lg sm:rounded-xl bg-white border border-gray-100 shadow-sm active:scale-[0.99] transition-all whitespace-nowrap ${
-                  isActive ? `ring-2 ${mode.activeRing} border-transparent` : ''
-                }`}
-              >
-                <span className={`flex items-center justify-center w-5 h-5 rounded-md shrink-0 ${mode.iconBg}`}>
-                  <mode.icon size={12} className={mode.iconColor} strokeWidth={2.2} />
-                </span>
-                <span className="text-[11px] sm:text-xs font-black text-gray-800 leading-none">
-                  {mode.label}
-                </span>
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={toggleCategory}
+            className={`home-search-card flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1 min-h-[2.75rem] flex-1 rounded-lg sm:rounded-xl bg-white border border-gray-100 shadow-sm active:scale-[0.99] transition-all whitespace-nowrap ${
+              categoryOpen ? 'ring-2 ring-violet-400/50 border-transparent' : ''
+            }`}
+          >
+            <span className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 bg-violet-100">
+              <Tag size={12} className="text-violet-600" strokeWidth={2.2} />
+            </span>
+            <span className="text-[11px] sm:text-xs font-black text-gray-800 leading-none">
+              فلترة حسب التصنيف
+            </span>
+          </button>
         </div>
 
         <button
@@ -295,32 +259,7 @@ export default function HomeSearchCards({
           </div>
       )}
 
-      {activeMode === 'region' && (
-        <div className="mt-2 sm:mt-2.5 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white border border-gray-100 shadow-sm space-y-2">
-          <HierarchySelect
-            tree={regionTree}
-            pathIds={regionPath}
-            onPathChange={onRegionPathChange}
-            loading={regionsLoading}
-            error={regionsError}
-            onRetry={onRegionsRetry}
-            variant="light"
-            allowAllAtRoot
-            firstPlaceholder="كل المناطق"
-            optionalPlaceholder="اختياري — منطقة أدق"
-            showPath={false}
-          />
-          <button
-            type="button"
-            onClick={handleRegionSearch}
-            className="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-black active:scale-[0.99] transition-transform"
-          >
-            عرض العروض
-          </button>
-        </div>
-      )}
-
-      {activeMode === 'offer' && (
+      {categoryOpen && (
         <div className="mt-2 sm:mt-2.5 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white border border-gray-100 shadow-sm space-y-2">
           <HierarchySelect
             tree={categoryTree}

@@ -143,7 +143,7 @@ export default function CompetitionDetailDialog({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
+          className="competition-detail-dialog fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
           onClick={() => !joining && onClose()}
         >
           <motion.div
@@ -152,7 +152,7 @@ export default function CompetitionDetailDialog({
             exit={{ y: 32, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full max-w-lg rounded-t-[1.75rem] sm:rounded-[1.75rem] overflow-hidden max-h-[92vh] overflow-y-auto shadow-2xl"
+            className="competition-detail-dialog__panel bg-white w-full max-w-lg rounded-t-[1.75rem] sm:rounded-[1.75rem] overflow-hidden shadow-2xl flex flex-col"
             dir="rtl"
           >
             <div className="relative aspect-[16/9] bg-gradient-to-br from-purple-700 to-indigo-900">
@@ -184,7 +184,7 @@ export default function CompetitionDetailDialog({
               )}
             </div>
 
-            <div className="p-4 sm:p-5 space-y-4">
+            <div className="competition-detail-dialog__body p-4 sm:p-5 space-y-4">
               <div>
                 <h2 className="text-lg font-black text-gray-900 leading-snug">{competition.title}</h2>
                 {competition.description && (
@@ -289,23 +289,27 @@ export default function CompetitionDetailDialog({
                   {joinError && (
                     <p className="text-xs font-bold text-red-500">{joinError}</p>
                   )}
-
-                  <button
-                    type="button"
-                    disabled={!eligible || joining || cost > userPoints}
-                    onClick={onJoinClick}
-                    className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-purple-600 to-indigo-600 py-3.5 text-sm font-black text-white shadow-lg shadow-purple-500/20 disabled:opacity-50"
-                  >
-                    {joining ? (
-                      <Loader2 className="animate-spin" size={18} />
-                    ) : (
-                      <Trophy size={18} />
-                    )}
-                    {joinButtonLabel}
-                  </button>
                 </div>
               )}
             </div>
+
+            {!success && !ended && (
+              <div className="competition-detail-dialog__footer">
+                <button
+                  type="button"
+                  disabled={!eligible || joining || cost > userPoints}
+                  onClick={onJoinClick}
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-purple-600 to-indigo-600 py-3.5 text-sm font-black text-white shadow-lg shadow-purple-500/20 disabled:opacity-50"
+                >
+                  {joining ? (
+                    <Loader2 className="animate-spin" size={18} />
+                  ) : (
+                    <Trophy size={18} />
+                  )}
+                  {joinButtonLabel}
+                </button>
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

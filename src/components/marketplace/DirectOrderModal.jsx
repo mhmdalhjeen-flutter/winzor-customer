@@ -1,25 +1,31 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Plus, Minus, Loader2, ShoppingBag, CheckCircle2, ImageOff } from 'lucide-react';
+import { X, ShoppingBag, CheckCircle2, ImageOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import api from '../../api/axios';
 import { formatPrice } from '../../utils/currency';
 import { queryClient, queryKeys } from '../../lib/queryClient';
 import { CART_VERIFICATION } from '../../utils/verificationGateConfig';
 import { useVerificationGate } from '../../context/VerificationGateContext';
 import { useAuth } from '../../context/AuthContext';
 import { addItemToCart, updateCartItemQty } from '../../utils/cartActions';
-import { cartItemMatches } from '../../utils/cartHelpers';
+import { cartItemMatches, findCartRow } from '../../utils/cartHelpers';
 import { getOfferPricing } from '../OfferPriceDisplay';
 import { resolveOfferImage, resolveProductImage } from '../../utils/mediaUrl';
 import { useToast } from '../../shared/Toast';
+import useCartSummary from '../../hooks/useCartSummary';
+import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
+import {
+  normalizePurchaseMode,
+  getDefaultPurchaseMethod,
+  supportsPrice,
+} from '../../utils/purchaseMode';
 
 export default function DirectOrderModal({ offer, itemType = 'offer', open, onClose }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const { isAuth } = useAuth();
-  const [quantity, setQuantity] = useState(1);
+  const { data: cartStats } = useCartSummary({ enabled: open });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -37,47 +43,33 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
     : getOfferPricing(offer);
   const itemTitle = isProduct ? (offer?.name || offer?.title) : offer?.title;
   const unitPrice = pricing?.finalPrice ?? 0;
-  const totalPrice = useMemo(() => unitPrice * quantity, [unitPrice, quantity]);
+  const purchaseMode = normalizePurchaseMode(offer?.purchaseMode);
+  const defaultMethod = getDefaultPurchaseMethod(purchaseMode);
 
-  const clampQty = (val) => Math.max(1, Math.min(99, val));
+  const qtyRow = findCartRow(cartStats, offer?._id, itemType, 'quantity');
+  const priceRow = findCartRow(cartStats, offer?._id, itemType, 'price');
+  const currentQty = qtyRow?.quantity || 0;
+  const currentAmount = priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0;
 
-  const handleQtyChange = (val) => {
-    const n = parseInt(val, 10);
-    if (!Number.isFinite(n)) return;
-    setQuantity(clampQty(n));
-  };
+  useEffect(() => {
+    if (!open) {
+      setSuccess(false);
+      setSubmitting(false);
+    }
+  }, [open]);
 
-  const performSubmit = async () => {
+  const runCartAction = async (action) => {
     setSubmitting(true);
     try {
-      if (!isAuth) {
-        await addItemToCart({ item: offer, itemType, quantity, isAuth });
-      } else {
-        const cartData = queryClient.getQueryData(queryKeys.cart)?.raw || queryClient.getQueryData(queryKeys.cart);
-        const flatItems = (cartData?.containers || []).flatMap((c) => c.items || []);
-        const existing = flatItems.find((row) => cartItemMatches(row, offer._id, itemType));
-
-        if (existing) {
-          await updateCartItemQty({
-            itemId: offer._id,
-            itemType,
-            quantity,
-            isAuth,
-          });
-        } else {
-          await addItemToCart({ item: offer, itemType, quantity, isAuth });
-        }
-      }
-
+      await action();
       setSuccess(true);
       toast('تمت إضافة العنصر إلى السلة.', 'success');
       setTimeout(() => {
         setSuccess(false);
-        setQuantity(1);
         onClose?.();
-      }, 1800);
+      }, 1600);
     } catch (err) {
-      if (!handleApiVerificationError(err, performSubmit, CART_VERIFICATION)) {
+      if (!handleApiVerificationError(err, () => runCartAction(action), CART_VERIFICATION)) {
         toast(err.response?.data?.message || 'تعذّر الإضافة للسلة', 'error');
       }
     } finally {
@@ -85,18 +77,66 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
     }
   };
 
-  const handleSubmit = () => {
-    if (submitting || success) return;
+  const wrapAction = (action) => {
     if (!isAuth) {
-      performSubmit();
+      runCartAction(action);
       return;
     }
-    runWithVerification(performSubmit, CART_VERIFICATION);
+    runWithVerification(() => runCartAction(action), CART_VERIFICATION);
+  };
+
+  const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
+    wrapAction(() => addItemToCart({
+      item: offer,
+      itemType,
+      quantity,
+      purchaseMethod,
+      requestedAmount,
+      isAuth,
+    }));
+  };
+
+  const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
+    wrapAction(async () => {
+      if (!isAuth) {
+        await updateCartItemQty({
+          itemId: offer._id,
+          itemType,
+          quantity: quantity ?? 0,
+          purchaseMethod,
+          requestedAmount,
+          isAuth,
+        });
+        return;
+      }
+      const cartData = queryClient.getQueryData(queryKeys.cart)?.raw || queryClient.getQueryData(queryKeys.cart);
+      const flatItems = (cartData?.containers || []).flatMap((c) => c.items || []);
+      const existing = flatItems.find((row) => cartItemMatches(row, offer._id, itemType, purchaseMethod));
+
+      if (existing || quantity === 0) {
+        await updateCartItemQty({
+          itemId: offer._id,
+          itemType,
+          quantity: quantity ?? 0,
+          purchaseMethod,
+          requestedAmount,
+          isAuth,
+        });
+      } else {
+        await addItemToCart({
+          item: offer,
+          itemType,
+          quantity,
+          purchaseMethod,
+          requestedAmount,
+          isAuth,
+        });
+      }
+    });
   };
 
   const handleClose = () => {
     if (submitting) return;
-    setQuantity(1);
     setSuccess(false);
     onClose?.();
   };
@@ -105,6 +145,11 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
     handleClose();
     navigate('/cart');
   };
+
+  const priceHint = useMemo(() => {
+    if (!supportsPrice(purchaseMode)) return null;
+    return 'يمكنك الطلب بالكمية أو بالقيمة حسب إعداد المتجر';
+  }, [purchaseMode]);
 
   if (!offer) return null;
 
@@ -173,68 +218,31 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
                   </div>
                 </div>
 
-                <div className="direct-order-modal__qty-row">
-                  <span className="direct-order-modal__qty-label">الكمية</span>
-                  <div className="direct-order-modal__qty-controls">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => clampQty(q - 1))}
-                      disabled={quantity <= 1 || submitting}
-                      className="direct-order-modal__qty-btn"
-                      aria-label="تقليل الكمية"
-                    >
-                      <Minus size={16} />
-                    </button>
-                    <input
-                      type="number"
-                      min={1}
-                      max={99}
-                      value={quantity}
-                      onChange={(e) => handleQtyChange(e.target.value)}
-                      disabled={submitting}
-                      className="direct-order-modal__qty-input"
-                      aria-label="الكمية"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => clampQty(q + 1))}
-                      disabled={quantity >= 99 || submitting}
-                      className="direct-order-modal__qty-btn"
-                      aria-label="زيادة الكمية"
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
-                </div>
+                {priceHint && (
+                  <p className="text-[11px] font-bold text-gray-400 px-0.5">{priceHint}</p>
+                )}
 
-                <div className="direct-order-modal__total">
-                  <span className="direct-order-modal__total-label">الإجمالي</span>
-                  <span className="direct-order-modal__total-value">{formatPrice(totalPrice, pricing?.currency || offer?.currency)}</span>
-                </div>
+                <ItemPurchaseControls
+                  item={offer}
+                  itemType={itemType}
+                  currency={pricing?.currency || offer?.currency}
+                  compact={false}
+                  busy={submitting}
+                  currentQty={currentQty}
+                  currentAmount={currentAmount}
+                  currentMethod={defaultMethod}
+                  onAdd={handleAdd}
+                  onUpdate={handleUpdate}
+                />
 
-                <div className="direct-order-modal__actions">
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={submitting}
-                    className="direct-order-modal__submit"
-                  >
-                    {submitting ? (
-                      <Loader2 size={20} className="animate-spin" />
-                    ) : (
-                      <ShoppingBag size={20} />
-                    )}
-                    اطلب الآن
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    disabled={submitting}
-                    className="direct-order-modal__cancel"
-                  >
-                    إلغاء
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  disabled={submitting}
+                  className="direct-order-modal__cancel"
+                >
+                  إغلاق
+                </button>
               </>
             )}
           </motion.div>

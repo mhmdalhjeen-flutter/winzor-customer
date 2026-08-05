@@ -28,7 +28,7 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   const { data: cartStats } = useCartSummary();
   const [busy, setBusy] = useState(false);
 
-  const purchaseMode = itemType === 'product' ? normalizePurchaseMode(item?.purchaseMode) : 'quantity';
+  const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
   const defaultMethod = getDefaultPurchaseMethod(purchaseMode);
   const qtyRow = findCartRow(cartStats, item._id, itemType, 'quantity');
   const priceRow = findCartRow(cartStats, item._id, itemType, 'price');

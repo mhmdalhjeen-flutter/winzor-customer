@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
   X, Heart, MessageCircle, ArrowUpRight, Eye,
-  ImageOff, ChevronUp, ShoppingBag,
+  ImageOff, ChevronUp, Plus, Info,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
@@ -16,6 +16,7 @@ import DirectOrderModal from './DirectOrderModal';
 import SwipeTutorial from './SwipeTutorial';
 import { resolveOfferImage, resolveProductImage, resolveStoreLogo, storeLogoPlaceholder } from '../../utils/mediaUrl';
 import { formatPriceWithUnit } from '../../utils/currency';
+import { getCategoryColors } from '../../utils/categoryColors';
 
 const CATEGORY_TRANSITION_MS = 1000;
 const RESUME_STORAGE_KEY = 'offerReelViewerResume';
@@ -262,6 +263,7 @@ function ReelSlide({
   isActive,
   onShare,
   onChat,
+  onDetails,
   viewCount,
 }) {
   const [orderOpen, setOrderOpen] = useState(false);
@@ -273,6 +275,12 @@ function ReelSlide({
   const store = item?.store;
   const title = getItemTitle(item);
   const displayViews = viewCount ?? item?.views ?? 0;
+  const categoryColors = getCategoryColors(item.__categoryName, item.__categoryId);
+  const accentStyle = {
+    '--reel-accent': categoryColors.accent,
+    '--reel-accent-soft': categoryColors.bg,
+    '--reel-accent-text': categoryColors.text,
+  };
 
   const handleLike = () => {
     setLiked((v) => !v);
@@ -321,6 +329,7 @@ function ReelSlide({
       className="offer-reel-slide"
       data-reel-item-id={item._id}
       aria-hidden={!isActive}
+      style={accentStyle}
     >
       <div className="offer-reel-slide__media">
         <OfferSlideImage
@@ -355,8 +364,8 @@ function ReelSlide({
           onClick={handleOrderClick}
           className="offer-reel-slide__order-btn"
         >
-          <ShoppingBag size={18} />
-          <span>اطلب الآن</span>
+          <Plus size={18} strokeWidth={2.6} />
+          <span>أضف +</span>
         </button>
       </div>
 
@@ -370,6 +379,11 @@ function ReelSlide({
         />
         <ActionBtn icon={MessageCircle} label="محادثة" onClick={handleChat} busy={chatBusy} />
         <ActionBtn icon={ArrowUpRight} label="مشاركة" onClick={handleShare} busy={shareBusy} />
+        <ActionBtn
+          icon={Info}
+          label="التفاصيل"
+          onClick={() => onDetails?.(item)}
+        />
         <div className="offer-reel-actions__stat" aria-label={`${displayViews} مشاهدة`}>
           <span className="offer-reel-actions__icon-wrap">
             <Eye size={24} />
@@ -485,6 +499,18 @@ export default function OfferReelViewer({
       multiCategory,
     });
     navigate(`/stores/${storeId}`);
+  }, [navigate, offers, boundaries, activeIndex, multiCategory]);
+
+  const handleOpenDetails = useCallback((item) => {
+    if (!item?._id || isCategoryItem(item)) return;
+    saveResumeState({
+      offers,
+      boundaries,
+      initialIndex: activeIndex,
+      multiCategory,
+    });
+    const path = isProductItem(item) ? `/product/${item._id}` : `/offer/${item._id}`;
+    navigate(path);
   }, [navigate, offers, boundaries, activeIndex, multiCategory]);
 
   useEffect(() => {
@@ -623,6 +649,7 @@ export default function OfferReelViewer({
         isActive={i === activeIndex}
         onShare={handleShare}
         onChat={resolveOwnerAndOpenChat}
+        onDetails={handleOpenDetails}
         viewCount={viewCounts[String(item._id)] ?? item.views}
       />
     );

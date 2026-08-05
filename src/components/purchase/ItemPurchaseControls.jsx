@@ -82,7 +82,7 @@ export default function ItemPurchaseControls({
     onUpdate?.({ purchaseMethod: 'price', requestedAmount: val, quantity: 1 });
   };
 
-  if (itemType !== 'product' || (!showQty && !showPrice)) {
+  if ((itemType !== 'product' && itemType !== 'offer') || (!showQty && !showPrice)) {
     return (
       <div className={`item-purchase${compact ? ' item-purchase--compact' : ''}`} onClick={(e) => e.stopPropagation()}>
         {inCart ? (
@@ -132,17 +132,19 @@ export default function ItemPurchaseControls({
 
       {activeMethod === 'price' ? (
         <div className="item-purchase__price-row">
-          <input
-            type="text"
-            inputMode="decimal"
-            className="item-purchase__price-input"
-            placeholder="أدخل القيمة المطلوبة"
-            value={amountInput}
-            onChange={(e) => setAmountInput(e.target.value.replace(/[^\d.,]/g, ''))}
-            onKeyDown={(e) => { if (e.key === 'Enter') addByPrice(e); }}
-            aria-label="القيمة المطلوبة"
-          />
-          <span className="item-purchase__currency">{formatPrice(0, currency).replace(/[\d.,\s]/g, '').trim() || '₪'}</span>
+          <div className="item-purchase__price-field">
+            <input
+              type="text"
+              inputMode="decimal"
+              className="item-purchase__price-input"
+              placeholder="أدخل القيمة"
+              value={amountInput}
+              onChange={(e) => setAmountInput(e.target.value.replace(/[^\d.,]/g, ''))}
+              onKeyDown={(e) => { if (e.key === 'Enter') addByPrice(e); }}
+              aria-label="القيمة المطلوبة"
+            />
+            <span className="item-purchase__currency">{formatPrice(0, currency).replace(/[\d.,\s]/g, '').trim() || '₪'}</span>
+          </div>
           {inCart ? (
             <button type="button" className="item-purchase__confirm" disabled={busy} onClick={changeAmount}>
               {busy ? <Loader2 size={16} className="animate-spin" /> : 'تحديث'}

@@ -220,7 +220,6 @@ const UserCenter = () => {
         <section className="grid grid-cols-2 gap-2">
           {[
             { label: 'السحوبات', to: '/draws' },
-            { label: 'عجلة الحظ', to: '/wheel' },
             { label: 'صناديق الكنز', to: '/chests' },
             { label: 'المسابقات', to: '/competitions' },
           ].map((link) => (

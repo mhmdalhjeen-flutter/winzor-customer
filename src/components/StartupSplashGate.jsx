@@ -105,11 +105,8 @@ export async function prefetchHomeData() {
     queryClient.prefetchQuery({
       queryKey: ['pointSources', 5],
       queryFn: async () => {
-        const [notifRes, winsRes] = await Promise.all([
-          api.get('/notifications', { params: { limit: 40 } }),
-          api.get('/wheel/my-wins').catch(() => ({ data: { wins: [] } })),
-        ]);
-        return { notifications: notifRes.data?.notifications || [], wheelWins: winsRes.data?.wins || [] };
+        const { data } = await api.get('/users/me/point-sources', { params: { limit: 5 } });
+        return Array.isArray(data?.sources) ? data.sources : [];
       },
       staleTime: 60 * 1000,
     }),

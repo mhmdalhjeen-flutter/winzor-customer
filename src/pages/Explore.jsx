@@ -1,60 +1,78 @@
-import React, { useState, useEffect, Suspense, lazy, useMemo } from 'react';
-import { Search, SlidersHorizontal, ChevronLeft, Store as StoreIcon } from 'lucide-react';
+import React, { useState, useEffect, Suspense, lazy, useMemo, useCallback } from 'react';
+import { Search, ChevronLeft, Store as StoreIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import api from '../api/axios';
 import StoreCard from '../shared/StoreCard';
 import EmptyState from '../shared/EmptyState';
 import ErrorState from '../shared/ErrorState';
-import QuickSearchDrawer from '../components/QuickSearchDrawer';
 import StoreRegionSuggestion from '../components/StoreRegionSuggestion';
+import ProximityModeSeg from '../components/shared/ProximityModeSeg';
+import CategoryChipsBar from '../components/shared/CategoryChipsBar';
+import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
 import { useRegionTree } from '../hooks/useRegionTree';
 import { useCategoryTree } from '../hooks/useCategories';
+import { usePreferredRegion } from '../hooks/usePreferredRegion';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { getEffectiveRegionId, pathStillValid, findRegionNode } from '../utils/regionTree';
-import { getEffectiveCategoryId, pathStillValid as categoryPathStillValid, findCategoryNode } from '../utils/categoryTree';
-import FilterSectionHeader, { buildPathFilterBadges } from '../components/shared/FilterSectionHeader';
+import { pathStillValid } from '../utils/regionTree';
 import { queryKeys } from '../lib/queryClient';
 import { normalizeStoreParentGroups } from '../utils/categoryDisplay';
+import { pathToLabels } from '../utils/hierarchyTree';
 import LightLoadingHint from '../shared/LightLoadingHint';
 
 const HorizontalSwipe = lazy(() => import('../components/ui/HorizontalSwipe'));
+const NearbyRegionModal = lazy(() => import('../components/home/NearbyRegionModal'));
 
 const Explore = () => {
   const navigate = useNavigate();
-  const [regionPath, setRegionPath] = useState([]);
-  const [categoryPath, setCategoryPath] = useState([]);
+  const [storesMode, setStoresMode] = useState('all');
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [productQuery, setProductQuery] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [regionModalOpen, setRegionModalOpen] = useState(false);
   const debouncedQ = useDebouncedValue(productQuery.trim(), 400);
+
+  const {
+    pathIds: preferredPath,
+    regionId: preferredRegionId,
+    hasRegion,
+    save: savePreferred,
+  } = usePreferredRegion();
 
   const {
     data: regionTree = [],
     isLoading: regionsLoading,
     isError: regionsError,
     refetch: refetchRegions,
-  } = useRegionTree();
+  } = useRegionTree({ enabled: true });
 
   const {
     data: categoryTree = [],
     isLoading: categoriesLoading,
-    isError: categoriesError,
-    refetch: refetchCategories,
   } = useCategoryTree('store');
 
-  const regionId = getEffectiveRegionId(regionPath);
-  const categoryId = getEffectiveCategoryId(categoryPath);
+  const regionId = storesMode === 'nearby' ? preferredRegionId : '';
+  const categoryId = selectedCategoryId || '';
   const searchParams = { debouncedQ, regionId, categoryId };
 
   useEffect(() => {
-    if (!regionPath.length || !regionTree.length) return;
-    if (!pathStillValid(regionTree, regionPath)) setRegionPath([]);
-  }, [regionTree, regionPath]);
+    if (!preferredPath.length || !regionTree.length) return;
+    if (!pathStillValid(regionTree, preferredPath)) {
+      savePreferred([]);
+      if (storesMode === 'nearby') setStoresMode('all');
+    }
+  }, [regionTree, preferredPath, storesMode, savePreferred]);
 
   useEffect(() => {
-    if (!categoryPath.length || !categoryTree.length) return;
-    if (!categoryPathStillValid(categoryTree, categoryPath)) setCategoryPath([]);
-  }, [categoryTree, categoryPath]);
+    if (!selectedCategoryId || !categoryTree.length) return;
+    const exists = (nodes) => {
+      for (const n of nodes || []) {
+        if (String(n._id) === String(selectedCategoryId)) return true;
+        if (exists(n.children)) return true;
+      }
+      return false;
+    };
+    if (!exists(categoryTree)) setSelectedCategoryId('');
+  }, [categoryTree, selectedCategoryId]);
 
   const {
     data,
@@ -106,45 +124,88 @@ const Explore = () => {
 
   const parentGroups = useMemo(
     () => normalizeStoreParentGroups(rawParentGroups, categoryTree),
-    [rawParentGroups, categoryTree]
+    [rawParentGroups, categoryTree],
   );
   const total = data?.total || 0;
   const suggestion = data?.suggestion || null;
   const error = queryError?.response?.data?.message || (queryError ? 'تعذّر تحميل المتاجر' : '');
-  const hasActiveSearch = Boolean(debouncedQ || regionPath.length || categoryPath.length);
-  const hasRegionOrCategoryFilter = Boolean(regionPath.length || categoryPath.length);
 
-  const filterBadges = useMemo(() => {
-    const badges = [
-      ...buildPathFilterBadges(regionPath, regionTree, findRegionNode, 'region'),
-      ...buildPathFilterBadges(categoryPath, categoryTree, findCategoryNode, 'category'),
-    ];
-    if (debouncedQ) {
-      badges.push({ key: 'search-q', label: debouncedQ, tone: 'search' });
+  const regionLabels = useMemo(
+    () => pathToLabels(regionTree, preferredPath),
+    [regionTree, preferredPath],
+  );
+  const regionDisplayName = regionLabels[regionLabels.length - 1] || '';
+
+  const handleSelectAll = useCallback(() => {
+    setStoresMode('all');
+    setRegionModalOpen(false);
+  }, []);
+
+  const handleSelectNearby = useCallback(() => {
+    if (!hasRegion) {
+      setRegionModalOpen(true);
+      return;
     }
-    return badges;
-  }, [regionPath, categoryPath, regionTree, categoryTree, debouncedQ]);
+    setStoresMode('nearby');
+  }, [hasRegion]);
 
-  const clearSearch = () => {
-    setProductQuery('');
-    setRegionPath([]);
-    setCategoryPath([]);
+  const handleEditRegion = useCallback(() => {
+    setRegionModalOpen(true);
+  }, []);
+
+  const handleConfirmRegion = useCallback((pathIds) => {
+    if (!pathIds?.length) return;
+    savePreferred(pathIds);
+    setStoresMode('nearby');
+    setRegionModalOpen(false);
+  }, [savePreferred]);
+
+  const applySuggestionRegion = (id) => {
+    if (!id) return;
+    savePreferred([String(id)]);
+    setStoresMode('nearby');
   };
 
   return (
-    <div className="space-y-5 pb-28 text-right" dir="rtl">
-      <div className="space-y-1">
-        <FilterSectionHeader
-          title="المتاجر"
-          icon={StoreIcon}
-          badges={filterBadges}
-          onClear={hasRegionOrCategoryFilter || debouncedQ ? clearSearch : undefined}
-        />
-        <p className="text-xs text-gray-400 font-bold px-0.5">{total} متجر نشط</p>
-      </div>
+    <div className="space-y-4 pb-28 text-right" dir="rtl">
+      <div className="space-y-2.5">
+        <div className="flex items-end justify-between gap-2 px-0.5">
+          <div className="min-w-0">
+            <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
+              <StoreIcon size={20} className="text-primary shrink-0" />
+              المتاجر
+            </h1>
+            <p className="text-xs text-gray-400 font-bold mt-0.5">{total} متجر نشط</p>
+          </div>
+        </div>
 
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+        <ProximityModeSeg
+          mode={storesMode}
+          hasRegion={hasRegion}
+          allLabel="كل المتاجر"
+          nearbyLabel="المتاجر القريبة"
+          editLabel="تعديل المنطقة"
+          ariaLabel="وضع المتاجر"
+          onSelectAll={handleSelectAll}
+          onSelectNearby={handleSelectNearby}
+          onEditRegion={handleEditRegion}
+        />
+
+        <NearbyRegionTitle
+          visible={storesMode === 'nearby'}
+          entityLabel="المتاجر"
+          regionName={regionDisplayName}
+        />
+
+        <CategoryChipsBar
+          categories={categoryTree}
+          selectedId={selectedCategoryId}
+          onSelect={setSelectedCategoryId}
+          loading={categoriesLoading}
+          ariaLabel="تصنيفات المتاجر"
+        />
+
+        <div className="relative">
           <Search
             size={18}
             className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -157,42 +218,7 @@ const Explore = () => {
             className="w-full border border-gray-200 bg-white rounded-2xl py-2.5 pr-10 pl-3 text-sm font-bold text-gray-900 placeholder:text-gray-400 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 shadow-sm"
           />
         </div>
-        {hasActiveSearch ? (
-          <button
-            type="button"
-            onClick={clearSearch}
-            className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 min-h-[2.75rem] rounded-2xl border border-violet-100 bg-violet-50 text-xs font-black text-violet-700 shadow-sm hover:bg-violet-100 transition-colors"
-          >
-            إلغاء الفلترة
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(true)}
-            className="relative shrink-0 inline-flex items-center gap-1 px-1.5 py-1 min-h-[2.75rem] rounded-2xl border border-gray-200 bg-white text-sm font-black text-gray-800 shadow-sm hover:bg-gray-50 transition-colors"
-          >
-            <SlidersHorizontal size={18} className="text-primary" />
-            <span className="hidden sm:inline">بحث سريع</span>
-          </button>
-        )}
       </div>
-
-      <QuickSearchDrawer
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        regionTree={regionTree}
-        regionPath={regionPath}
-        onRegionPathChange={setRegionPath}
-        regionsLoading={regionsLoading}
-        regionsError={regionsError}
-        onRegionsRetry={refetchRegions}
-        categoryTree={categoryTree}
-        categoryPath={categoryPath}
-        onCategoryPathChange={setCategoryPath}
-        categoriesLoading={categoriesLoading}
-        categoriesError={categoriesError}
-        onCategoriesRetry={refetchCategories}
-      />
 
       {isLoading && parentGroups.length === 0 && !error && (
         <LightLoadingHint label="جاري تحميل المتاجر..." />
@@ -201,7 +227,7 @@ const Explore = () => {
       {!isLoading && suggestion && total === 0 && (
         <StoreRegionSuggestion
           suggestion={suggestion}
-          onApply={(id) => setRegionPath([String(id)])}
+          onApply={applySuggestionRegion}
         />
       )}
 
@@ -275,6 +301,22 @@ const Explore = () => {
           ))}
         </div>
       )}
+
+      <Suspense fallback={null}>
+        <NearbyRegionModal
+          open={regionModalOpen}
+          onClose={() => setRegionModalOpen(false)}
+          onConfirm={handleConfirmRegion}
+          regionTree={regionTree}
+          initialPath={preferredPath}
+          regionsLoading={regionsLoading}
+          regionsError={regionsError}
+          onRegionsRetry={refetchRegions}
+          title={hasRegion ? 'تعديل المنطقة' : 'اختر منطقتك'}
+          subtitle="نعرض لك المتاجر القريبة من المنطقة التي تختارها"
+          confirmLabel={hasRegion ? 'حفظ المنطقة' : 'عرض المتاجر القريبة'}
+        />
+      </Suspense>
     </div>
   );
 };

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronRight, MapPin, Clock, Tag, Store as StoreIcon,
-  MessageCircle, Plus, Check, Loader2, ImageOff, Heart
+  MessageCircle, ImageOff, Heart
 } from 'lucide-react';
 import axios from '../api/axios';
 import { logActivity, toggleFavorite } from '../utils/activity';
@@ -16,10 +16,14 @@ import { useAuthGate } from '../context/AuthGateContext';
 import { queryClient, queryKeys } from '../lib/queryClient';
 import { CART_VERIFICATION } from '../utils/verificationGateConfig';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
-import { addItemToCart } from '../utils/cartActions';
+import { addItemToCart, updateCartItemQty } from '../utils/cartActions';
+import { findCartRow } from '../utils/cartHelpers';
+import useCartSummary from '../hooks/useCartSummary';
+import ItemPurchaseControls from '../components/purchase/ItemPurchaseControls';
 import { resolveOfferImage, resolveStoreLogo, storeLogoPlaceholder } from '../utils/mediaUrl';
 import { formatPrice } from '../utils/currency';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
+import { useToast } from '../shared/Toast';
 
 const badge = (offer) => {
   switch (offer?.offerType) {
@@ -37,13 +41,14 @@ const OfferDetail = () => {
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const { isAuth } = useAuth();
   const { runWithAuth } = useAuthGate();
+  const { toast } = useToast();
+  const { data: cartStats } = useCartSummary();
 
   const [offer, setOffer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState(false);
   const [favorited, setFavorited] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
 
@@ -118,27 +123,47 @@ const OfferDetail = () => {
     }, AUTH_GATE_MESSAGES.favorites);
   };
 
-  const performAdd = async () => {
+  const performAdd = async (payload) => {
     setAdding(true);
     try {
-      await addItemToCart({ item: offer, itemType: 'offer', quantity: 1, isAuth });
-      setAdded(true);
-      setTimeout(() => setAdded(false), 2000);
+      await addItemToCart({ item: offer, itemType: 'offer', isAuth, ...payload });
+      toast('تمت إضافة العنصر إلى السلة.', 'success');
     } catch (err) {
-      if (handleApiVerificationError(err, performAdd, CART_VERIFICATION)) return;
-      alert(err.response?.data?.message || 'تعذّر إضافة العرض للسلة');
+      if (handleApiVerificationError(err, () => performAdd(payload), CART_VERIFICATION)) return;
+      toast(err.response?.data?.message || 'تعذّر إضافة العرض للسلة', 'error');
     } finally {
       setAdding(false);
     }
   };
 
-  const addToCart = () => {
-    if (adding || added) return;
+  const performUpdate = async (payload) => {
+    setAdding(true);
+    try {
+      await updateCartItemQty({ itemId: offer._id, itemType: 'offer', isAuth, ...payload });
+    } catch (err) {
+      if (handleApiVerificationError(err, () => performUpdate(payload), CART_VERIFICATION)) return;
+      toast(err.response?.data?.message || 'تعذّر التحديث', 'error');
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const handlePurchaseAdd = (payload) => {
+    if (adding || offer?.isActive === false) return;
     if (!isAuth) {
-      performAdd();
+      performAdd(payload);
       return;
     }
-    runWithVerification(performAdd, CART_VERIFICATION);
+    runWithVerification(() => performAdd(payload), CART_VERIFICATION);
+  };
+
+  const handlePurchaseUpdate = (payload) => {
+    if (adding || offer?.isActive === false) return;
+    if (!isAuth) {
+      performUpdate(payload);
+      return;
+    }
+    runWithVerification(() => performUpdate(payload), CART_VERIFICATION);
   };
 
   // فتح المحادثة مع صاحب المتجر — العرض كرسالة مرجعية (context banner).
@@ -283,24 +308,32 @@ const OfferDetail = () => {
           </div>
         </div>
 
-        {/* أزرار الإجراءات */}
         {unavailable && (
           <p className="text-sm font-bold text-slate-500 bg-slate-100 p-3 rounded-2xl text-center">غير متوفر حالياً</p>
         )}
-        <div className="flex gap-3 pt-4">
-          <button
-            onClick={addToCart}
-            disabled={adding || unavailable}
-            className="flex-[2] bg-primary text-white py-4 rounded-2xl font-black shadow-lg shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {unavailable ? null : adding ? <Loader2 size={20} className="animate-spin" /> : added ? <Check size={20} /> : <Plus size={20} strokeWidth={2.5} />}
-            {unavailable ? 'غير متوفر حالياً' : added ? 'تمت الإضافة' : 'أضف'}
-          </button>
+        <div className="bg-white p-4 rounded-2xl border border-gray-100 space-y-3">
+          {!unavailable && (
+            <ItemPurchaseControls
+              item={offer}
+              itemType="offer"
+              currency={offer.currency || offer.pricing?.currency}
+              compact={false}
+              busy={adding}
+              currentQty={findCartRow(cartStats, offer._id, 'offer', 'quantity')?.quantity || 0}
+              currentAmount={
+                findCartRow(cartStats, offer._id, 'offer', 'price')?.requestedAmount
+                ?? findCartRow(cartStats, offer._id, 'offer', 'price')?.lineTotal
+                ?? 0
+              }
+              onAdd={handlePurchaseAdd}
+              onUpdate={handlePurchaseUpdate}
+            />
+          )}
           <button
             onClick={contactStore}
-            className="flex-1 bg-white border-2 border-gray-100 text-gray-700 py-4 rounded-2xl flex items-center justify-center gap-2 font-black"
+            className="w-full border-2 border-gray-100 rounded-2xl py-3 flex items-center justify-center gap-2 font-bold text-gray-700"
           >
-            <MessageCircle size={22} />
+            <MessageCircle size={20} />
             تواصل
           </button>
         </div>

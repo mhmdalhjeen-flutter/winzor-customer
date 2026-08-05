@@ -47,7 +47,6 @@ const HonorBoard = lazy(() => import('./pages/HonorBoard'));
 const Inventory = lazy(() => import('./pages/Inventory'));
 const Explore = lazy(() => import('./pages/Explore'));
 const PointsProgramStores = lazy(() => import('./pages/PointsProgramStores'));
-const LuckyWheel = lazy(() => import('./pages/LuckyWheel'));
 const Marketplace = lazy(() => import('./pages/Marketplace'));
 const BazaarDetail = lazy(() => import('./pages/BazaarDetail'));
 const Chats = lazy(() => import('./pages/Chats'));
@@ -195,7 +194,6 @@ function AppShell() {
 
             {/* المسارات المحمية */}
             <Route path="/draws" element={<LazyPage><Draws /></LazyPage>} />
-            <Route path="/wheel" element={<LazyPage><LuckyWheel /></LazyPage>} />
             <Route path="/chests" element={<LazyPage><TreasureChests /></LazyPage>} />
             <Route path="/honor" element={<LazyPage><HonorBoard /></LazyPage>} />
             <Route path="/inventory" element={<ProtectedRoute><LazyPage><Inventory /></LazyPage></ProtectedRoute>} />
@@ -221,7 +219,6 @@ function AppShell() {
             <Route path="/competitions/:id" element={<LazyPage><CompetitionDetail /></LazyPage>} />
             <Route path="/chat" element={<ProtectedRoute><LazyPage><Chats /></LazyPage></ProtectedRoute>} />
             <Route path="/chat/:convId" element={<ProtectedRoute><LazyPage><Chats /></LazyPage></ProtectedRoute>} />
-            <Route path="/spinWheel" element={<ProtectedRoute><LazyPage><LuckyWheel /></LazyPage></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </main>

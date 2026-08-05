@@ -2,7 +2,7 @@ import React, { useState, lazy, Suspense } from 'react';
 import { motion, useInView } from 'framer-motion';
 import {
   Trophy, Gift, Star, ShoppingBag, Tag, Coins,
-  Users, TrendingDown, Sparkles, Medal, CircleDot,
+  Users, TrendingDown, Sparkles, Medal,
   Play, Truck, Percent, ChevronRight,
 } from 'lucide-react';
 import { BRAND_LOGO_256, BRAND_NAME } from '../../utils/brandAssets';
@@ -35,7 +35,7 @@ export const PILLARS = [
   { icon: Tag, title: 'العروض', headline: 'كل العروض في مكان واحد', desc: 'تصفح عروض المطاعم، الأزياء، الإلكترونيات والمزيد — مرتّبة حسب اهتماماتك ومنطقتك.', accent: 'border-rose-500/30 bg-rose-500/10 text-rose-300', bar: 'bg-rose-500' },
   { icon: Truck, title: 'التسوق', headline: 'اشتري بثقة وسرعة', desc: 'اطلب من المتاجر مباشرة، تابع طلبك، واستمتع بتجربة تسوق حديثة من جوالك.', accent: 'border-orange-500/30 bg-orange-500/10 text-orange-300', bar: 'bg-orange-500' },
   { icon: ShoppingBag, title: 'سوق المستخدمين', headline: 'بيع · بدل · اعرض غراضك', desc: 'سوق مجتمعي يربط البائع بالمشتري — بيع أغراضك أو اكتشف صفقات مميزة.', accent: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300', bar: 'bg-cyan-500' },
-  { icon: Medal, title: 'الجوائز', headline: 'مسابقات وعجلة ومسار إنجازات', desc: 'شارك في المسابقات، لف عجلة الحظ، وافتح جوائزك على مسار النقاط.', accent: 'border-amber-500/30 bg-amber-500/10 text-amber-300', bar: 'bg-amber-500' },
+  { icon: Medal, title: 'الجوائز', headline: 'مسابقات ومسار إنجازات', desc: 'شارك في المسابقات، وافتح جوائزك على مسار النقاط.', accent: 'border-amber-500/30 bg-amber-500/10 text-amber-300', bar: 'bg-amber-500' },
   { icon: Coins, title: 'النقاط', headline: 'كل تفاعل يقربك للفوز', desc: 'الشراء، الدعوات، الأكواد، والمشاركة — كلها تمنحك نقاطاً ترتقي بمستواك.', accent: 'border-violet-500/30 bg-violet-500/10 text-violet-300', bar: 'bg-violet-500' },
 ];
 
@@ -293,7 +293,7 @@ export default function IntroMarketingContent({
               </div>
               <div>
                 <h2 className="text-xl font-black text-gray-900">جوائز تستحق المشاركة</h2>
-                <p className="text-xs font-bold text-gray-600">مسابقات · عجلة حظ · مسار إنجازات</p>
+                <p className="text-xs font-bold text-gray-600">مسابقات · مسار إنجازات</p>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
@@ -310,7 +310,6 @@ export default function IntroMarketingContent({
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-[10px] font-black text-amber-700/90">
               <span className="inline-flex items-center gap-1"><Star size={12} fill="currentColor" /> نقاط تتراكم</span>
-              <span className="inline-flex items-center gap-1"><CircleDot size={12} /> عجلة يومية</span>
               <span className="inline-flex items-center gap-1"><Sparkles size={12} /> مسار إنجازات</span>
             </div>
           </motion.div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
-  MessageCircle, CircleDot, Medal, ShoppingCart,
+  MessageCircle, Medal, ShoppingCart,
   BarChart3, Settings, LogOut, X, Heart, Store, Download, Gift,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -143,8 +143,6 @@ const Header = () => {
 
   const { data: platformSettings } = usePlatformSettings();
   const features = platformSettings?.features || {};
-  const wheelPlacements = platformSettings?.wheel?.placements || {};
-  const showWheel = features.wheel !== false && wheelPlacements.header !== false;
   const showCompetitions = features.storeCompetitions !== false;
 
   const { data: cartStats } = useCartSummary();
@@ -215,13 +213,6 @@ const Header = () => {
       iconColor: 'text-amber-600',
       onClick: () => setReferralOpen(true),
     },
-    showWheel && {
-      icon: CircleDot,
-      label: 'عجلة الحظ',
-      iconBg: 'bg-pink-50',
-      iconColor: 'text-pink-500',
-      onClick: () => navigate('/wheel'),
-    },
     showCompetitions && {
       icon: Medal,
       label: 'مسابقات',
@@ -265,7 +256,7 @@ const Header = () => {
       danger: true,
       onClick: () => logout(),
     },
-  ].filter(Boolean), [showWheel, showCompetitions, navigate, logout, canInstall, openInstallCard]);
+  ].filter(Boolean), [showCompetitions, navigate, logout, canInstall, openInstallCard]);
 
   const openPoints = useCallback(() => setPointsOpen(true), []);
   const closePoints = useCallback(() => setPointsOpen(false), []);

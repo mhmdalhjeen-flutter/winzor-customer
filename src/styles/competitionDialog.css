@@ -1,0 +1,26 @@
+/* Competition detail / join modal — safe-area aware sticky footer */
+.competition-detail-dialog__panel {
+  max-height: min(92vh, 100dvh);
+  max-height: min(92vh, 100svh);
+}
+
+.competition-detail-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.competition-detail-dialog__footer {
+  flex-shrink: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #f3f4f6;
+  background: #fff;
+  box-shadow: 0 -6px 20px -12px rgba(15, 23, 42, 0.18);
+}
+
+@media (min-width: 640px) {
+  .competition-detail-dialog__footer {
+    padding: 14px 20px 16px;
+  }
+}

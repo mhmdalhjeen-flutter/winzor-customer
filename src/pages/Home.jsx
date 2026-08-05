@@ -1,21 +1,23 @@
 import React, { useState, useEffect, Suspense, lazy, useMemo, useCallback } from 'react';
-import { Sparkles } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/axios';
 import { toggleFavorite } from '../utils/activity';
-import { getEffectiveRegionId, pathStillValid, findRegionNode } from '../utils/regionTree';
-import { findCategoryNode } from '../utils/categoryTree';
-import FilterSectionHeader, { buildPathFilterBadges } from '../components/shared/FilterSectionHeader';
+import { pathStillValid } from '../utils/regionTree';
 import { queryClient, queryKeys } from '../lib/queryClient';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import HomeHero from '../components/home/HomeHero';
 import ProgressiveCategoryReels from '../components/home/ProgressiveCategoryReels';
+import ProximityModeSeg from '../components/shared/ProximityModeSeg';
+import CategoryChipsBar from '../components/shared/CategoryChipsBar';
+import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
 import { useCategoryTree } from '../hooks/useCategories';
 import { useRegionTree } from '../hooks/useRegionTree';
+import { usePreferredRegion } from '../hooks/usePreferredRegion';
 import { normalizeCategoryReels, buildCategoryMaps } from '../utils/categoryDisplay';
+import { pathToLabels } from '../utils/hierarchyTree';
 
 const FeaturedCompetitions = lazy(() => import('../components/home/FeaturedCompetitions'));
-const HomeSearchCards = lazy(() => import('../components/home/HomeSearchCards'));
+const NearbyRegionModal = lazy(() => import('../components/home/NearbyRegionModal'));
 
 async function fetchFavoritesPayload() {
   const { data } = await api.get('/activity/favorites');
@@ -25,16 +27,39 @@ async function fetchFavoritesPayload() {
   };
 }
 
+function reelMatchesCategory(reel, categoryId, maps) {
+  if (!reel || !categoryId) return false;
+  if (String(reel.categoryId) === String(categoryId)) return true;
+  if (String(reel.parentCategoryId) === String(categoryId)) return true;
+
+  const { byId } = maps;
+  let node = byId.get(String(reel.categoryId));
+  while (node) {
+    if (String(node._id) === String(categoryId)) return true;
+    const parentId = node.parent || node.parentId;
+    if (!parentId) break;
+    node = byId.get(String(parentId));
+  }
+  return false;
+}
+
 const Home = () => {
-  const [regionPath, setRegionPath] = useState([]);
-  const [categoryPath, setCategoryPath] = useState([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [offersMode, setOffersMode] = useState('all');
+  const [regionModalOpen, setRegionModalOpen] = useState(false);
   const [favoriteIdsOverride, setFavoriteIdsOverride] = useState(null);
   const [deferSecondary, setDeferSecondary] = useState(() => {
     if (typeof window === 'undefined') return false;
     return sessionStorage.getItem('app-startup-splash-done') === '1';
   });
 
-  // Let first paint + LCP image compete without search/categories network contention
+  const {
+    pathIds: preferredPath,
+    regionId: preferredRegionId,
+    hasRegion,
+    save: savePreferred,
+  } = usePreferredRegion();
+
   useEffect(() => {
     let idleId;
     let timeoutId;
@@ -50,33 +75,12 @@ const Home = () => {
     };
   }, []);
 
-  const effectiveCategoryId = categoryPath.length
-    ? categoryPath[categoryPath.length - 1]
-    : null;
-  const selectedRegionId = getEffectiveRegionId(regionPath);
-  const feedKey = { effectiveCategoryId, selectedRegionId };
-
-  function reelMatchesCategory(reel, categoryId, maps) {
-    if (!reel || !categoryId) return false;
-    if (String(reel.categoryId) === String(categoryId)) return true;
-    if (String(reel.parentCategoryId) === String(categoryId)) return true;
-
-    const { byId } = maps;
-    let node = byId.get(String(reel.categoryId));
-    while (node) {
-      if (String(node._id) === String(categoryId)) return true;
-      const parentId = node.parent || node.parentId;
-      if (!parentId) break;
-      node = byId.get(String(parentId));
-    }
-    return false;
-  }
+  const selectedRegionId = offersMode === 'nearby' ? preferredRegionId : '';
+  const feedKey = { selectedCategoryId, selectedRegionId };
 
   const {
     data: categories = [],
     isLoading: categoriesLoading,
-    isError: categoriesError,
-    refetch: refetchCategories,
   } = useCategoryTree('store', { enabled: deferSecondary });
 
   const {
@@ -84,25 +88,27 @@ const Home = () => {
     isLoading: regionsLoading,
     isError: regionsError,
     refetch: refetchRegions,
-  } = useRegionTree({ enabled: deferSecondary });
+  } = useRegionTree({ enabled: deferSecondary || regionModalOpen });
 
   useEffect(() => {
-    if (!regionPath.length || !regionTree.length) return;
-    if (!pathStillValid(regionTree, regionPath)) setRegionPath([]);
-  }, [regionTree, regionPath]);
+    if (!preferredPath.length || !regionTree.length) return;
+    if (!pathStillValid(regionTree, preferredPath)) {
+      savePreferred([]);
+      if (offersMode === 'nearby') setOffersMode('all');
+    }
+  }, [regionTree, preferredPath, offersMode, savePreferred]);
 
   useEffect(() => {
-    if (!categoryPath.length || !categories.length) return;
-    const last = categoryPath[categoryPath.length - 1];
+    if (!selectedCategoryId || !categories.length) return;
     const exists = (nodes) => {
       for (const n of nodes || []) {
-        if (String(n._id) === String(last)) return true;
+        if (String(n._id) === String(selectedCategoryId)) return true;
         if (exists(n.children)) return true;
       }
       return false;
     };
-    if (!exists(categories)) setCategoryPath([]);
-  }, [categories, categoryPath]);
+    if (!exists(categories)) setSelectedCategoryId('');
+  }, [categories, selectedCategoryId]);
 
   const { data: favoritesData } = useQuery({
     queryKey: queryKeys.favorites,
@@ -127,14 +133,14 @@ const Home = () => {
 
   const normalizedReels = useMemo(
     () => normalizeCategoryReels(reelsData || [], categories),
-    [reelsData, categories]
+    [reelsData, categories],
   );
 
   const displayReels = useMemo(() => {
-    if (!effectiveCategoryId) return normalizedReels;
+    if (!selectedCategoryId) return normalizedReels;
     const maps = buildCategoryMaps(categories);
-    return normalizedReels.filter((reel) => reelMatchesCategory(reel, effectiveCategoryId, maps));
-  }, [normalizedReels, effectiveCategoryId, categories]);
+    return normalizedReels.filter((reel) => reelMatchesCategory(reel, selectedCategoryId, maps));
+  }, [normalizedReels, selectedCategoryId, categories]);
 
   const handleToggleFavorite = useCallback(async (offer) => {
     const id = String(offer._id);
@@ -152,23 +158,38 @@ const Home = () => {
     }
   }, [favoritesData?.favoriteIds]);
 
-  const resetFilters = useCallback(() => {
-    setRegionPath([]);
-    setCategoryPath([]);
+  const regionLabels = useMemo(
+    () => pathToLabels(regionTree, preferredPath),
+    [regionTree, preferredPath],
+  );
+  const regionDisplayName = regionLabels[regionLabels.length - 1] || '';
+
+  const handleSelectAll = useCallback(() => {
+    setOffersMode('all');
+    setRegionModalOpen(false);
   }, []);
 
-  const filterBadges = useMemo(() => [
-    ...buildPathFilterBadges(regionPath, regionTree, findRegionNode, 'region'),
-    ...buildPathFilterBadges(categoryPath, categories, findCategoryNode, 'category'),
-  ], [regionPath, categoryPath, regionTree, categories]);
+  const handleSelectNearby = useCallback(() => {
+    if (!hasRegion) {
+      setRegionModalOpen(true);
+      return;
+    }
+    setOffersMode('nearby');
+  }, [hasRegion]);
+
+  const handleEditRegion = useCallback(() => {
+    setRegionModalOpen(true);
+  }, []);
+
+  const handleConfirmRegion = useCallback((pathIds) => {
+    if (!pathIds?.length) return;
+    savePreferred(pathIds);
+    setOffersMode('nearby');
+    setRegionModalOpen(false);
+  }, [savePreferred]);
 
   const isLoadingOffers = reelsLoading;
   const hasOffers = displayReels?.length > 0;
-  const hasActiveFilters = regionPath.length > 0 || categoryPath.length > 0;
-
-  const searchPlaceholder = (
-    <div className="max-w-6xl mx-auto px-1.5 sm:px-2 h-14 rounded-2xl bg-white/70 border border-gray-100 animate-pulse" />
-  );
 
   const competitionsPlaceholder = (
     <div className="max-w-6xl mx-auto px-1.5 sm:px-2 grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
@@ -184,43 +205,38 @@ const Home = () => {
       <div className="relative z-10 space-y-4 sm:space-y-5 pb-20">
         <HomeHero />
 
-        {/* Competitions — directly below hero */}
         <Suspense fallback={competitionsPlaceholder}>
           <div data-onboarding="prize-draw">
             <FeaturedCompetitions />
           </div>
         </Suspense>
 
-        {/* الفلترة و البحث */}
-        <Suspense fallback={searchPlaceholder}>
-          {deferSecondary ? (
-            <HomeSearchCards
-              regionTree={regionTree}
-              regionPath={regionPath}
-              onRegionPathChange={setRegionPath}
-              regionsLoading={regionsLoading}
-              regionsError={regionsError}
-              onRegionsRetry={refetchRegions}
-              categoryTree={categories}
-              categoryPath={categoryPath}
-              onCategoryPathChange={setCategoryPath}
-              categoriesLoading={categoriesLoading}
-              categoriesError={categoriesError}
-              onCategoriesRetry={refetchCategories}
+        <div id="home-offers" data-onboarding="home" className="max-w-6xl mx-auto space-y-3 sm:space-y-3.5 scroll-mt-4">
+          <div className="px-1.5 sm:px-2 space-y-2.5">
+            <ProximityModeSeg
+              mode={offersMode}
+              hasRegion={hasRegion}
+              allLabel="كل العروض"
+              nearbyLabel="العروض القريبة"
+              editLabel="تعديل المنطقة"
+              ariaLabel="وضع العروض"
+              onSelectAll={handleSelectAll}
+              onSelectNearby={handleSelectNearby}
+              onEditRegion={handleEditRegion}
             />
-          ) : (
-            searchPlaceholder
-          )}
-        </Suspense>
 
-        {/* Offers */}
-        <div id="home-offers" data-onboarding="home" className="max-w-6xl mx-auto space-y-3 sm:space-y-4 scroll-mt-4">
-          <div className="px-1.5 sm:px-2">
-            <FilterSectionHeader
-              title="العروض"
-              icon={Sparkles}
-              badges={filterBadges}
-              onClear={hasActiveFilters ? resetFilters : undefined}
+            <NearbyRegionTitle
+              visible={offersMode === 'nearby'}
+              entityLabel="العروض"
+              regionName={regionDisplayName}
+            />
+
+            <CategoryChipsBar
+              categories={categories}
+              selectedId={selectedCategoryId}
+              onSelect={setSelectedCategoryId}
+              loading={categoriesLoading}
+              ariaLabel="تصنيفات العروض"
             />
           </div>
 
@@ -243,6 +259,21 @@ const Home = () => {
           )}
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <NearbyRegionModal
+          open={regionModalOpen}
+          onClose={() => setRegionModalOpen(false)}
+          onConfirm={handleConfirmRegion}
+          regionTree={regionTree}
+          initialPath={preferredPath}
+          regionsLoading={regionsLoading}
+          regionsError={regionsError}
+          onRegionsRetry={refetchRegions}
+          title={hasRegion ? 'تعديل المنطقة' : 'اختر منطقتك'}
+          confirmLabel={hasRegion ? 'حفظ المنطقة' : 'عرض العروض القريبة'}
+        />
+      </Suspense>
     </div>
   );
 };
