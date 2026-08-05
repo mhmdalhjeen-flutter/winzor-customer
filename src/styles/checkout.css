@@ -91,6 +91,21 @@
   pointer-events: auto;
 }
 
+.checkout-page--footer-inline {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.checkout-page__footer--inline {
+  position: static;
+  left: auto;
+  transform: none;
+  bottom: auto;
+  z-index: auto;
+  width: 100%;
+  margin-top: 16px;
+  pointer-events: auto;
+}
+
 /* ===== Step Indicator ===== */
 .checkout-steps {
   display: flex;

@@ -196,13 +196,11 @@ export default function ShoppingCart() {
   const [busyItemId, setBusyItemId] = useState(null);
   const [proceedingStoreId, setProceedingStoreId] = useState(null);
   const [deletingStoreId, setDeletingStoreId] = useState(null);
-  const [proceedingAll, setProceedingAll] = useState(false);
 
   const containers = cartStats?.containers || [];
   const grandTotal = cartStats?.grandTotal ?? 0;
   const storeCount = cartStats?.storeCount ?? 0;
   const itemCount = cartStats?.itemCount ?? 0;
-  const subtotal = containers.reduce((sum, c) => sum + (c.total || 0), 0);
 
   const refreshCart = useCallback(async () => {
     await qc.invalidateQueries({ queryKey: queryKeys.cart });
@@ -280,18 +278,6 @@ export default function ShoppingCart() {
     );
   };
 
-  const proceedAllToCheckout = () => {
-    setProceedingAll(true);
-    const storeIds = containers.map((c) => String(getStoreIdFromContainer(c)));
-    startCheckout({ mode: 'all', storeIds });
-    navigate('/checkout/review/all');
-    setProceedingAll(false);
-  };
-
-  const proceedAll = () => {
-    runWithAuth(proceedAllToCheckout, AUTH_GATE_MESSAGES.orderConfirm);
-  };
-
   return (
     <div className="shopping-cart-page" dir="rtl">
       <header className="orders-workflow-header">
@@ -328,6 +314,23 @@ export default function ShoppingCart() {
 
       {!isLoading && storeCount > 0 && (
         <>
+          <div className="cart-info-bar" role="status" aria-live="polite">
+            <div className="cart-info-bar__item">
+              <span className="cart-info-bar__label">المتاجر</span>
+              <strong className="cart-info-bar__value">{storeCount}</strong>
+            </div>
+            <div className="cart-info-bar__divider" aria-hidden />
+            <div className="cart-info-bar__item">
+              <span className="cart-info-bar__label">الطلبات</span>
+              <strong className="cart-info-bar__value">{itemCount}</strong>
+            </div>
+            <div className="cart-info-bar__divider" aria-hidden />
+            <div className="cart-info-bar__item cart-info-bar__item--total">
+              <span className="cart-info-bar__label">الإجمالي</span>
+              <strong className="cart-info-bar__value">{formatPrice(grandTotal, 'ILS')}</strong>
+            </div>
+          </div>
+
           <div className="shopping-cart-page__containers">
             <AnimatePresence initial={false}>
               {containers.map((container, index) => {
@@ -349,43 +352,6 @@ export default function ShoppingCart() {
               })}
             </AnimatePresence>
           </div>
-
-          <motion.footer
-            layout
-            className="cart-grand-summary"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <div className="cart-grand-summary__card">
-              <div className="cart-grand-summary__rows">
-                <div className="cart-grand-summary__row">
-                  <span>عدد المتاجر</span>
-                  <strong>{storeCount}</strong>
-                </div>
-                <div className="cart-grand-summary__row">
-                  <span>عدد العناصر</span>
-                  <strong>{itemCount}</strong>
-                </div>
-                <div className="cart-grand-summary__row">
-                  <span>المجموع الفرعي</span>
-                  <strong>{formatPrice(subtotal, 'ILS')}</strong>
-                </div>
-                <div className="cart-grand-summary__row cart-grand-summary__row--total">
-                  <span>الإجمالي النهائي</span>
-                  <strong>{formatPrice(grandTotal, 'ILS')}</strong>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="cart-grand-summary__confirm-all"
-                disabled={proceedingAll || Boolean(proceedingStoreId) || Boolean(deletingStoreId)}
-                onClick={proceedAll}
-              >
-                {proceedingAll ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />}
-                تأكيد جميع الطلبات
-              </button>
-            </div>
-          </motion.footer>
         </>
       )}
     </div>

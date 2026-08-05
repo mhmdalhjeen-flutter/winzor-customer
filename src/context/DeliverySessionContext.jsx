@@ -151,6 +151,21 @@ export function DeliverySessionProvider({ children }) {
     setSession((prev) => (prev ? { ...prev, phase: 'payment' } : prev));
   }, []);
 
+  const updateDeliveryDetails = useCallback((patch) => {
+    setSession((prev) => {
+      if (!isCollectingDeliverySession(prev)) return prev;
+      return {
+        ...prev,
+        deliveryAddress: patch.deliveryAddress !== undefined
+          ? String(patch.deliveryAddress || '').trim()
+          : (prev.deliveryAddress || ''),
+        deliveryPhone: patch.deliveryPhone !== undefined
+          ? String(patch.deliveryPhone || '').trim()
+          : (prev.deliveryPhone || ''),
+      };
+    });
+  }, []);
+
   const clearSession = useCallback(() => {
     setSession(null);
     clearStoredSession();
@@ -174,6 +189,7 @@ export function DeliverySessionProvider({ children }) {
       attachOrder,
       markSessionSubmitted,
       beginPaymentPhase,
+      updateDeliveryDetails,
       clearSession,
       hydrateSessionCompany,
     }),
@@ -193,6 +209,7 @@ export function DeliverySessionProvider({ children }) {
       attachOrder,
       markSessionSubmitted,
       beginPaymentPhase,
+      updateDeliveryDetails,
       clearSession,
       hydrateSessionCompany,
     ],

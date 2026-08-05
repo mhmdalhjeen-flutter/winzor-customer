@@ -1,13 +1,8 @@
 .delivery-confirm-bar {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
-  z-index: 56;
-  width: min(calc(100% - 0.75rem), 24rem);
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   padding: 9px 11px;
   border: 1px solid rgba(37, 99, 235, 0.16);
   border-radius: 15px;
@@ -22,22 +17,18 @@
   animation: deliveryBarIn 0.18s ease-out;
 }
 
-.delivery-confirm-bar--stacked {
-  bottom: calc(9.1rem + env(safe-area-inset-bottom, 0px));
-}
-
 .delivery-confirm-bar:active {
-  transform: translateX(-50%) scale(0.985);
+  transform: scale(0.985);
 }
 
 @keyframes deliveryBarIn {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(12px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
   }
 }
 
@@ -52,6 +43,11 @@
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
   box-shadow: 0 3px 12px rgba(37, 99, 235, 0.32);
+}
+
+.floating-action-bars--dual .delivery-confirm-bar__icon-wrap {
+  width: 34px;
+  height: 34px;
 }
 
 .delivery-confirm-bar__text {
@@ -69,6 +65,10 @@
   line-height: 1.2;
 }
 
+.floating-action-bars--dual .delivery-confirm-bar__title {
+  font-size: 11px;
+}
+
 .delivery-confirm-bar__lines {
   display: flex;
   flex-direction: column;
@@ -80,6 +80,13 @@
   font-weight: 700;
   color: #64748b;
   line-height: 1.35;
+}
+
+.floating-action-bars--dual .delivery-confirm-bar__line {
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .delivery-confirm-bar__line strong {
@@ -104,4 +111,8 @@
   color: #2563eb;
   line-height: 1;
   transform: rotate(180deg);
+}
+
+.floating-action-bars--dual .delivery-confirm-bar__chevron {
+  display: none;
 }

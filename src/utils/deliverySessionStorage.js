@@ -3,7 +3,8 @@ const INFO_DISMISSED_KEY = 'winzor_delivery_info_dismissed';
 
 function readJson(key, fallback) {
   try {
-    const raw = sessionStorage.getItem(key) ?? localStorage.getItem(key);
+    // Prefer localStorage (persists like the cart); fall back to legacy sessionStorage.
+    const raw = localStorage.getItem(key) ?? sessionStorage.getItem(key);
     if (!raw) return fallback;
     return JSON.parse(raw);
   } catch {
@@ -11,12 +12,15 @@ function readJson(key, fallback) {
   }
 }
 
-function writeJson(key, value, storage = sessionStorage) {
+function writeJson(key, value) {
   try {
     if (value == null) {
-      storage.removeItem(key);
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
     } else {
-      storage.setItem(key, JSON.stringify(value));
+      localStorage.setItem(key, JSON.stringify(value));
+      // Drop legacy sessionStorage copy so close/reopen uses localStorage only.
+      sessionStorage.removeItem(key);
     }
   } catch {
     /* storage unavailable */
@@ -28,11 +32,11 @@ export function loadDeliverySession() {
 }
 
 export function saveDeliverySession(session) {
-  writeJson(SESSION_KEY, session, sessionStorage);
+  writeJson(SESSION_KEY, session);
 }
 
 export function clearDeliverySession() {
-  writeJson(SESSION_KEY, null, sessionStorage);
+  writeJson(SESSION_KEY, null);
 }
 
 export function isDeliveryInfoDismissed() {

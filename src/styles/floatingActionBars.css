@@ -1,0 +1,36 @@
+/* Shared row for cart + delivery confirmation chips above bottom nav */
+
+.floating-action-bars {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  width: min(calc(100% - 0.75rem), 24rem);
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  direction: rtl;
+  pointer-events: none;
+}
+
+.floating-action-bars:empty {
+  display: none;
+}
+
+.floating-action-bars--dual {
+  width: min(calc(100% - 0.75rem), 40rem);
+}
+
+.floating-action-bars > * {
+  pointer-events: auto;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .floating-action-bars--dual {
+    width: min(calc(100% - 0.5rem), 100%);
+    gap: 6px;
+  }
+}

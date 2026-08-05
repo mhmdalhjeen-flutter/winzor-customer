@@ -64,8 +64,7 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const DeliveryConfirm = lazy(() => import('./pages/delivery/DeliveryConfirm'));
 const DeliveryPayment = lazy(() => import('./pages/delivery/DeliveryPayment'));
 const DeliverySuccess = lazy(() => import('./pages/delivery/DeliverySuccess'));
-const CartSummaryBar = lazy(() => import('./components/cart/CartSummaryBar'));
-const DeliveryConfirmBar = lazy(() => import('./components/delivery/DeliveryConfirmBar'));
+const FloatingActionBars = lazy(() => import('./components/FloatingActionBars'));
 const CompetitionDetail = lazy(() => import('./pages/CompetitionDetail'));
 const Competitions = lazy(() => import('./pages/Competitions'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -130,15 +129,7 @@ function AppShell() {
   const showFloatingActions = !offerViewerOpen
     && (location.pathname === '/' || location.pathname === '/explore');
 
-  const { data: cartStats } = useCartSummary({ enabled: deferChrome });
-  const onCartPage = location.pathname === '/cart';
-  const onCheckoutPage = location.pathname.startsWith('/checkout');
-  const cartBarVisible = !hideCartBar
-    && !onCartPage
-    && !onCheckoutPage
-    && cartStats
-    && !cartStats.isEmpty
-    && cartStats.itemCount > 0;
+  useCartSummary({ enabled: deferChrome });
 
   return (
     <StartupSplashGate active={splashActive}>
@@ -245,8 +236,7 @@ function AppShell() {
         {showAppChrome && !hideBottomNav && <BottomNav />}
         {deferChrome && (
           <Suspense fallback={null}>
-            <CartSummaryBar hidden={hideCartBar} />
-            <DeliveryConfirmBar hidden={hideCartBar} cartVisible={cartBarVisible} />
+            <FloatingActionBars hidden={hideCartBar} />
           </Suspense>
         )}
       </div>

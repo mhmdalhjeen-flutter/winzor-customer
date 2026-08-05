@@ -20,6 +20,7 @@ import {
   buildVerificationEntriesFromConfirm,
   buildVerificationEntriesFromCheckout,
 } from '../../utils/checkoutActions';
+import { rememberDeliveryPhone } from '../../utils/deliveryDefaultsStorage';
 import {
   isDigitalPaymentMethod,
   isSimplePaymentMethod,
@@ -252,6 +253,10 @@ export default function OrderReview() {
 
       await qc.invalidateQueries({ queryKey: queryKeys.cart });
       await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
+
+      if (draft.transferContactNumber?.trim()) {
+        rememberDeliveryPhone(draft.transferContactNumber);
+      }
 
       const addedToDelivery = !isAllMode
         && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY

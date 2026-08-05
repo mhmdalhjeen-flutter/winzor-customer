@@ -27,6 +27,7 @@ import { uploadImage } from '../utils/imageUpload';
 import { BRAND_NAME } from '../utils/brandAssets';
 import { overlayFade, sheetSpring } from '../utils/motionPresets';
 import api from '../api/axios';
+import { setDefaultDeliveryAddress } from '../utils/deliveryDefaultsStorage';
 
 const MENU_ITEMS = [
   { id: 'support', label: 'الدعم الفني', icon: Headphones, tone: 'sky' },
@@ -264,7 +265,13 @@ const UserCenter = () => {
     if (address?.trim()) payload.address = address.trim();
     if (!Object.keys(payload).length) return;
     const { data } = await api.patch('/users/me/profile', payload);
-    updateUser({ name: data.user?.name || name });
+    updateUser({
+      name: data.user?.name || name,
+      ...(payload.address ? { address: payload.address } : {}),
+    });
+    if (payload.address) {
+      setDefaultDeliveryAddress(payload.address);
+    }
     showToast('تم تحديث الملف الشخصي');
     refreshCenter();
   };

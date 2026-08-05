@@ -28,9 +28,9 @@ export default function CartSummaryBar({ hidden = false }) {
           className="cart-summary-bar"
           onClick={() => navigate('/cart')}
           aria-label="عرض السلة"
-          initial={{ y: 80, opacity: 0, x: '-50%' }}
-          animate={{ y: 0, opacity: 1, x: '-50%' }}
-          exit={{ y: 80, opacity: 0, x: '-50%' }}
+          initial={{ y: 16, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 16, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -44,7 +44,7 @@ export default function CartSummaryBar({ hidden = false }) {
                 عدد المتاجر: <strong>{cartStats.storeCount}</strong>
               </span>
               <span className="cart-summary-bar__line">
-                عدد العناصر: <strong>{cartStats.itemCount}</strong>
+                عدد الطلبات: <strong>{cartStats.itemCount}</strong>
               </span>
               <span className="cart-summary-bar__line cart-summary-bar__line--total">
                 الإجمالي: <strong>{formatPrice(cartStats.grandTotal, 'ILS')}</strong>

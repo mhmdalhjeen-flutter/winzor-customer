@@ -1,13 +1,8 @@
 .cart-summary-bar {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
-  z-index: 55;
-  width: min(calc(100% - 0.75rem), 24rem);
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   padding: 9px 11px;
   border: 1px solid rgba(5, 150, 105, 0.16);
   border-radius: 15px;
@@ -34,6 +29,11 @@
   box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
 }
 
+.floating-action-bars--dual .cart-summary-bar__icon-wrap {
+  width: 34px;
+  height: 34px;
+}
+
 .cart-summary-bar__text {
   flex: 1;
   min-width: 0;
@@ -49,6 +49,10 @@
   line-height: 1.2;
 }
 
+.floating-action-bars--dual .cart-summary-bar__title {
+  font-size: 11px;
+}
+
 .cart-summary-bar__lines {
   display: flex;
   flex-direction: column;
@@ -60,6 +64,13 @@
   font-weight: 700;
   color: #64748b;
   line-height: 1.35;
+}
+
+.floating-action-bars--dual .cart-summary-bar__line {
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cart-summary-bar__line strong {
@@ -84,4 +95,8 @@
   color: #d97706;
   line-height: 1;
   transform: rotate(180deg);
+}
+
+.floating-action-bars--dual .cart-summary-bar__chevron {
+  display: none;
 }

@@ -11,6 +11,7 @@ export default function CheckoutPageShell({
   onBack,
   children,
   footer,
+  footerInline = false,
   loading = false,
   error = null,
 }) {
@@ -29,7 +30,7 @@ export default function CheckoutPageShell({
   };
 
   return (
-    <div className="checkout-page" dir="rtl">
+    <div className={`checkout-page${footerInline ? ' checkout-page--footer-inline' : ''}`} dir="rtl">
       <header className="checkout-page__head">
         <button
           type="button"
@@ -63,7 +64,7 @@ export default function CheckoutPageShell({
       {!loading && !error && children}
 
       {footer && (
-        <div className="checkout-page__footer">
+        <div className={`checkout-page__footer${footerInline ? ' checkout-page__footer--inline' : ''}`}>
           {footer}
         </div>
       )}

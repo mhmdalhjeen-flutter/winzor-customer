@@ -13,6 +13,8 @@ import {
   submitDeliveryPayment,
   validateDeliveryPaymentDraft,
 } from '../../utils/deliveryPaymentHelpers';
+import { rememberDeliveryPhone, getDefaultDeliveryPhone } from '../../utils/deliveryDefaultsStorage';
+import { normalizeLocalPhone } from '../../utils/phoneValidation';
 import { getPaymentMethodLabel } from '../../utils/checkoutConstants';
 import DeliverySummaryCard from '../../components/delivery/DeliverySummaryCard';
 import DeliveryPaymentMethodPicker from '../../components/delivery/DeliveryPaymentMethodPicker';
@@ -36,7 +38,13 @@ export default function DeliveryPayment() {
     markSessionSubmitted,
   } = useDeliverySession();
 
-  const [draft, setDraft] = useState(createDefaultDeliveryPaymentDraft);
+  const [draft, setDraft] = useState(() => {
+    const base = createDefaultDeliveryPaymentDraft();
+    const phone = normalizeLocalPhone(
+      session?.deliveryPhone || getDefaultDeliveryPhone() || '',
+    );
+    return phone ? { ...base, transferContactNumber: phone } : base;
+  });
   const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
@@ -91,6 +99,10 @@ export default function DeliveryPayment() {
 
     try {
       await submitDeliveryPayment(session, draft, { api, feeTotal: feeBreakdown.total });
+      const phoneToRemember = draft.transferContactNumber || session.deliveryPhone;
+      if (phoneToRemember?.trim()) {
+        rememberDeliveryPhone(phoneToRemember);
+      }
       markSessionSubmitted();
       navigate('/delivery/success', {
         replace: true,

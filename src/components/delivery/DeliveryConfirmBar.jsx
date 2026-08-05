@@ -5,7 +5,7 @@ import { useDeliverySession } from '../../context/DeliverySessionContext';
 import { formatPrice } from '../../utils/currency';
 import '../../styles/deliveryBar.css';
 
-function DeliveryConfirmBar({ hidden = false, cartVisible = false }) {
+function DeliveryConfirmBar({ hidden = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { showConfirmBar, session, confirmedOrderCount, feeBreakdown, storeCount } = useDeliverySession();
@@ -25,7 +25,7 @@ function DeliveryConfirmBar({ hidden = false, cartVisible = false }) {
   return (
     <button
       type="button"
-      className={`delivery-confirm-bar${cartVisible ? ' delivery-confirm-bar--stacked' : ''}`}
+      className="delivery-confirm-bar"
       onClick={() => navigate('/delivery/confirm')}
       aria-label="تأكيد التوصيل"
     >
