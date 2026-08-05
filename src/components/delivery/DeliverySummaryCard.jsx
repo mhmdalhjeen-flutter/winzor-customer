@@ -29,6 +29,14 @@ function DeliverySummaryCard({ session, feeBreakdown, storeCount, orderCount }) 
 
       <div className="delivery-summary-card__stats">
         <div className="delivery-summary-card__stat">
+          <Truck size={15} />
+          <span>
+            شركة التوصيل:
+            {' '}
+            <strong>{displayName}</strong>
+          </span>
+        </div>
+        <div className="delivery-summary-card__stat">
           <Store size={15} />
           <span>
             عدد المتاجر:
@@ -39,9 +47,17 @@ function DeliverySummaryCard({ session, feeBreakdown, storeCount, orderCount }) 
         <div className="delivery-summary-card__stat">
           <Package size={15} />
           <span>
-            طلبات التوصيل:
+            عدد الطلبات:
             {' '}
             <strong>{orderCount}</strong>
+          </span>
+        </div>
+        <div className="delivery-summary-card__stat">
+          <Coins size={15} />
+          <span>
+            رسوم التوصيل:
+            {' '}
+            <strong>{formatPrice(feeBreakdown?.total, feeBreakdown?.currency)}</strong>
           </span>
         </div>
       </div>
@@ -63,6 +79,10 @@ function DeliverySummaryCard({ session, feeBreakdown, storeCount, orderCount }) 
         <span>الرسوم النهائية للتوصيل</span>
         <strong>{formatPrice(feeBreakdown.total, feeBreakdown.currency)}</strong>
       </footer>
+
+      <p className="delivery-summary-card__hint">
+        يمكنك إضافة المزيد من الطلبات قبل تأكيد رحلة التوصيل.
+      </p>
     </article>
   );
 }

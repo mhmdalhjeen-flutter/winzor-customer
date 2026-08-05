@@ -38,6 +38,7 @@ import PaymentMethodPicker from '../../components/checkout/PaymentMethodPicker';
 import DeliveryInfoDialog from '../../components/checkout/DeliveryInfoDialog';
 import DeliveryCompanyPicker from '../../components/checkout/DeliveryCompanyPicker';
 import DeliverySessionPanel from '../../components/checkout/DeliverySessionPanel';
+import StoreOrderConfirmDialog from '../../components/checkout/StoreOrderConfirmDialog';
 import { useDeliverySession } from '../../context/DeliverySessionContext';
 import DigitalPaymentPanel from '../../components/checkout/DigitalPaymentPanel';
 import '../../styles/checkout.css';
@@ -77,6 +78,7 @@ export default function OrderReview() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [validationErrors, setValidationErrors] = useState({});
+  const [orderConfirmOpen, setOrderConfirmOpen] = useState(false);
 
   const isAllMode = storeId === 'all' || checkoutMode === 'all';
 
@@ -285,7 +287,15 @@ export default function OrderReview() {
   };
 
   const handleSubmit = () => {
-    runWithAuth(doSubmit, AUTH_GATE_MESSAGES.orderConfirm);
+    runWithAuth(() => {
+      if (!validateBeforeSubmit()) return;
+      setOrderConfirmOpen(true);
+    }, AUTH_GATE_MESSAGES.orderConfirm);
+  };
+
+  const handleConfirmSend = () => {
+    setOrderConfirmOpen(false);
+    doSubmit();
   };
 
   const emptyMessage = isError
@@ -302,7 +312,7 @@ export default function OrderReview() {
       error={emptyMessage}
       footer={!isLoading && containers.length > 0 && (
         <CheckoutFixedBar
-          label="تأكيد الطلب"
+          label="إرسال الطلب"
           icon={CheckCircle2}
           onClick={handleSubmit}
           loading={submitting}
@@ -478,6 +488,13 @@ export default function OrderReview() {
         open={deliveryInfoOpen}
         onContinue={handleDeliveryInfoContinue}
         onCancel={handleDeliveryInfoCancel}
+      />
+
+      <StoreOrderConfirmDialog
+        open={orderConfirmOpen}
+        loading={submitting}
+        onConfirm={handleConfirmSend}
+        onReview={() => setOrderConfirmOpen(false)}
       />
 
       <CheckoutBottomSheet

@@ -25,6 +25,7 @@ import { PwaInstallProvider } from './context/PwaInstallContext';
 // Deferred — must not land in the initial Home JS graph
 const NotificationListener = lazy(() => import('./components/NotificationListener'));
 const AuthWelcomeEffects = lazy(() => import('./components/auth/AuthWelcomeEffects'));
+const WelcomeDialogHost = lazy(() => import('./components/welcome/WelcomeDialogHost'));
 const PointsFloatLayer = lazy(() => import('./components/PointsFloatLayer'));
 const FloatingCodeButton = lazy(() => import('./components/FloatingCodeButton'));
 const OnboardingTourHost = lazy(() => import('./components/onboarding/OnboardingTourHost'));
@@ -144,6 +145,7 @@ function AppShell() {
       {deferChrome && (
         <Suspense fallback={null}>
           <AuthWelcomeEffects />
+          {isAuth && <WelcomeDialogHost />}
         </Suspense>
       )}
       {isAuth && deferChrome && (

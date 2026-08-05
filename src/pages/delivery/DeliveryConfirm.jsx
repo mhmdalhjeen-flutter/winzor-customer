@@ -2,16 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Truck } from 'lucide-react';
 import { useDeliverySession, isCollectingDeliverySession } from '../../context/DeliverySessionContext';
-import useHasUnconfirmedCart from '../../hooks/useHasUnconfirmedCart';
 import DeliverySummaryCard from '../../components/delivery/DeliverySummaryCard';
-import DeliveryPendingOrdersDialog from '../../components/delivery/DeliveryPendingOrdersDialog';
+import DeliveryTripConfirmDialog from '../../components/delivery/DeliveryTripConfirmDialog';
 import CheckoutPageShell from '../../components/checkout/CheckoutPageShell';
 import CheckoutFixedBar from '../../components/checkout/CheckoutFixedBar';
 import '../../styles/delivery.css';
 
 export default function DeliveryConfirm() {
   const navigate = useNavigate();
-  const hasUnconfirmedCart = useHasUnconfirmedCart();
   const {
     session,
     confirmedOrderCount,
@@ -20,7 +18,7 @@ export default function DeliveryConfirm() {
     beginPaymentPhase,
   } = useDeliverySession();
 
-  const [pendingDialogOpen, setPendingDialogOpen] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!isCollectingDeliverySession(session) || confirmedOrderCount === 0) {
@@ -33,26 +31,24 @@ export default function DeliveryConfirm() {
     navigate('/delivery/payment');
   };
 
-  const handleConfirm = () => {
-    if (hasUnconfirmedCart) {
-      setPendingDialogOpen(true);
-      return;
-    }
-    proceedToPayment();
+  const handleConfirmPress = () => {
+    setConfirmDialogOpen(true);
   };
 
   if (!session?.company) return null;
 
+  const companyName = session.company.nameAr || session.company.name || '';
+
   return (
     <CheckoutPageShell
-      title="تأكيد الدلفري"
+      title="تأكيد التوصيل"
       subtitle="راجع ملخص رحلة التوصيل قبل المتابعة للدفع"
       backTo="/"
       footer={(
         <CheckoutFixedBar
-          label="تأكيد الدلفري والمتابعة للدفع"
+          label="تأكيد التوصيل"
           icon={CheckCircle2}
-          onClick={handleConfirm}
+          onClick={handleConfirmPress}
         />
       )}
     >
@@ -72,13 +68,18 @@ export default function DeliveryConfirm() {
         />
       </div>
 
-      <DeliveryPendingOrdersDialog
-        open={pendingDialogOpen}
-        onContinue={() => {
-          setPendingDialogOpen(false);
+      <DeliveryTripConfirmDialog
+        open={confirmDialogOpen}
+        companyName={companyName}
+        storeCount={storeCount}
+        orderCount={confirmedOrderCount}
+        feeTotal={feeBreakdown?.total ?? 0}
+        feeCurrency={feeBreakdown?.currency}
+        onConfirm={() => {
+          setConfirmDialogOpen(false);
           proceedToPayment();
         }}
-        onCancel={() => setPendingDialogOpen(false)}
+        onReview={() => setConfirmDialogOpen(false)}
       />
     </CheckoutPageShell>
   );

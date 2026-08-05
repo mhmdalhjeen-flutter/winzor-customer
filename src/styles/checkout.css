@@ -3,7 +3,8 @@
 .checkout-page {
   text-align: right;
   direction: rtl;
-  padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+  /* Space for sticky action bar + bottom nav + device safe area */
+  padding-bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px));
   min-height: 60vh;
 }
 
@@ -79,9 +80,15 @@
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
+  /* Sit clearly above the bottom navigation + home indicator */
+  bottom: calc(5.35rem + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
   width: min(calc(100% - 1rem), 32rem);
+  pointer-events: none;
+}
+
+.checkout-page__footer > * {
+  pointer-events: auto;
 }
 
 /* ===== Step Indicator ===== */
@@ -678,11 +685,11 @@
 
 /* ===== Fixed Bottom Bar ===== */
 .checkout-fixed-bar {
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
-  border-radius: 22px 22px 0 0;
+  /* Safe-area is handled by .checkout-page__footer offset above the nav */
+  padding: 12px 14px 14px;
+  border-radius: 22px;
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-bottom: none;
   box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.12);
 }
 
@@ -1697,7 +1704,7 @@
   .checkout-page__footer {
     border-radius: 22px;
     border-bottom: 1px solid #e2e8f0;
-    bottom: 1rem;
+    bottom: 1.25rem;
   }
 
   .checkout-fixed-bar {
@@ -1706,7 +1713,7 @@
   }
 
   .checkout-page {
-    padding-bottom: 6rem;
+    padding-bottom: 7rem;
   }
 
   .checkout-sheet {
@@ -2163,4 +2170,141 @@
   font-weight: 700;
   color: #64748b;
   line-height: 1.5;
+}
+
+/* ===== Welcome / About WinGold + store order confirm dialogs ===== */
+.welcome-dialog,
+.store-order-confirm-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.welcome-dialog__backdrop,
+.store-order-confirm-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+}
+
+.welcome-dialog__panel,
+.store-order-confirm-dialog__panel {
+  position: relative;
+  width: 100%;
+  max-width: 22.5rem;
+  padding: 20px 18px 16px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
+  z-index: 1;
+}
+
+.welcome-dialog__close,
+.store-order-confirm-dialog__close {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.welcome-dialog__header,
+.store-order-confirm-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-left: 28px;
+}
+
+.welcome-dialog__header-icon,
+.store-order-confirm-dialog__header-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.welcome-dialog__header-icon {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.store-order-confirm-dialog__header-icon {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.welcome-dialog__title,
+.store-order-confirm-dialog__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.welcome-dialog__body,
+.store-order-confirm-dialog__body {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1.7;
+  text-align: right;
+}
+
+.welcome-dialog__actions,
+.store-order-confirm-dialog__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.welcome-dialog__btn,
+.store-order-confirm-dialog__btn {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.welcome-dialog__btn:disabled,
+.store-order-confirm-dialog__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.welcome-dialog__btn--primary,
+.store-order-confirm-dialog__btn--primary {
+  background: linear-gradient(135deg, #059669 0%, #047857 55%, #d97706 140%);
+  color: #fff;
+}
+
+.welcome-dialog__btn--ghost,
+.store-order-confirm-dialog__btn--ghost {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
 }

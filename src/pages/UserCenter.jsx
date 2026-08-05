@@ -19,6 +19,7 @@ const ReferralCardsModal = lazy(() => import('../components/ReferralCardsModal')
 const SettingsSheet = lazy(() => import('../components/userCenter/SettingsSheet'));
 const PointsHelpDialog = lazy(() => import('../components/points/PointsHelpDialog'));
 const CompactCompetitionCard = lazy(() => import('../components/competition/CompactCompetitionCard'));
+const WelcomeDialog = lazy(() => import('../components/welcome/WelcomeDialog'));
 import usePlatformSettings from '../hooks/usePlatformSettings';
 import { useRecentPointSources } from '../hooks/useRecentPointSources';
 import { queryKeys } from '../lib/queryClient';
@@ -33,7 +34,7 @@ const MENU_ITEMS = [
   { id: 'prefs', label: 'تخصيص أفضل العروض', icon: Tags, tone: 'violet' },
   { id: 'settings', label: 'الإعدادات', icon: Settings, tone: 'emerald' },
   { id: 'terms', label: 'الشروط والأحكام', icon: ScrollText, tone: 'slate' },
-  { id: 'about', label: 'عن التطبيق', icon: Info, tone: 'sky' },
+  { id: 'about', label: 'عن WinGold', icon: Info, tone: 'sky' },
 ];
 
 const UserCenter = () => {
@@ -56,6 +57,7 @@ const UserCenter = () => {
   const [toast, setToast] = useState('');
   const [referralOpen, setReferralOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const { data: storeCategoryTree = [] } = useCategoryTree('store', { enabled: showPrefs });
   const { data: productCategoryTree = [] } = useCategoryTree('product', { enabled: showPrefs });
@@ -152,7 +154,7 @@ const UserCenter = () => {
         navigate('/terms');
         break;
       case 'about':
-        navigate('/about');
+        setAboutOpen(true);
         break;
       default:
         break;
@@ -513,6 +515,11 @@ const UserCenter = () => {
       </Suspense>
       <Suspense fallback={null}>
         <PointsHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+        <WelcomeDialog
+          open={aboutOpen}
+          variant="about"
+          onClose={() => setAboutOpen(false)}
+        />
       </Suspense>
 
       <Suspense fallback={null}>
