@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getPendingOrders,
-  getPendingOrdersCount,
+  removePendingOrder,
+  uploadPendingOrder,
   subscribePendingOrders,
-  flushPendingOrders,
+  subscribePendingOrdersSync,
+  PENDING_ORDER_STATUS,
 } from '../offline/pendingOrdersQueue';
+import {
+  flushPendingOrdersNow,
+  isPendingOrdersFlushing,
+} from '../offline/pendingOrdersSync';
 import { isBrowserOnline, subscribeNetworkStatus } from '../offline/networkStatus';
 
 export function useNetworkStatus() {
@@ -21,8 +27,9 @@ export function useNetworkStatus() {
 export function usePendingOrders() {
   const [items, setItems] = useState([]);
   const [count, setCount] = useState(0);
-  const [syncing, setSyncing] = useState(false);
-  const syncingRef = useRef(false);
+  const [syncing, setSyncing] = useState(() => isPendingOrdersFlushing());
+  const [activeUploadId, setActiveUploadId] = useState(null);
+  const uploadingRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const list = await getPendingOrders();
@@ -32,35 +39,79 @@ export function usePendingOrders() {
 
   useEffect(() => {
     refresh();
-    return subscribePendingOrders(() => {
+    const unsubQueue = subscribePendingOrders(() => {
       refresh();
     });
+    const unsubSync = subscribePendingOrdersSync((detail) => {
+      if (detail?.state === 'uploading') {
+        setSyncing(true);
+        setActiveUploadId(detail.id || null);
+      }
+      if (detail?.state === 'flush-start') {
+        setSyncing(true);
+      }
+      if (
+        detail?.state === 'flush-done'
+        || detail?.state === 'success'
+        || detail?.state === 'failed'
+      ) {
+        setSyncing(isPendingOrdersFlushing());
+        if (detail?.state !== 'uploading') {
+          setActiveUploadId((prev) => (detail.id && prev === detail.id ? null : prev));
+        }
+        refresh();
+      }
+    });
+    return () => {
+      unsubQueue();
+      unsubSync();
+    };
   }, [refresh]);
 
   const syncNow = useCallback(async () => {
-    if (syncingRef.current || !isBrowserOnline()) {
-      return { sent: 0, failed: 0, results: [] };
-    }
-    const pending = await getPendingOrdersCount();
-    if (!pending) return { sent: 0, failed: 0, results: [] };
-
-    syncingRef.current = true;
     setSyncing(true);
     try {
-      const result = await flushPendingOrders();
+      const result = await flushPendingOrdersNow('manual');
       await refresh();
       return result;
     } finally {
-      syncingRef.current = false;
-      setSyncing(false);
+      setSyncing(isPendingOrdersFlushing());
     }
+  }, [refresh]);
+
+  const uploadOne = useCallback(async (id) => {
+    if (uploadingRef.current) {
+      return { ok: false, skipped: true };
+    }
+    uploadingRef.current = true;
+    setActiveUploadId(id);
+    setSyncing(true);
+    try {
+      const result = await uploadPendingOrder(id);
+      await refresh();
+      return result;
+    } finally {
+      uploadingRef.current = false;
+      setActiveUploadId(null);
+      setSyncing(isPendingOrdersFlushing());
+    }
+  }, [refresh]);
+
+  const cancelOne = useCallback(async (id) => {
+    await removePendingOrder(id);
+    await refresh();
+    return true;
   }, [refresh]);
 
   return {
     items,
     count,
     syncing,
+    activeUploadId,
     refresh,
     syncNow,
+    uploadOne,
+    cancelOne,
+    PENDING_ORDER_STATUS,
   };
 }

@@ -1,62 +1,50 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNetworkStatus, usePendingOrders } from '../../hooks/useOfflineSupport';
+import { startPendingOrdersAutoSync } from '../../offline/pendingOrdersSync';
 import { queryKeys } from '../../lib/queryClient';
 import { useToast } from '../../shared/Toast';
 
 /**
- * Automatically flushes the offline order queue when connectivity returns.
- * Does not replace BackgroundRefreshHost — complements it for write-side sync.
+ * Boots the durable offline order auto-sync and surfaces toast feedback.
  */
 export default function OfflineSyncHost() {
-  const online = useNetworkStatus();
-  const { count, syncNow } = usePendingOrders();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const wasOnlineRef = useRef(online);
-  const flushingRef = useRef(false);
+  const toastRef = useRef(toast);
+  const qcRef = useRef(qc);
 
   useEffect(() => {
-    const cameOnline = !wasOnlineRef.current && online;
-    wasOnlineRef.current = online;
+    toastRef.current = toast;
+    qcRef.current = qc;
+  }, [toast, qc]);
 
-    if (!cameOnline || count < 1 || flushingRef.current) return undefined;
-
-    let cancelled = false;
-    const run = async () => {
-      flushingRef.current = true;
-      try {
-        // Short delay so the reconnect banner can show first.
-        await new Promise((r) => window.setTimeout(r, 400));
-        if (cancelled) return;
-        const result = await syncNow();
-        if (cancelled) return;
+  useEffect(() => {
+    startPendingOrdersAutoSync({
+      onFlushResult: async (result) => {
+        if (!result || result.skipped) return;
 
         if (result.sent > 0) {
-          await qc.invalidateQueries({ queryKey: queryKeys.cart });
-          await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
-          toast(
+          await qcRef.current.invalidateQueries({ queryKey: queryKeys.cart });
+          await qcRef.current.invalidateQueries({ queryKey: queryKeys.myOrders });
+          toastRef.current(
             result.sent === 1
-              ? 'تم إرسال طلبك المحفوظ بنجاح'
-              : `تم إرسال ${result.sent} طلبات محفوظة بنجاح`,
+              ? 'تم رفع الطلب المحفوظ بنجاح'
+              : `تم رفع ${result.sent} طلبات محفوظة بنجاح`,
             'success',
           );
         }
-        if (result.failed > 0 && result.sent === 0) {
-          toast('تعذّر إرسال بعض الطلبات المحفوظة. سنعيد المحاولة لاحقاً.', 'error');
-        }
-      } catch {
-        /* keep queue; next reconnect retries */
-      } finally {
-        flushingRef.current = false;
-      }
-    };
 
-    run();
-    return () => {
-      cancelled = true;
-    };
-  }, [online, count, syncNow, qc, toast]);
+        if (result.failed > 0) {
+          toastRef.current(
+            result.sent > 0
+              ? 'رُفعت بعض الطلبات، وسيُعاد محاولة الباقي تلقائياً'
+              : 'تعذّر رفع الطلبات المحفوظة. سنعيد المحاولة تلقائياً',
+            result.sent > 0 ? 'info' : 'error',
+          );
+        }
+      },
+    });
+  }, []);
 
   return null;
 }
