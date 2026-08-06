@@ -6,6 +6,7 @@ import { PAYMENT_METHODS } from './checkoutConstants';
 
 const PAYMENT_SETTING_KEYS = {
   [PAYMENT_METHODS.CASH_ON_DELIVERY]: 'cashOnDelivery',
+  [PAYMENT_METHODS.SELLER_AGREEMENT]: 'agreementWithStore',
   [PAYMENT_METHODS.BANK_PALESTINE]: 'bankPalestine',
   [PAYMENT_METHODS.PALPAY]: 'palPay',
   [PAYMENT_METHODS.JAWWAL_PAY]: 'jawwalPay',
@@ -52,17 +53,30 @@ export function getCompanyEnabledPaymentMethods(company) {
       const key = PAYMENT_SETTING_KEYS[methodId];
       if (!key) return false;
       const entry = settings[key];
-      if (methodId === PAYMENT_METHODS.CASH_ON_DELIVERY) {
-        return entry?.enabled !== false;
+      if (
+        methodId === PAYMENT_METHODS.CASH_ON_DELIVERY
+        || methodId === PAYMENT_METHODS.SELLER_AGREEMENT
+      ) {
+        return Boolean(entry?.enabled);
       }
-      return entry?.enabled !== false && Boolean(
+      return Boolean(entry?.enabled) && Boolean(
         entry?.qrCodeUrl || entry?.accountOwnerName || entry?.accountNumber,
       );
     });
   }
 
   return Object.entries(PAYMENT_SETTING_KEYS)
-    .filter(([, key]) => settings[key]?.enabled !== false)
+    .filter(([methodId, key]) => {
+      const entry = settings[key];
+      if (!entry?.enabled) return false;
+      if (
+        methodId === PAYMENT_METHODS.CASH_ON_DELIVERY
+        || methodId === PAYMENT_METHODS.SELLER_AGREEMENT
+      ) {
+        return true;
+      }
+      return Boolean(entry.qrCodeUrl || entry.accountOwnerName || entry.accountNumber);
+    })
     .map(([methodId]) => methodId);
 }
 
@@ -73,10 +87,11 @@ export function getDeliveryCompanyPaymentInfo(company, paymentMethodId) {
   const root = company.paymentSettings || {};
   const info = root[settingsKey] || {};
 
-  if (paymentMethodId === PAYMENT_METHODS.CASH_ON_DELIVERY) {
+  if (paymentMethodId === PAYMENT_METHODS.CASH_ON_DELIVERY
+    || paymentMethodId === PAYMENT_METHODS.SELLER_AGREEMENT) {
     return {
-      enabled: info.enabled !== false,
-      configured: info.enabled !== false,
+      enabled: Boolean(info.enabled),
+      configured: Boolean(info.enabled),
       qrCodeUrl: '',
       accountOwnerName: '',
       accountNumber: '',

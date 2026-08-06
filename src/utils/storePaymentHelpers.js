@@ -1,6 +1,8 @@
 import { PAYMENT_METHODS } from './checkoutConstants';
 
 const PAYMENT_SETTING_KEYS = {
+  [PAYMENT_METHODS.CASH_ON_DELIVERY]: 'cashOnDelivery',
+  [PAYMENT_METHODS.SELLER_AGREEMENT]: 'agreementWithStore',
   [PAYMENT_METHODS.BANK_PALESTINE]: 'bankPalestine',
   [PAYMENT_METHODS.PALPAY]: 'palPay',
   [PAYMENT_METHODS.JAWWAL_PAY]: 'jawwalPay',
@@ -25,7 +27,6 @@ export function isSimplePaymentMethod(methodId) {
 
 /**
  * Extract seller payment details from store settings.
- * Supports future backend shape: store.paymentSettings.{bankPalestine|palPay|jawwalPay}
  */
 export function getStorePaymentInfo(store, paymentMethodId) {
   const settingsKey = PAYMENT_SETTING_KEYS[paymentMethodId];
@@ -33,6 +34,20 @@ export function getStorePaymentInfo(store, paymentMethodId) {
 
   const root = store?.paymentSettings || store?.payment || {};
   const info = root[settingsKey] || root[paymentMethodId] || {};
+
+  if (
+    paymentMethodId === PAYMENT_METHODS.CASH_ON_DELIVERY
+    || paymentMethodId === PAYMENT_METHODS.SELLER_AGREEMENT
+  ) {
+    const on = info.enabled === true;
+    return {
+      qrCodeUrl: '',
+      accountOwnerName: '',
+      accountNumber: '',
+      enabled: on,
+      configured: on,
+    };
+  }
 
   const hasData = Boolean(
     info.qrCodeUrl || info.qrCode || info.qrImage || info.qr
@@ -54,13 +69,35 @@ export function getStorePaymentInfo(store, paymentMethodId) {
     qrCodeUrl: info.qrCodeUrl || info.qrCode || info.qrImage || info.qr || '',
     accountOwnerName: info.accountOwnerName || info.ownerName || info.accountName || info.name || '',
     accountNumber: info.accountNumber || info.transferNumber || info.phoneNumber || info.number || '',
+    accountType: info.accountType || 'merchant',
     enabled: info.enabled !== false,
-    configured: Boolean(
-      info.qrCodeUrl || info.qrCode || info.qrImage || info.qr
-      || info.accountOwnerName || info.ownerName || info.accountName
-      || info.accountNumber || info.transferNumber || info.phoneNumber,
-    ),
+    configured: true,
   };
+}
+
+/**
+ * Enabled payment method ids for a store.
+ * Prefers backend enabledPaymentMethods; falls back to paymentSettings.
+ */
+export function getStoreEnabledPaymentMethods(store) {
+  if (!store) return [];
+
+  if (Array.isArray(store.enabledPaymentMethods)) {
+    return store.enabledPaymentMethods;
+  }
+
+  const settings = store.paymentSettings || {};
+  const enabled = [];
+
+  if (settings.cashOnDelivery?.enabled) enabled.push(PAYMENT_METHODS.CASH_ON_DELIVERY);
+  if (settings.agreementWithStore?.enabled) enabled.push(PAYMENT_METHODS.SELLER_AGREEMENT);
+
+  [PAYMENT_METHODS.BANK_PALESTINE, PAYMENT_METHODS.PALPAY, PAYMENT_METHODS.JAWWAL_PAY].forEach((methodId) => {
+    const info = getStorePaymentInfo(store, methodId);
+    if (info?.enabled && info?.configured) enabled.push(methodId);
+  });
+
+  return enabled;
 }
 
 export function validatePaymentDraft(draft) {

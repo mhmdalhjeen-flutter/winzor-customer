@@ -21,7 +21,15 @@ export default function OfflineSyncHost() {
   useEffect(() => {
     startPendingOrdersAutoSync({
       onFlushResult: async (result) => {
-        if (!result || result.skipped) return;
+        if (!result || result.busy || result.blocked) return;
+
+        if (result.rateLimited) {
+          toastRef.current(
+            'تم إيقاف الرفع التلقائي بسبب كثرة الطلبات. يمكنك المحاولة يدوياً لاحقاً.',
+            'error',
+          );
+          return;
+        }
 
         if (result.sent > 0) {
           await qcRef.current.invalidateQueries({ queryKey: queryKeys.cart });
@@ -34,12 +42,10 @@ export default function OfflineSyncHost() {
           );
         }
 
-        if (result.failed > 0) {
+        if (result.failed > 0 && result.sent === 0 && !result.offline) {
           toastRef.current(
-            result.sent > 0
-              ? 'رُفعت بعض الطلبات، وسيُعاد محاولة الباقي تلقائياً'
-              : 'تعذّر رفع الطلبات المحفوظة. سنعيد المحاولة تلقائياً',
-            result.sent > 0 ? 'info' : 'error',
+            'تعذّر رفع بعض الطلبات المحفوظة. يمكنك المحاولة من بطاقة الانتظار.',
+            'error',
           );
         }
       },

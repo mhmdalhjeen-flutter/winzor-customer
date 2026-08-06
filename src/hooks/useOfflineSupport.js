@@ -87,7 +87,8 @@ export function usePendingOrders() {
     setActiveUploadId(id);
     setSyncing(true);
     try {
-      const result = await uploadPendingOrder(id);
+      // Manual upload may retry items that auto-sync blocked (e.g. prior 429).
+      const result = await uploadPendingOrder(id, { force: true });
       await refresh();
       return result;
     } finally {

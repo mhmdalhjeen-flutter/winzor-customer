@@ -17,9 +17,26 @@ export const PENDING_ORDER_STATUS = {
   FAILED: 'failed',
 };
 
-function notifyChanged() {
+/** Errors that must never be auto-retried against /cart/.../confirm */
+export function isNonRetryableOrderError(errOrCode) {
+  const status = typeof errOrCode === 'number'
+    ? errOrCode
+    : errOrCode?.response?.status;
+  // 429: rate limited — retrying makes it worse
+  // 4xx (except 408/425): client/business errors won't succeed by spamming
+  if (status === 429) return true;
+  if (status === 401 || status === 403 || status === 404 || status === 409 || status === 422) {
+    return true;
+  }
+  if (status >= 400 && status < 500 && status !== 408 && status !== 425) {
+    return true;
+  }
+  return false;
+}
+
+function notifyChanged(detail = { type: 'change' }) {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+  window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail }));
 }
 
 function notifySync(detail) {
@@ -29,7 +46,7 @@ function notifySync(detail) {
 
 export function subscribePendingOrders(listener) {
   if (typeof window === 'undefined') return () => {};
-  const handler = () => listener();
+  const handler = (event) => listener(event.detail || { type: 'change' });
   window.addEventListener(CHANGE_EVENT, handler);
   return () => window.removeEventListener(CHANGE_EVENT, handler);
 }
@@ -50,9 +67,9 @@ async function readQueue() {
   }
 }
 
-async function writeQueue(list) {
+async function writeQueue(list, detail = { type: 'change' }) {
   await set(QUEUE_KEY, Array.isArray(list) ? list : []);
-  notifyChanged();
+  notifyChanged(detail);
 }
 
 function createId() {
@@ -72,6 +89,14 @@ function storeNamesFromEntry(entry) {
   return [];
 }
 
+export function isAutoRetryablePendingOrder(entry) {
+  if (!entry) return false;
+  if (entry.noAutoRetry) return false;
+  if (entry.lastStatusCode === 429) return false;
+  if (entry.status === PENDING_ORDER_STATUS.UPLOADING) return false;
+  return true;
+}
+
 /**
  * Enqueue a complete offline order payload for later sync.
  */
@@ -83,11 +108,13 @@ export async function enqueuePendingOrder(entry) {
     attempts: 0,
     lastError: null,
     lastAttemptAt: null,
+    lastStatusCode: null,
+    noAutoRetry: false,
     ...entry,
   };
   const queue = await readQueue();
   queue.push(item);
-  await writeQueue(queue);
+  await writeQueue(queue, { type: 'enqueue', id: item.id });
   return item;
 }
 
@@ -100,10 +127,15 @@ export async function getPendingOrdersCount() {
   return queue.length;
 }
 
+export async function getRetryablePendingOrdersCount() {
+  const queue = await readQueue();
+  return queue.filter(isAutoRetryablePendingOrder).length;
+}
+
 export async function removePendingOrder(id) {
   const queue = await readQueue();
   const next = queue.filter((item) => item.id !== id);
-  await writeQueue(next);
+  await writeQueue(next, { type: 'remove', id });
   return queue.length - next.length;
 }
 
@@ -115,7 +147,8 @@ export async function updatePendingOrder(id, patch) {
     found = true;
     return { ...item, ...patch };
   });
-  if (found) await writeQueue(next);
+  // Status/progress updates must NOT look like a new enqueue (avoids sync storms).
+  if (found) await writeQueue(next, { type: 'update', id });
   return found;
 }
 
@@ -145,8 +178,12 @@ async function submitQueuedItem(item) {
 
 /**
  * Upload a single queued order. Removes it only on success.
+ * @param {string} id
+ * @param {{ force?: boolean }} [options] force=true bypasses noAutoRetry (manual "رفع الآن")
  */
-export async function uploadPendingOrder(id) {
+export async function uploadPendingOrder(id, options = {}) {
+  const { force = false } = options;
+
   if (!isBrowserOnline()) {
     return {
       ok: false,
@@ -160,6 +197,25 @@ export async function uploadPendingOrder(id) {
   const item = queue.find((entry) => entry.id === id);
   if (!item) {
     return { ok: false, missing: true, error: 'not_found', entry: null };
+  }
+
+  if (!force && item.noAutoRetry) {
+    return {
+      ok: false,
+      skipped: true,
+      rateLimited: item.lastStatusCode === 429,
+      error: item.lastError || 'no_auto_retry',
+      entry: item,
+    };
+  }
+
+  if (item.status === PENDING_ORDER_STATUS.UPLOADING && !force) {
+    return {
+      ok: false,
+      skipped: true,
+      error: 'already_uploading',
+      entry: item,
+    };
   }
 
   await updatePendingOrder(id, {
@@ -182,38 +238,66 @@ export async function uploadPendingOrder(id) {
       storeNames: storeNamesFromEntry(item),
     };
   } catch (err) {
+    const status = err?.response?.status || null;
     const message = err?.response?.data?.message || err?.message || 'sync_failed';
+    const nonRetryable = isNonRetryableOrderError(err);
+    const rateLimited = status === 429;
+
     await updatePendingOrder(id, {
       status: PENDING_ORDER_STATUS.FAILED,
       attempts: (item.attempts || 0) + 1,
-      lastError: message,
+      lastError: rateLimited
+        ? 'تم تجاوز حد الطلبات. لن تتم إعادة المحاولة تلقائياً.'
+        : message,
       lastAttemptAt: Date.now(),
+      lastStatusCode: status,
+      noAutoRetry: nonRetryable,
     });
-    notifySync({ state: 'failed', id, error: message });
+    notifySync({
+      state: 'failed',
+      id,
+      error: message,
+      status,
+      rateLimited,
+      noAutoRetry: nonRetryable,
+    });
     return {
       ok: false,
       id,
       error: message,
-      entry: { ...item, status: PENDING_ORDER_STATUS.FAILED, lastError: message },
+      status,
+      rateLimited,
+      noAutoRetry: nonRetryable,
+      entry: {
+        ...item,
+        status: PENDING_ORDER_STATUS.FAILED,
+        lastError: message,
+        lastStatusCode: status,
+        noAutoRetry: nonRetryable,
+      },
       storeNames: storeNamesFromEntry(item),
     };
   }
 }
 
 /**
- * Flush pending orders oldest-first. Failed items stay in the queue.
+ * Flush retryable pending orders oldest-first.
+ * @param {{ forceAll?: boolean }} [options]
  */
-export async function flushPendingOrders() {
+export async function flushPendingOrders(options = {}) {
+  const { forceAll = false } = options;
   const queue = sortByCreatedAt(await readQueue());
   if (!queue.length) {
-    return { sent: 0, failed: 0, results: [] };
+    return { sent: 0, failed: 0, skipped: 0, results: [], rateLimited: false };
   }
 
   if (!isBrowserOnline()) {
     return {
       sent: 0,
       failed: queue.length,
+      skipped: 0,
       offline: true,
+      rateLimited: false,
       results: queue.map((entry) => ({ id: entry.id, ok: false, offline: true, entry })),
     };
   }
@@ -223,25 +307,42 @@ export async function flushPendingOrders() {
   const results = [];
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
+  let rateLimited = false;
 
   for (const item of queue) {
-    // Re-read in case the user cancelled an item mid-flush.
     const latest = (await readQueue()).find((entry) => entry.id === item.id);
     if (!latest) continue;
 
-    const result = await uploadPendingOrder(item.id);
+    if (!forceAll && !isAutoRetryablePendingOrder(latest)) {
+      skipped += 1;
+      results.push({
+        id: latest.id,
+        ok: false,
+        skipped: true,
+        rateLimited: latest.lastStatusCode === 429,
+        entry: latest,
+      });
+      continue;
+    }
+
+    const result = await uploadPendingOrder(latest.id, { force: forceAll });
     results.push(result);
     if (result.ok) sent += 1;
+    else if (result.skipped) skipped += 1;
     else failed += 1;
 
-    if (!isBrowserOnline()) {
-      // Stop early; remaining stay waiting/failed for next reconnect.
+    if (result.rateLimited) {
+      rateLimited = true;
+      // Stop the whole flush — further confirms would also 429.
       break;
     }
+
+    if (!isBrowserOnline()) break;
   }
 
-  notifySync({ state: 'flush-done', sent, failed });
-  return { sent, failed, results };
+  notifySync({ state: 'flush-done', sent, failed, skipped, rateLimited });
+  return { sent, failed, skipped, results, rateLimited };
 }
 
 export function getPendingOrderStoreLabel(entry) {
@@ -268,6 +369,9 @@ export function formatPendingOrderTime(createdAt) {
 export function getPendingOrderStatusLabel(entry, { online = true } = {}) {
   const status = entry?.status || PENDING_ORDER_STATUS.WAITING;
   if (status === PENDING_ORDER_STATUS.UPLOADING) return 'جاري الرفع...';
+  if (entry?.lastStatusCode === 429 || entry?.noAutoRetry) {
+    return 'فشل الرفع — أعد المحاولة يدوياً';
+  }
   if (status === PENDING_ORDER_STATUS.FAILED) {
     return 'فشل الرفع، سيتم إعادة المحاولة تلقائياً';
   }

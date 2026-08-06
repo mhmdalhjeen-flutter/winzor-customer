@@ -60,9 +60,11 @@ export default function PendingOrdersSheet({ open, onClose }) {
         if (items.length <= 1) onClose?.();
       } else if (result.offline) {
         toast('لا يوجد اتصال بالإنترنت حالياً', 'error');
+      } else if (result.rateLimited) {
+        toast('تم تجاوز حد الطلبات. انتظر قليلاً ثم حاول مرة أخرى.', 'error');
       } else {
         toast(
-          result.error || 'فشل رفع الطلب. سيتم إعادة المحاولة تلقائياً',
+          result.error || 'فشل رفع الطلب. يمكنك إعادة المحاولة يدوياً',
           'error',
         );
       }

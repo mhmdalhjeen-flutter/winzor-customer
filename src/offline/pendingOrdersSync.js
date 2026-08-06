@@ -1,12 +1,15 @@
 import {
   flushPendingOrders,
   getPendingOrdersCount,
+  getRetryablePendingOrdersCount,
+  subscribePendingOrders,
 } from './pendingOrdersQueue';
 import { isBrowserOnline, subscribeNetworkStatus } from './networkStatus';
-import { subscribePendingOrders } from './pendingOrdersQueue';
 
-const RETRY_BASE_MS = 4000;
-const RETRY_MAX_MS = 45000;
+const RETRY_BASE_MS = 8000;
+const RETRY_MAX_MS = 60000;
+/** Hard cap on consecutive automatic flush rounds after failures */
+const MAX_AUTO_RETRY_ROUNDS = 3;
 
 let started = false;
 let flushing = false;
@@ -23,6 +26,7 @@ function clearRetry() {
 
 function scheduleRetry(delayMs) {
   if (typeof window === 'undefined') return;
+  if (retryAttempt >= MAX_AUTO_RETRY_ROUNDS) return;
   clearRetry();
   const delay = Math.min(
     delayMs ?? (RETRY_BASE_MS * (2 ** Math.min(retryAttempt, 3))),
@@ -39,16 +43,23 @@ function scheduleRetry(delayMs) {
  */
 export async function flushPendingOrdersNow(reason = 'manual') {
   if (flushing) {
-    return { sent: 0, failed: 0, results: [], skipped: true };
+    return { sent: 0, failed: 0, skipped: 0, results: [], busy: true };
   }
   if (!isBrowserOnline()) {
-    return { sent: 0, failed: 0, results: [], offline: true };
+    return { sent: 0, failed: 0, skipped: 0, results: [], offline: true };
   }
 
-  const count = await getPendingOrdersCount();
-  if (!count) {
+  const retryable = await getRetryablePendingOrdersCount();
+  const total = await getPendingOrdersCount();
+  if (!total) {
     retryAttempt = 0;
-    return { sent: 0, failed: 0, results: [] };
+    return { sent: 0, failed: 0, skipped: 0, results: [] };
+  }
+
+  // Nothing safe to auto-retry (e.g. all 429 / permanent failures).
+  if (reason !== 'manual' && reason !== 'force' && retryable < 1) {
+    clearRetry();
+    return { sent: 0, failed: 0, skipped: total, results: [], blocked: true };
   }
 
   flushing = true;
@@ -56,11 +67,13 @@ export async function flushPendingOrdersNow(reason = 'manual') {
     if (reason === 'online' || reason === 'startup') {
       await new Promise((r) => window.setTimeout(r, 400));
       if (!isBrowserOnline()) {
-        return { sent: 0, failed: 0, results: [], offline: true };
+        return { sent: 0, failed: 0, skipped: 0, results: [], offline: true };
       }
     }
 
-    const result = await flushPendingOrders();
+    const result = await flushPendingOrders({
+      forceAll: reason === 'force',
+    });
 
     if (typeof onFlushResult === 'function') {
       try {
@@ -70,25 +83,32 @@ export async function flushPendingOrdersNow(reason = 'manual') {
       }
     }
 
-    if (result.failed > 0 && isBrowserOnline()) {
+    // Never auto-retry after rate limiting.
+    if (result.rateLimited) {
+      clearRetry();
+      retryAttempt = MAX_AUTO_RETRY_ROUNDS;
+      return result;
+    }
+
+    const stillRetryable = await getRetryablePendingOrdersCount();
+    if (stillRetryable > 0 && isBrowserOnline() && result.failed > 0) {
       retryAttempt += 1;
       scheduleRetry();
     } else {
       retryAttempt = 0;
-    }
-
-    const remaining = await getPendingOrdersCount();
-    if (remaining > 0 && isBrowserOnline() && result.failed === 0) {
-      scheduleRetry(1000);
+      clearRetry();
     }
 
     return result;
   } catch (err) {
     retryAttempt += 1;
-    if (isBrowserOnline()) scheduleRetry();
+    if (isBrowserOnline() && retryAttempt < MAX_AUTO_RETRY_ROUNDS) {
+      scheduleRetry();
+    }
     return {
       sent: 0,
       failed: 1,
+      skipped: 0,
       results: [],
       error: err?.message || 'flush_failed',
     };
@@ -115,7 +135,7 @@ export function startPendingOrdersAutoSync(options = {}) {
 
   started = true;
 
-  const unsubNet = subscribeNetworkStatus((online) => {
+  subscribeNetworkStatus((online) => {
     if (online) {
       retryAttempt = 0;
       flushPendingOrdersNow('online');
@@ -125,13 +145,19 @@ export function startPendingOrdersAutoSync(options = {}) {
   });
 
   let queueTimer = null;
-  const unsubQueue = subscribePendingOrders(() => {
+  subscribePendingOrders((detail) => {
+    // CRITICAL: only new enqueues may trigger auto-flush.
+    // Status updates (uploading/failed) used to re-trigger flush every ~700ms
+    // and spam POST /cart/containers/:id/confirm until the API returned 429.
+    if (detail?.type !== 'enqueue') return;
     if (!isBrowserOnline()) return;
+    if (flushing) return;
     if (queueTimer) window.clearTimeout(queueTimer);
     queueTimer = window.setTimeout(() => {
       queueTimer = null;
-      flushPendingOrdersNow('queue');
-    }, 700);
+      retryAttempt = 0;
+      flushPendingOrdersNow('enqueue');
+    }, 900);
   });
 
   const onVisibility = () => {
@@ -145,11 +171,5 @@ export function startPendingOrdersAutoSync(options = {}) {
     flushPendingOrdersNow('startup');
   }
 
-  return () => {
-    // Intentionally keep auto-sync alive for the app session.
-    // Callers may update onFlushResult by re-invoking startPendingOrdersAutoSync.
-    void unsubNet;
-    void unsubQueue;
-    void onVisibility;
-  };
+  return () => {};
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Truck, CreditCard, MessageSquare } from 'lucide-react';
@@ -26,7 +26,7 @@ import { rememberDeliveryPhone } from '../../utils/deliveryDefaultsStorage';
 import {
   isDigitalPaymentMethod,
   isSimplePaymentMethod,
-  getStorePaymentInfo,
+  getStoreEnabledPaymentMethods,
   validatePaymentDraft,
 } from '../../utils/storePaymentHelpers';
 import { queryKeys } from '../../lib/queryClient';
@@ -46,7 +46,9 @@ import { useDeliverySession } from '../../context/DeliverySessionContext';
 import DigitalPaymentPanel from '../../components/checkout/DigitalPaymentPanel';
 import '../../styles/checkout.css';
 
-const DIGITAL_METHODS = [
+const ALL_PAYMENT_IDS = [
+  PAYMENT_METHODS.CASH_ON_DELIVERY,
+  PAYMENT_METHODS.SELLER_AGREEMENT,
   PAYMENT_METHODS.BANK_PALESTINE,
   PAYMENT_METHODS.PALPAY,
   PAYMENT_METHODS.JAWWAL_PAY,
@@ -82,6 +84,7 @@ export default function OrderReview() {
   const [submitError, setSubmitError] = useState(null);
   const [validationErrors, setValidationErrors] = useState({});
   const [orderConfirmOpen, setOrderConfirmOpen] = useState(false);
+  const submitLockRef = useRef(false);
 
   const isAllMode = storeId === 'all' || checkoutMode === 'all';
 
@@ -115,13 +118,24 @@ export default function OrderReview() {
 
   const store = storeData || containers[0]?.store || null;
 
-  const unavailableDigitalMethods = useMemo(() => {
-    if (isAllMode || !storeData) return DIGITAL_METHODS;
-    return DIGITAL_METHODS.filter((methodId) => {
-      const info = getStorePaymentInfo(storeData, methodId);
-      return !info?.configured || !info?.enabled;
-    });
+  const unavailablePaymentMethods = useMemo(() => {
+    if (isAllMode) {
+      return ALL_PAYMENT_IDS.filter((id) => id !== PAYMENT_METHODS.CASH_ON_DELIVERY
+        && id !== PAYMENT_METHODS.SELLER_AGREEMENT);
+    }
+    if (!storeData) return ALL_PAYMENT_IDS;
+    const enabled = new Set(getStoreEnabledPaymentMethods(storeData));
+    return ALL_PAYMENT_IDS.filter((id) => !enabled.has(id));
   }, [storeData, isAllMode]);
+
+  useEffect(() => {
+    if (!storeData || isAllMode) return;
+    const enabled = getStoreEnabledPaymentMethods(storeData);
+    if (!enabled.length) return;
+    if (!enabled.includes(draft.paymentMethod)) {
+      updateDraft(primaryStoreId, { paymentMethod: enabled[0] });
+    }
+  }, [storeData, isAllMode, draft.paymentMethod, primaryStoreId, updateDraft]);
 
   const handleDraftChange = useCallback((patch) => {
     updateDraft(primaryStoreId, patch);
@@ -234,11 +248,14 @@ export default function OrderReview() {
   };
 
   const doSubmit = async () => {
+    if (submitLockRef.current || submitting) return;
     if (!validateBeforeSubmit()) return;
 
+    submitLockRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
     setValidationErrors({});
+    setOrderConfirmOpen(false);
 
     const storeName = containers[0]?.storeName || containers[0]?.store?.name;
     const deliverySnapshot = hasActiveSession && session
@@ -355,6 +372,14 @@ export default function OrderReview() {
         orderId: data?.order?.id || data?.order?._id || null,
       });
     } catch (err) {
+      // Never auto-queue or auto-retry rate-limited confirms.
+      if (err?.response?.status === 429) {
+        const msg = 'تم إرسال طلبات كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
+        setSubmitError(msg);
+        toast(msg, 'error');
+        return;
+      }
+
       // Network error while "online" — still queue so nothing is lost.
       const isNetworkFail = !err.response
         || err.code === 'ERR_NETWORK'
@@ -414,11 +439,13 @@ export default function OrderReview() {
       setSubmitError(msg);
       toast(msg, 'error');
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleSubmit = () => {
+    if (submitLockRef.current || submitting) return;
     runWithAuth(() => {
       if (!validateBeforeSubmit()) return;
       setOrderConfirmOpen(true);
@@ -426,7 +453,7 @@ export default function OrderReview() {
   };
 
   const handleConfirmSend = () => {
-    setOrderConfirmOpen(false);
+    if (submitLockRef.current || submitting) return;
     doSubmit();
   };
 
@@ -612,7 +639,7 @@ export default function OrderReview() {
           value={draft.paymentMethod}
           onSelect={handlePaymentSelect}
           disableDigital={isAllMode}
-          unavailableMethods={unavailableDigitalMethods}
+          unavailableMethods={unavailablePaymentMethods}
         />
       </CheckoutBottomSheet>
 

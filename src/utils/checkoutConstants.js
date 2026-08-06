@@ -98,9 +98,9 @@ export const PAYMENT_METHOD_OPTIONS = [
 
     id: PAYMENT_METHODS.SELLER_AGREEMENT,
 
-    label: 'التفاهم مع البائع',
+    label: 'الاتفاق مع المتجر',
 
-    description: 'تنسيق الدفع مباشرة مع المتجر',
+    description: 'اتفاق مخصص مع المتجر على طريقة الدفع',
 
     available: true,
 
