@@ -25,6 +25,7 @@ import NetworkStatusBanner from './components/offline/NetworkStatusBanner';
 import OfflineInfoHost from './components/offline/OfflineInfoHost';
 import OfflineSyncHost from './components/offline/OfflineSyncHost';
 import PendingRequestsCard from './components/offline/PendingRequestsCard';
+import StickyOffsetSync from './components/offline/StickyOffsetSync';
 
 // Deferred — must not land in the initial Home JS graph
 const NotificationListener = lazy(() => import('./components/NotificationListener'));
@@ -162,6 +163,7 @@ function AppShell() {
         {/* الهيدر — يظهر للزوار على الصفحات العامة (استكشاف، متجر...) */}
         {showAppChrome && !hideOverlayChrome && <Header />}
         {showAppChrome && !hideOverlayChrome && <NetworkStatusBanner />}
+        {showAppChrome && !hideOverlayChrome && <StickyOffsetSync />}
 
         <main
           className={`flex-grow w-full max-w-screen-xl mx-auto ${

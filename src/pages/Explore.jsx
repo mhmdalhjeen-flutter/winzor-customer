@@ -204,16 +204,16 @@ const Explore = () => {
           entityLabel="المتاجر"
           regionName={regionDisplayName}
         />
-
-        <CategoryChipsBar
-          categories={categoryTree}
-          selectedId={selectedCategoryId}
-          onSelect={setSelectedCategoryId}
-          loading={categoriesLoading}
-          ariaLabel="تصنيفات المتاجر"
-          sticky
-        />
       </div>
+
+      <CategoryChipsBar
+        categories={categoryTree}
+        selectedId={selectedCategoryId}
+        onSelect={setSelectedCategoryId}
+        loading={categoriesLoading}
+        ariaLabel="تصنيفات المتاجر"
+        sticky
+      />
 
       {isLoading && parentGroups.length === 0 && !error && (
         <LightLoadingHint label="جاري تحميل المتاجر..." />

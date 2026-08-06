@@ -77,10 +77,22 @@ export function useCategoryScrollSync({ categories = [], enabled = true }) {
   useEffect(() => {
     if (!enabled || !categories.length) return undefined;
 
-    const stickyTop = parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--browse-sticky-top'),
-    ) || 60;
-    const offset = stickyTop + 52;
+    const readOffset = () => {
+      const stickyEl = document.querySelector('.category-chips-sticky');
+      if (stickyEl) {
+        const top = parseFloat(getComputedStyle(stickyEl).top);
+        if (Number.isFinite(top)) return top + stickyEl.offsetHeight;
+      }
+
+      const raw = getComputedStyle(document.documentElement)
+        .getPropertyValue('--app-sticky-top')
+        .trim();
+      const px = parseFloat(raw);
+      if (Number.isFinite(px)) return px + 48;
+
+      const header = document.querySelector('.app-header');
+      return (header?.getBoundingClientRect().height || 60) + 48;
+    };
 
     const onScroll = () => {
       if (programmaticRef.current) return;
@@ -88,6 +100,7 @@ export function useCategoryScrollSync({ categories = [], enabled = true }) {
       const sections = [...sectionsRef.current.values()];
       if (!sections.length) return;
 
+      const offset = readOffset();
       let best = null;
       let bestDist = Infinity;
 

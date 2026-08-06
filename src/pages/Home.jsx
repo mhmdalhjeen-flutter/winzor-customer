@@ -260,8 +260,6 @@ const Home = () => {
 
         <div id="home-offers" data-onboarding="home" className="home-offers-section scroll-mt-4">
           <div className="page-shell home-offers-toolbar">
-            <h2 className="home-section-heading">العروض</h2>
-
             <BrowseControlsRow
               mode={offersMode}
               hasRegion={hasRegion}
@@ -285,16 +283,16 @@ const Home = () => {
               entityLabel="العروض"
               regionName={regionDisplayName}
             />
-
-            <CategoryChipsBar
-              categories={categories}
-              selectedId={selectedCategoryId}
-              onSelect={handleCategorySelect}
-              loading={categoriesLoading}
-              ariaLabel="تصنيفات العروض"
-              sticky
-            />
           </div>
+
+          <CategoryChipsBar
+            categories={categories}
+            selectedId={selectedCategoryId}
+            onSelect={handleCategorySelect}
+            loading={categoriesLoading}
+            ariaLabel="تصنيفات العروض"
+            sticky
+          />
 
           {isLoadingOffers && (
             <LightLoadingHint variant="light" label="جاري تحميل العروض..." />

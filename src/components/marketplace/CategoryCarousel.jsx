@@ -105,14 +105,6 @@ function CategoryCarousel({
         </header>
       )}
 
-      {hasBoth && (
-        <div className="category-reel__type-row" aria-label="أقسام العروض والمنتجات">
-          <span className="category-reel__type-label">العروض</span>
-          <span className="category-reel__type-separator" aria-hidden />
-          <span className="category-reel__type-label">المنتجات</span>
-        </div>
-      )}
-
       {totalSlides > 0 && (
         <OfferRailTrack trackRef={trackRef} resetKey={`${resetKey}-combined`}>
           {offers.map((offer, idx) => (

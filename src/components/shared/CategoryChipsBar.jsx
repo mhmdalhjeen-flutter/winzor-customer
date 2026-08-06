@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 
 /**
  * Horizontally scrollable category chips — الكل first, then root categories.
+ * When `sticky` is set, an outer wrapper sticks below the app header while
+ * the inner scroller keeps overflow-x (avoids sticky being broken by overflow).
  */
 export default function CategoryChipsBar({
   categories = [],
@@ -15,51 +17,67 @@ export default function CategoryChipsBar({
   const selectedRef = useRef(null);
 
   useEffect(() => {
+    const scroller = scrollerRef.current;
     const chip = selectedRef.current;
-    if (!chip) return;
-    chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (!scroller || !chip) return;
+
+    // Prefer in-scroller horizontal centering — avoids page jump while sticky.
+    try {
+      const scrollerRect = scroller.getBoundingClientRect();
+      const chipRect = chip.getBoundingClientRect();
+      const delta = (chipRect.left + chipRect.right) / 2
+        - (scrollerRect.left + scrollerRect.right) / 2;
+      scroller.scrollBy({ left: delta, behavior: 'smooth' });
+    } catch {
+      chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
   }, [selectedId]);
 
-  if (loading && !categories.length) {
-    return (
-      <div className={`category-chips ${sticky ? 'category-chips--sticky' : ''}`} aria-hidden>
-        {Array.from({ length: 5 }).map((_, i) => (
-          <span key={i} className="category-chips__skeleton" />
-        ))}
-      </div>
-    );
-  }
+  const chips = loading && !categories.length
+    ? null
+    : [
+      { id: '', name: 'الكل' },
+      ...categories.map((c) => ({ id: String(c._id), name: c.name })),
+    ];
 
-  const chips = [
-    { id: '', name: 'الكل' },
-    ...categories.map((c) => ({ id: String(c._id), name: c.name })),
-  ];
-
-  return (
+  const scroller = (
     <div
       ref={scrollerRef}
-      className={`category-chips ${sticky ? 'category-chips--sticky' : ''}`}
-      role="tablist"
-      aria-label={ariaLabel}
+      className="category-chips"
+      role={chips ? 'tablist' : undefined}
+      aria-label={chips ? ariaLabel : undefined}
+      aria-hidden={chips ? undefined : true}
       dir="rtl"
       data-onboarding="filters"
     >
-      {chips.map((chip) => {
-        const selected = String(selectedId || '') === String(chip.id || '');
-        return (
-          <button
-            key={chip.id || 'all'}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            ref={selected ? selectedRef : undefined}
-            className={`category-chips__chip ${selected ? 'is-selected' : ''}`}
-            onClick={() => onSelect?.(chip.id)}
-          >
-            {chip.name}
-          </button>
-        );
-      })}
+      {chips
+        ? chips.map((chip) => {
+          const selected = String(selectedId || '') === String(chip.id || '');
+          return (
+            <button
+              key={chip.id || 'all'}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              ref={selected ? selectedRef : undefined}
+              className={`category-chips__chip ${selected ? 'is-selected' : ''}`}
+              onClick={() => onSelect?.(chip.id)}
+            >
+              {chip.name}
+            </button>
+          );
+        })
+        : Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className="category-chips__skeleton" />
+        ))}
+    </div>
+  );
+
+  if (!sticky) return scroller;
+
+  return (
+    <div className="category-chips-sticky">
+      {scroller}
     </div>
   );
 }
