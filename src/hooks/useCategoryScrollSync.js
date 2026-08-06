@@ -3,8 +3,8 @@ import { buildCategoryMaps } from '../utils/categoryDisplay';
 
 function findRootCategoryId(categoryId, categories) {
   if (!categoryId || !categories?.length) return '';
-  const { byId } = buildCategoryMaps(categories);
-  let node = byId.get(String(categoryId));
+  const { byId, byName } = buildCategoryMaps(categories);
+  let node = byId.get(String(categoryId)) || byName.get(String(categoryId));
   if (!node) return String(categoryId);
 
   while (node) {
@@ -15,20 +15,33 @@ function findRootCategoryId(categoryId, categories) {
   return String(categoryId);
 }
 
-function reelRootCategoryId(reel, categories) {
-  const id = reel?.categoryId || reel?.parentCategoryId;
+function reelRootCategoryId(section, categories) {
+  const id = section?.categoryId
+    || section?.parentCategoryId
+    || section?.categoryName
+    || section?.parentCategory;
   return findRootCategoryId(id, categories);
 }
 
-export function useCategoryScrollSync({ categories = [], enabled = true }) {
+export function useCategoryScrollSync({
+  categories = [],
+  enabled = true,
+  topElementId = 'home-offers',
+} = {}) {
   const sectionsRef = useRef(new Map());
   const programmaticRef = useRef(false);
   const programmaticTimerRef = useRef(null);
   const [activeCategoryId, setActiveCategoryId] = useState('');
 
-  const registerSection = useCallback((reel, element) => {
-    if (!reel) return;
-    const key = String(reel.categoryId || reel.categoryName || '');
+  const registerSection = useCallback((sectionMeta, element) => {
+    if (!sectionMeta) return;
+    const key = String(
+      sectionMeta.categoryId
+      || sectionMeta.parentCategoryId
+      || sectionMeta.categoryName
+      || sectionMeta.parentCategory
+      || '',
+    );
     if (!key) return;
 
     if (!element) {
@@ -38,8 +51,8 @@ export function useCategoryScrollSync({ categories = [], enabled = true }) {
 
     sectionsRef.current.set(key, {
       element,
-      reel,
-      rootCategoryId: reelRootCategoryId(reel, categories),
+      reel: sectionMeta,
+      rootCategoryId: reelRootCategoryId(sectionMeta, categories),
     });
   }, [categories]);
 
@@ -53,8 +66,8 @@ export function useCategoryScrollSync({ categories = [], enabled = true }) {
     }
 
     if (!normalized) {
-      const offersEl = document.getElementById('home-offers');
-      offersEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const topEl = document.getElementById(topElementId);
+      topEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       programmaticTimerRef.current = window.setTimeout(() => {
         programmaticRef.current = false;
       }, 700);
@@ -72,7 +85,7 @@ export function useCategoryScrollSync({ categories = [], enabled = true }) {
     programmaticTimerRef.current = window.setTimeout(() => {
       programmaticRef.current = false;
     }, 700);
-  }, []);
+  }, [topElementId]);
 
   useEffect(() => {
     if (!enabled || !categories.length) return undefined;

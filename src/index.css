@@ -1848,6 +1848,10 @@ body.offer-viewer-open {
   scroll-margin-top: calc(var(--app-sticky-top, var(--browse-sticky-top)) + 2.85rem);
 }
 
+.stores-page__group-section {
+  scroll-margin-top: calc(var(--app-sticky-top, var(--browse-sticky-top)) + 2.85rem);
+}
+
 .home-page-stack {
   display: flex;
   flex-direction: column;

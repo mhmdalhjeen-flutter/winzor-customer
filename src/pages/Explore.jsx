@@ -14,6 +14,7 @@ import { useRegionTree } from '../hooks/useRegionTree';
 import { useCategoryTree } from '../hooks/useCategories';
 import { usePreferredRegion } from '../hooks/usePreferredRegion';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useCategoryScrollSync } from '../hooks/useCategoryScrollSync';
 import { pathStillValid } from '../utils/regionTree';
 import { queryKeys } from '../lib/queryClient';
 import { normalizeStoreParentGroups } from '../utils/categoryDisplay';
@@ -50,9 +51,29 @@ const Explore = () => {
     isLoading: categoriesLoading,
   } = useCategoryTree('store');
 
+  const {
+    activeCategoryId,
+    registerSection,
+    scrollToCategory,
+  } = useCategoryScrollSync({
+    categories: categoryTree,
+    enabled: !debouncedQ,
+    topElementId: 'stores-browse',
+  });
+
+  const handleCategorySelect = useCallback((categoryId) => {
+    setSelectedCategoryId(String(categoryId || ''));
+    scrollToCategory(categoryId);
+  }, [scrollToCategory]);
+
+  useEffect(() => {
+    if (debouncedQ) return;
+    setSelectedCategoryId(activeCategoryId);
+  }, [activeCategoryId, debouncedQ]);
+
   const regionId = storesMode === 'nearby' ? preferredRegionId : '';
-  const categoryId = selectedCategoryId || '';
-  const searchParams = { debouncedQ, regionId, categoryId };
+  // Browse all categories for scroll-sync (same pattern as Offers); search/region still filter.
+  const searchParams = { debouncedQ, regionId, categoryId: '' };
 
   useEffect(() => {
     if (!preferredPath.length || !regionTree.length) return;
@@ -63,7 +84,7 @@ const Explore = () => {
   }, [regionTree, preferredPath, storesMode, savePreferred]);
 
   useEffect(() => {
-    if (!selectedCategoryId || !categoryTree.length) return;
+    if (!selectedCategoryId || !categoryTree.length || debouncedQ) return;
     const exists = (nodes) => {
       for (const n of nodes || []) {
         if (String(n._id) === String(selectedCategoryId)) return true;
@@ -71,8 +92,10 @@ const Explore = () => {
       }
       return false;
     };
-    if (!exists(categoryTree)) setSelectedCategoryId('');
-  }, [categoryTree, selectedCategoryId]);
+    if (!exists(categoryTree) && selectedCategoryId !== activeCategoryId) {
+      setSelectedCategoryId(activeCategoryId);
+    }
+  }, [categoryTree, selectedCategoryId, activeCategoryId, debouncedQ]);
 
   const {
     data,
@@ -85,7 +108,6 @@ const Explore = () => {
       const params = {};
       if (debouncedQ) params.q = debouncedQ;
       if (regionId) params.regionId = regionId;
-      if (categoryId) params.categoryId = categoryId;
       const { data: response } = await api.get('/stores/browse', { params });
       return {
         groups: response.groups || [],
@@ -167,7 +189,7 @@ const Explore = () => {
   };
 
   return (
-    <div className="stores-page browse-page pb-28 text-right" dir="rtl">
+    <div id="stores-browse" className="stores-page browse-page pb-28 text-right" dir="rtl">
       <div className="page-shell stores-page__toolbar">
         <div className="stores-page__header">
           <div className="min-w-0">
@@ -209,7 +231,7 @@ const Explore = () => {
       <CategoryChipsBar
         categories={categoryTree}
         selectedId={selectedCategoryId}
-        onSelect={setSelectedCategoryId}
+        onSelect={handleCategorySelect}
         loading={categoriesLoading}
         ariaLabel="تصنيفات المتاجر"
         sticky
@@ -237,7 +259,18 @@ const Explore = () => {
       {!error && parentGroups.length > 0 && (
         <div className="stores-page__groups page-shell page-shell--flush-x">
           {parentGroups.map((parentGroup) => (
-            <div key={parentGroup.parentCategoryId || parentGroup.parentCategory} className="stores-page__group">
+            <div
+              key={parentGroup.parentCategoryId || parentGroup.parentCategory}
+              className="stores-page__group stores-page__group-section"
+              ref={(el) => registerSection({
+                categoryId: parentGroup.parentCategoryId,
+                parentCategoryId: parentGroup.parentCategoryId,
+                categoryName: parentGroup.parentCategory,
+                parentCategory: parentGroup.parentCategory,
+              }, el)}
+              data-category-id={parentGroup.parentCategoryId || ''}
+              data-category-name={parentGroup.parentCategory || ''}
+            >
               <h2 className="stores-page__group-title">
                 <span className="stores-page__group-icon" aria-hidden>
                   <StoreIcon size={16} strokeWidth={2.25} />
