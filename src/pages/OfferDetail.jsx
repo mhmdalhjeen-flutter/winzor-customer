@@ -44,13 +44,45 @@ const OfferDetail = () => {
   const { toast } = useToast();
   const { data: cartStats } = useCartSummary();
 
-  const [offer, setOffer] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
   const [adding, setAdding] = useState(false);
   const [favorited, setFavorited] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
+
+  const {
+    data: offer,
+    isLoading: loading,
+    isError,
+    error: offerError,
+  } = useQuery({
+    queryKey: queryKeys.offerDetail(id),
+    queryFn: async () => {
+      const { data } = await axios.get(`/offers/${id}`);
+      const nextOffer = data.offer;
+      recordOfferView(nextOffer?._id);
+      recordRecentlyViewed({
+        type: 'offer',
+        id: nextOffer?._id,
+        title: nextOffer?.title || nextOffer?.name,
+        image: resolveOfferImage(nextOffer),
+        price: badge(nextOffer),
+      });
+      logActivity('open_offer', {
+        targetType: 'Offer',
+        targetId: nextOffer?._id,
+        meta: {
+          category: nextOffer?.store?.category,
+          region: nextOffer?.store?.region,
+        },
+      });
+      return nextOffer;
+    },
+    enabled: Boolean(id),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const error = isError
+    ? (offerError?.response?.data?.message || 'تعذّر تحميل العرض')
+    : '';
 
   const { data: favoriteData } = useQuery({
     queryKey: queryKeys.favorites,
@@ -64,41 +96,6 @@ const OfferDetail = () => {
     staleTime: 60 * 1000,
     enabled: isAuth,
   });
-
-  useEffect(() => {
-    let mounted = true;
-    const fetchOffer = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const { data } = await axios.get(`/offers/${id}`);
-        if (!mounted) return;
-        setOffer(data.offer);
-        recordOfferView(data.offer?._id);
-        recordRecentlyViewed({
-          type: 'offer',
-          id: data.offer?._id,
-          title: data.offer?.title || data.offer?.name,
-          image: resolveOfferImage(data.offer),
-          price: badge(data.offer),
-        });
-        logActivity('open_offer', {
-          targetType: 'Offer',
-          targetId: data.offer?._id,
-          meta: {
-            category: data.offer?.store?.category,
-            region: data.offer?.store?.region,
-          },
-        });
-      } catch (err) {
-        if (mounted) setError(err.response?.data?.message || 'تعذّر تحميل العرض');
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    fetchOffer();
-    return () => { mounted = false; };
-  }, [id]);
 
   // معرفة حالة المفضّلة الحالية من cache React Query
   useEffect(() => {

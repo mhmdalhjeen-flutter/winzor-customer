@@ -12,6 +12,7 @@ export default function ExpandableSearchField({
   placeholder = 'ابحث...',
   ariaLabel = 'بحث',
   resultsLabel = 'نتائج البحث',
+  layout = 'default',
 }) {
   const [expanded, setExpanded] = useState(false);
   const inputRef = useRef(null);
@@ -44,45 +45,103 @@ export default function ExpandableSearchField({
     setExpanded(false);
   };
 
+  const isInline = layout === 'inline';
+
   return (
-    <div className="expandable-search" dir="rtl">
-      <div className={`expandable-search__row ${expanded || hasQuery ? 'is-expanded' : ''}`}>
-        {!expanded && !hasQuery ? (
-          <button
-            type="button"
-            className="expandable-search__toggle"
-            onClick={() => setExpanded(true)}
-            aria-label={ariaLabel}
-          >
-            <Search size={17} strokeWidth={2.25} />
-          </button>
-        ) : (
-          <div className="expandable-search__field">
-            <Search
-              size={16}
-              className="expandable-search__field-icon"
-              aria-hidden
-            />
-            <input
-              ref={inputRef}
-              type="search"
-              value={value}
-              onChange={(e) => onChange?.(e.target.value)}
-              placeholder={placeholder}
-              className="expandable-search__input"
-              aria-label={ariaLabel}
-            />
+    <div className={`expandable-search ${isInline ? 'expandable-search--inline' : ''}`} dir="rtl">
+      {!isInline && (
+        <div className={`expandable-search__row ${expanded || hasQuery ? 'is-expanded' : ''}`}>
+          {!expanded && !hasQuery ? (
             <button
               type="button"
-              className="expandable-search__close"
-              onClick={handleCollapse}
-              aria-label="إغلاق البحث"
+              className="expandable-search__toggle"
+              onClick={() => setExpanded(true)}
+              aria-label={ariaLabel}
             >
-              <X size={15} strokeWidth={2.5} />
+              <Search size={17} strokeWidth={2.25} />
             </button>
+          ) : (
+            <div className="expandable-search__field">
+              <Search
+                size={16}
+                className="expandable-search__field-icon"
+                aria-hidden
+              />
+              <input
+                ref={inputRef}
+                type="search"
+                value={value}
+                onChange={(e) => onChange?.(e.target.value)}
+                placeholder={placeholder}
+                className="expandable-search__input"
+                aria-label={ariaLabel}
+              />
+              <button
+                type="button"
+                className="expandable-search__close"
+                onClick={handleCollapse}
+                aria-label="إغلاق البحث"
+              >
+                <X size={15} strokeWidth={2.5} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {isInline && (
+        <>
+          <div className="expandable-search__inline-toggle-wrap">
+            {!expanded && !hasQuery ? (
+              <button
+                type="button"
+                className="expandable-search__toggle expandable-search__toggle--inline"
+                onClick={() => setExpanded(true)}
+                aria-label={ariaLabel}
+              >
+                <Search size={17} strokeWidth={2.25} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="expandable-search__toggle expandable-search__toggle--inline is-active"
+                onClick={() => setExpanded(true)}
+                aria-label={ariaLabel}
+              >
+                <Search size={17} strokeWidth={2.25} />
+              </button>
+            )}
           </div>
-        )}
-      </div>
+          {(expanded || hasQuery) && (
+            <div className="expandable-search__inline-panel">
+              <div className="expandable-search__field">
+                <Search
+                  size={16}
+                  className="expandable-search__field-icon"
+                  aria-hidden
+                />
+                <input
+                  ref={inputRef}
+                  type="search"
+                  value={value}
+                  onChange={(e) => onChange?.(e.target.value)}
+                  placeholder={placeholder}
+                  className="expandable-search__input"
+                  aria-label={ariaLabel}
+                />
+                <button
+                  type="button"
+                  className="expandable-search__close"
+                  onClick={handleCollapse}
+                  aria-label="إغلاق البحث"
+                >
+                  <X size={15} strokeWidth={2.5} />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       {hasQuery && (
         <div className="search-results-banner" role="status" aria-live="polite">

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, MessageCircle, Loader2 } from 'lucide-react';
 import api from '../api/axios';
 import StarRating from '../components/StarRating';
@@ -26,34 +27,43 @@ const ProductDetail = () => {
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const { isAuth } = useAuth();
   const { data: cartStats } = useCartSummary();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
-    api.get(`/products/${id}`)
-      .then(({ data }) => {
-        setProduct(data.product);
-        recordRecentlyViewed({
-          type: 'product',
-          id: data.product?._id,
-          title: data.product?.name || data.product?.title,
-          image: resolveProductImage(data.product),
-          price: formatPriceWithUnit(data.product?.price, data.product?.currency, data.product?.priceUnit),
-        });
-        logActivity('view_product', {
-          targetType: 'Product',
-          targetId: data.product?._id,
-          meta: {
-            category: data.product?.category,
-            region: data.product?.store?.region,
-          },
-        });
-      })
-      .catch((err) => setError(err.response?.data?.message || 'تعذّر التحميل'))
-      .finally(() => setLoading(false));
-  }, [id]);
+  const {
+    data: product,
+    isLoading: loading,
+    isError,
+    error: productError,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.productDetail(id),
+    queryFn: async () => {
+      const { data } = await api.get(`/products/${id}`);
+      const next = data.product;
+      recordRecentlyViewed({
+        type: 'product',
+        id: next?._id,
+        title: next?.name || next?.title,
+        image: resolveProductImage(next),
+        price: formatPriceWithUnit(next?.price, next?.currency, next?.priceUnit),
+      });
+      logActivity('view_product', {
+        targetType: 'Product',
+        targetId: next?._id,
+        meta: {
+          category: next?.category,
+          region: next?.store?.region,
+        },
+      });
+      return next;
+    },
+    enabled: Boolean(id),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const error = isError
+    ? (productError?.response?.data?.message || 'تعذّر التحميل')
+    : '';
 
   const performAdd = async (payload) => {
     setAdding(true);
@@ -115,7 +125,14 @@ const ProductDetail = () => {
   };
 
   if (loading) return <LoadingSpinner />;
-  if (error || !product) return <ErrorState message={error || 'العنصر غير موجود'} />;
+  if (error || !product) {
+    return (
+      <ErrorState
+        message={error || 'العنصر غير موجود'}
+        onRetry={refetch}
+      />
+    );
+  }
 
   const store = product.store;
   const productImageSrc = resolveProductImage(product, { width: 600 });

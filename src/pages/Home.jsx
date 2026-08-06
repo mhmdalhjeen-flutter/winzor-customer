@@ -7,15 +7,15 @@ import { queryClient, queryKeys } from '../lib/queryClient';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import HomeHero from '../components/home/HomeHero';
 import ProgressiveCategoryReels from '../components/home/ProgressiveCategoryReels';
-import ProximityModeSeg from '../components/shared/ProximityModeSeg';
 import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
-import ExpandableSearchField from '../components/shared/ExpandableSearchField';
+import BrowseControlsRow from '../components/shared/BrowseControlsRow';
+import { useCategoryScrollSync } from '../hooks/useCategoryScrollSync';
 import { useCategoryTree } from '../hooks/useCategories';
 import { useRegionTree } from '../hooks/useRegionTree';
 import { usePreferredRegion } from '../hooks/usePreferredRegion';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { normalizeCategoryReels, buildCategoryMaps } from '../utils/categoryDisplay';
+import { normalizeCategoryReels } from '../utils/categoryDisplay';
 import { pathToLabels } from '../utils/hierarchyTree';
 
 const FeaturedCompetitions = lazy(() => import('../components/home/FeaturedCompetitions'));
@@ -29,23 +29,7 @@ async function fetchFavoritesPayload() {
   };
 }
 
-function reelMatchesCategory(reel, categoryId, maps) {
-  if (!reel || !categoryId) return false;
-  if (String(reel.categoryId) === String(categoryId)) return true;
-  if (String(reel.parentCategoryId) === String(categoryId)) return true;
-
-  const { byId } = maps;
-  let node = byId.get(String(reel.categoryId));
-  while (node) {
-    if (String(node._id) === String(categoryId)) return true;
-    const parentId = node.parent || node.parentId;
-    if (!parentId) break;
-    node = byId.get(String(parentId));
-  }
-  return false;
-}
-
-function itemMatchesQuery(item, query) {
+function itemMatchesQuery(item, q) {
   const haystack = [
     item?.title,
     item?.name,
@@ -56,7 +40,7 @@ function itemMatchesQuery(item, query) {
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
-  return haystack.includes(query);
+  return haystack.includes(q);
 }
 
 function filterReelsByQuery(reels, query) {
@@ -116,12 +100,31 @@ const Home = () => {
   }, []);
 
   const selectedRegionId = offersMode === 'nearby' ? preferredRegionId : '';
-  const feedKey = { selectedCategoryId, selectedRegionId };
+  const feedKey = { selectedRegionId };
 
   const {
     data: categories = [],
     isLoading: categoriesLoading,
   } = useCategoryTree('store', { enabled: deferSecondary });
+
+  const {
+    activeCategoryId,
+    registerSection,
+    scrollToCategory,
+  } = useCategoryScrollSync({
+    categories,
+    enabled: deferSecondary && !debouncedSearch,
+  });
+
+  const handleCategorySelect = useCallback((categoryId) => {
+    setSelectedCategoryId(String(categoryId || ''));
+    scrollToCategory(categoryId);
+  }, [scrollToCategory]);
+
+  useEffect(() => {
+    if (debouncedSearch) return;
+    setSelectedCategoryId(activeCategoryId);
+  }, [activeCategoryId, debouncedSearch]);
 
   const {
     data: regionTree = [],
@@ -139,7 +142,7 @@ const Home = () => {
   }, [regionTree, preferredPath, offersMode, savePreferred]);
 
   useEffect(() => {
-    if (!selectedCategoryId || !categories.length) return;
+    if (!selectedCategoryId || !categories.length || debouncedSearch) return;
     const exists = (nodes) => {
       for (const n of nodes || []) {
         if (String(n._id) === String(selectedCategoryId)) return true;
@@ -147,8 +150,10 @@ const Home = () => {
       }
       return false;
     };
-    if (!exists(categories)) setSelectedCategoryId('');
-  }, [categories, selectedCategoryId]);
+    if (!exists(categories) && selectedCategoryId !== activeCategoryId) {
+      setSelectedCategoryId(activeCategoryId);
+    }
+  }, [categories, selectedCategoryId, activeCategoryId, debouncedSearch]);
 
   const { data: favoritesData } = useQuery({
     queryKey: queryKeys.favorites,
@@ -178,15 +183,11 @@ const Home = () => {
 
   const displayReels = useMemo(() => {
     let next = normalizedReels;
-    if (selectedCategoryId) {
-      const maps = buildCategoryMaps(categories);
-      next = next.filter((reel) => reelMatchesCategory(reel, selectedCategoryId, maps));
-    }
     if (debouncedSearch) {
       next = filterReelsByQuery(next, debouncedSearch);
     }
     return next;
-  }, [normalizedReels, selectedCategoryId, categories, debouncedSearch]);
+  }, [normalizedReels, debouncedSearch]);
 
   const handleToggleFavorite = useCallback(async (offer) => {
     const id = String(offer._id);
@@ -238,40 +239,30 @@ const Home = () => {
   const hasOffers = displayReels?.length > 0;
 
   const competitionsPlaceholder = (
-    <div className="max-w-6xl mx-auto px-1.5 sm:px-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+    <div className="page-shell grid grid-cols-1 md:grid-cols-2 gap-2">
       <div className="h-[4.75rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse" />
       <div className="h-[4.75rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse hidden md:block" />
     </div>
   );
 
   return (
-    <div className="relative min-h-screen">
+    <div className="relative min-h-screen browse-page browse-page--home">
       <div className="fixed inset-0 z-0 home-premium-bg" aria-hidden />
 
       <div className="relative z-10 home-page-stack pb-20">
         <HomeHero />
 
         <Suspense fallback={competitionsPlaceholder}>
-          <div data-onboarding="prize-draw" className="home-competitions-wrap">
+          <div data-onboarding="prize-draw" className="home-competitions-wrap page-shell">
             <FeaturedCompetitions />
           </div>
         </Suspense>
 
-        <div id="home-offers" data-onboarding="home" className="max-w-6xl mx-auto home-offers-section scroll-mt-4">
-          <div className="px-1.5 sm:px-2 home-offers-toolbar">
-            <div className="home-section-heading-row">
-              <h2 className="home-section-heading">العروض</h2>
-              <ExpandableSearchField
-                value={searchQuery}
-                onChange={setSearchQuery}
-                onClear={() => setSearchQuery('')}
-                placeholder="ابحث في العروض..."
-                ariaLabel="بحث في العروض"
-                resultsLabel="نتائج البحث"
-              />
-            </div>
+        <div id="home-offers" data-onboarding="home" className="home-offers-section scroll-mt-4">
+          <div className="page-shell home-offers-toolbar">
+            <h2 className="home-section-heading">العروض</h2>
 
-            <ProximityModeSeg
+            <BrowseControlsRow
               mode={offersMode}
               hasRegion={hasRegion}
               allLabel="كل العروض"
@@ -281,6 +272,12 @@ const Home = () => {
               onSelectAll={handleSelectAll}
               onSelectNearby={handleSelectNearby}
               onEditRegion={handleEditRegion}
+              searchValue={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSearchClear={() => setSearchQuery('')}
+              searchPlaceholder="ابحث في العروض..."
+              searchAriaLabel="بحث في العروض"
+              searchResultsLabel="نتائج البحث"
             />
 
             <NearbyRegionTitle
@@ -292,9 +289,10 @@ const Home = () => {
             <CategoryChipsBar
               categories={categories}
               selectedId={selectedCategoryId}
-              onSelect={setSelectedCategoryId}
+              onSelect={handleCategorySelect}
               loading={categoriesLoading}
               ariaLabel="تصنيفات العروض"
+              sticky
             />
           </div>
 
@@ -309,11 +307,12 @@ const Home = () => {
           )}
 
           {hasOffers && (
-            <div data-onboarding="reel-viewer">
+            <div data-onboarding="reel-viewer" className="page-shell page-shell--flush-x">
               <ProgressiveCategoryReels
                 reels={displayReels}
                 favoriteIds={favoriteIds}
                 onToggleFavorite={handleToggleFavorite}
+                onRegisterSection={registerSection}
               />
             </div>
           )}

@@ -6,6 +6,7 @@ import { queryKeys } from '../lib/queryClient';
 import { fetchOrderById } from '../services/orderService';
 import { useOrderStatusPolling } from '../hooks/useOrderStatusPolling';
 import OrderInvoiceDetails from '../components/orders/OrderInvoiceDetails';
+import { recordRecentlyViewed } from '../utils/recentlyViewed';
 import '../styles/orders.css';
 
 export default function OrderDetails() {
@@ -21,7 +22,17 @@ export default function OrderDetails() {
     refetch,
   } = useQuery({
     queryKey: queryKeys.orderDetail(orderId),
-    queryFn: () => fetchOrderById(orderId),
+    queryFn: async () => {
+      const data = await fetchOrderById(orderId);
+      if (data?._id || data?.id) {
+        recordRecentlyViewed({
+          type: 'order',
+          id: data._id || data.id,
+          title: data.storeName || data.containerName || 'طلب',
+        });
+      }
+      return data;
+    },
     enabled: Boolean(orderId),
     staleTime: 20 * 1000,
   });

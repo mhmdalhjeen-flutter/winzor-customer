@@ -44,7 +44,7 @@ export default function FeaturedCompetitions() {
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-1.5 sm:px-2 grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         <div className="h-[5.5rem] sm:h-[6rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse" />
         <div className="h-[5.5rem] sm:h-[6rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse hidden md:block" />
       </div>
@@ -56,7 +56,7 @@ export default function FeaturedCompetitions() {
   const userPoints = user?.points ?? 0;
 
   return (
-    <section className="home-competitions max-w-6xl mx-auto px-1.5 sm:px-2">
+    <section className="home-competitions">
       <div className={`home-competitions__grid ${competitions.length > 1 ? 'home-competitions__grid--dual' : 'home-competitions__grid--single'}`}>
         {competitions.map((comp) => (
           <CompetitionCardItem

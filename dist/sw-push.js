@@ -85,17 +85,37 @@ self.addEventListener('push', (event) => {
   );
 
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: payload.icon || DEFAULT_ICON,
-      badge: DEFAULT_BADGE,
-      dir: 'rtl',
-      lang: 'ar',
-      data: {
-        ...payload.data,
-        url: targetUrl,
-      },
-    }),
+    (async () => {
+      await self.registration.showNotification(payload.title, {
+        body: payload.body,
+        icon: payload.icon || DEFAULT_ICON,
+        badge: DEFAULT_BADGE,
+        dir: 'rtl',
+        lang: 'ar',
+        data: {
+          ...payload.data,
+          url: targetUrl,
+        },
+      });
+
+      const clientList = await clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+
+      clientList.forEach((client) => {
+        client.postMessage({
+          type: 'PUSH_NOTIFICATION',
+          notification: {
+            id: payload.data?.notificationId || `push-${Date.now()}`,
+            type: payload.data?.type || 'info',
+            title: payload.title,
+            body: payload.body,
+            data: payload.data || {},
+          },
+        });
+      });
+    })(),
   );
 });
 

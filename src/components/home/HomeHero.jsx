@@ -9,14 +9,14 @@ export default function HomeHero() {
   if (!shouldShowPointsBanner()) return null;
 
   return (
-    <section className="home-hero max-w-6xl mx-auto px-1.5 sm:px-2" dir="rtl">
+    <section className="home-hero page-shell" dir="rtl">
       <div className="home-hero__inner home-hero__inner--compact">
         <div className="home-hero__glow home-hero__glow--violet" aria-hidden />
         <div className="home-hero__glow home-hero__glow--amber" aria-hidden />
 
         <div className="relative z-10 home-hero__content home-hero__content--compact">
           <p className="home-hero__message home-hero__message--inline">
-            اجمع نقاطك من كل عملية شراء
+            اطلب نقاطك من كل عملية شراء
           </p>
           <button
             type="button"

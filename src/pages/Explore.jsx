@@ -7,10 +7,9 @@ import StoreCard from '../shared/StoreCard';
 import EmptyState from '../shared/EmptyState';
 import ErrorState from '../shared/ErrorState';
 import StoreRegionSuggestion from '../components/StoreRegionSuggestion';
-import ProximityModeSeg from '../components/shared/ProximityModeSeg';
 import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
-import ExpandableSearchField from '../components/shared/ExpandableSearchField';
+import BrowseControlsRow from '../components/shared/BrowseControlsRow';
 import { useRegionTree } from '../hooks/useRegionTree';
 import { useCategoryTree } from '../hooks/useCategories';
 import { usePreferredRegion } from '../hooks/usePreferredRegion';
@@ -168,8 +167,8 @@ const Explore = () => {
   };
 
   return (
-    <div className="stores-page pb-28 text-right" dir="rtl">
-      <div className="stores-page__toolbar">
+    <div className="stores-page browse-page pb-28 text-right" dir="rtl">
+      <div className="page-shell stores-page__toolbar">
         <div className="stores-page__header">
           <div className="min-w-0">
             <h1 className="stores-page__title">
@@ -180,17 +179,9 @@ const Explore = () => {
             </h1>
             <p className="stores-page__subtitle">{total} متجر نشط</p>
           </div>
-          <ExpandableSearchField
-            value={productQuery}
-            onChange={setProductQuery}
-            onClear={() => setProductQuery('')}
-            placeholder="ابحث عن متجر..."
-            ariaLabel="بحث في المتاجر"
-            resultsLabel="نتائج البحث"
-          />
         </div>
 
-        <ProximityModeSeg
+        <BrowseControlsRow
           mode={storesMode}
           hasRegion={hasRegion}
           allLabel="كل المتاجر"
@@ -200,6 +191,12 @@ const Explore = () => {
           onSelectAll={handleSelectAll}
           onSelectNearby={handleSelectNearby}
           onEditRegion={handleEditRegion}
+          searchValue={productQuery}
+          onSearchChange={setProductQuery}
+          onSearchClear={() => setProductQuery('')}
+          searchPlaceholder="ابحث عن متجر..."
+          searchAriaLabel="بحث في المتاجر"
+          searchResultsLabel="نتائج البحث"
         />
 
         <NearbyRegionTitle
@@ -214,6 +211,7 @@ const Explore = () => {
           onSelect={setSelectedCategoryId}
           loading={categoriesLoading}
           ariaLabel="تصنيفات المتاجر"
+          sticky
         />
       </div>
 
@@ -237,7 +235,7 @@ const Explore = () => {
       )}
 
       {!error && parentGroups.length > 0 && (
-        <div className="stores-page__groups">
+        <div className="stores-page__groups page-shell page-shell--flush-x">
           {parentGroups.map((parentGroup) => (
             <div key={parentGroup.parentCategoryId || parentGroup.parentCategory} className="stores-page__group">
               <h2 className="stores-page__group-title">
@@ -260,7 +258,7 @@ const Explore = () => {
                       className="space-y-3"
                     >
                       {showChildTitle && (
-                        <div className="flex items-center justify-between px-1">
+                        <div className="flex items-center justify-between page-shell">
                           <h3 className="font-black text-gray-800">{section.category}</h3>
                           <button
                             type="button"
@@ -273,7 +271,7 @@ const Explore = () => {
                       )}
 
                       {!showChildTitle && (
-                        <div className="flex items-center justify-end px-1">
+                        <div className="flex items-center justify-end page-shell">
                           <button
                             type="button"
                             onClick={() => navigate('/stores/search')}
@@ -285,7 +283,7 @@ const Explore = () => {
                       )}
 
                       <Suspense fallback={<div className="h-40 animate-pulse bg-gray-100 rounded-2xl" />}>
-                        <HorizontalSwipe spaceBetween={10} className="!px-1">
+                        <HorizontalSwipe spaceBetween={10} className="!px-0">
                           {section.stores.map((store) => (
                             <StoreCard
                               key={store._id}

@@ -20,6 +20,8 @@ import {
   buildVerificationEntriesFromConfirm,
   buildVerificationEntriesFromCheckout,
 } from '../../utils/checkoutActions';
+import { enqueuePendingOrder } from '../../offline/pendingOrdersQueue';
+import { isBrowserOnline } from '../../offline/networkStatus';
 import { rememberDeliveryPhone } from '../../utils/deliveryDefaultsStorage';
 import {
   isDigitalPaymentMethod,
@@ -238,32 +240,27 @@ export default function OrderReview() {
     setSubmitError(null);
     setValidationErrors({});
 
-    try {
-      let data;
-      let verificationCodes = [];
+    const storeName = containers[0]?.storeName || containers[0]?.store?.name;
+    const deliverySnapshot = hasActiveSession && session
+      ? {
+          companyId: session.company?._id || session.company?.id || null,
+          companyName: session.company?.nameAr || session.company?.name || '',
+        }
+      : null;
 
-      if (isAllMode) {
-        data = await submitAllOrders();
-        verificationCodes = buildVerificationEntriesFromCheckout(data, containers);
-      } else {
-        const storeName = containers[0]?.storeName || containers[0]?.store?.name;
-        data = await submitStoreOrder(storeId, draft);
-        verificationCodes = buildVerificationEntriesFromConfirm(data, storeName);
-      }
-
-      await qc.invalidateQueries({ queryKey: queryKeys.cart });
-      await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
-
+    const finishSuccess = ({
+      message,
+      verificationCodes = [],
+      addedToDelivery = false,
+      queuedOffline = false,
+      orderId = null,
+    }) => {
       if (draft.transferContactNumber?.trim()) {
         rememberDeliveryPhone(draft.transferContactNumber);
       }
 
-      const addedToDelivery = !isAllMode
-        && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
-        && hasActiveSession;
-
       setSubmitResult({
-        message: 'سيتم مراجعة طلبك من المتجر وسيصلك إشعار عند تأكيده',
+        message,
         verificationCodes,
         storeCount: containers.length,
         grandTotal,
@@ -271,18 +268,148 @@ export default function OrderReview() {
         deliveryCompanyName: addedToDelivery
           ? (session?.company?.nameAr || session?.company?.name || '')
           : null,
+        queuedOffline,
       });
 
-      if (addedToDelivery) {
+      if (addedToDelivery && !queuedOffline) {
         attachConfirmedOrder({
-          orderId: data?.order?.id || data?.order?._id || null,
+          orderId,
           storeId,
-          storeName: containers[0]?.storeName || containers[0]?.store?.name || '',
+          storeName: storeName || '',
         });
       }
 
       navigate('/checkout/pending', { replace: true });
+    };
+
+    try {
+      // Offline: save the complete order locally and sync later.
+      if (!isBrowserOnline()) {
+        await enqueuePendingOrder({
+          mode: isAllMode ? 'all' : 'single',
+          storeId: isAllMode ? null : String(storeId),
+          storeName: storeName || null,
+          draft: { ...draft },
+          draftsByStore: isAllMode
+            ? Object.fromEntries(
+              containers.map((c) => {
+                const sid = String(getStoreIdFromContainer(c));
+                return [sid, getDraft(sid, c.customerNotes || '')];
+              }),
+            )
+            : { [String(storeId)]: { ...draft } },
+          containers: containers.map((c) => ({
+            storeId: getStoreIdFromContainer(c),
+            storeName: c.storeName || c.store?.name || null,
+            total: c.total || 0,
+            items: (c.items || []).map((item) => ({
+              itemId: item.itemId || item._id || item.offer || item.product,
+              itemType: item.itemType,
+              name: item.name || item.title,
+              qty: item.qty,
+              price: item.price,
+              selectedOptions: item.selectedOptions || item.options || null,
+              notes: item.notes || null,
+            })),
+            customerNotes: c.customerNotes || '',
+          })),
+          deliverySession: deliverySnapshot,
+          attachToDelivery: !isAllMode
+            && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+            && hasActiveSession,
+          grandTotal,
+        });
+
+        finishSuccess({
+          message: 'تم حفظ طلبك محلياً. سيتم إرساله تلقائياً عند عودة الاتصال بالإنترنت.',
+          queuedOffline: true,
+          addedToDelivery: !isAllMode
+            && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+            && hasActiveSession,
+        });
+        return;
+      }
+
+      let data;
+      let verificationCodes = [];
+
+      if (isAllMode) {
+        data = await submitAllOrders();
+        verificationCodes = buildVerificationEntriesFromCheckout(data, containers);
+      } else {
+        data = await submitStoreOrder(storeId, draft);
+        verificationCodes = buildVerificationEntriesFromConfirm(data, storeName);
+      }
+
+      await qc.invalidateQueries({ queryKey: queryKeys.cart });
+      await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
+
+      const addedToDelivery = !isAllMode
+        && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+        && hasActiveSession;
+
+      finishSuccess({
+        message: 'سيتم مراجعة طلبك من المتجر وسيصلك إشعار عند تأكيده',
+        verificationCodes,
+        addedToDelivery,
+        orderId: data?.order?.id || data?.order?._id || null,
+      });
     } catch (err) {
+      // Network error while "online" — still queue so nothing is lost.
+      const isNetworkFail = !err.response
+        || err.code === 'ERR_NETWORK'
+        || err.message === 'Network Error';
+
+      if (isNetworkFail) {
+        try {
+          await enqueuePendingOrder({
+            mode: isAllMode ? 'all' : 'single',
+            storeId: isAllMode ? null : String(storeId),
+            storeName: storeName || null,
+            draft: { ...draft },
+            draftsByStore: isAllMode
+              ? Object.fromEntries(
+                containers.map((c) => {
+                  const sid = String(getStoreIdFromContainer(c));
+                  return [sid, getDraft(sid, c.customerNotes || '')];
+                }),
+              )
+              : { [String(storeId)]: { ...draft } },
+            containers: containers.map((c) => ({
+              storeId: getStoreIdFromContainer(c),
+              storeName: c.storeName || c.store?.name || null,
+              total: c.total || 0,
+              items: (c.items || []).map((item) => ({
+                itemId: item.itemId || item._id || item.offer || item.product,
+                itemType: item.itemType,
+                name: item.name || item.title,
+                qty: item.qty,
+                price: item.price,
+                selectedOptions: item.selectedOptions || item.options || null,
+                notes: item.notes || null,
+              })),
+              customerNotes: c.customerNotes || '',
+            })),
+            deliverySession: deliverySnapshot,
+            attachToDelivery: !isAllMode
+              && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+              && hasActiveSession,
+            grandTotal,
+          });
+
+          finishSuccess({
+            message: 'تعذّر الاتصال. تم حفظ طلبك وسيُرسل تلقائياً عند عودة الإنترنت.',
+            queuedOffline: true,
+            addedToDelivery: !isAllMode
+              && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+              && hasActiveSession,
+          });
+          return;
+        } catch {
+          /* fall through to normal error */
+        }
+      }
+
       const msg = err.response?.data?.message || 'تعذّر إرسال الطلب. حاول مجدداً.';
       setSubmitError(msg);
       toast(msg, 'error');

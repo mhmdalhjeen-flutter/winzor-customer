@@ -25,7 +25,7 @@ function saveAll(list) {
 }
 
 /**
- * @param {{ type: 'bazaar'|'offer'|'product', id: string, title?: string, image?: string, price?: string }} entry
+ * @param {{ type: 'bazaar'|'offer'|'product'|'order', id: string, title?: string, image?: string, price?: string }} entry
  */
 export function recordRecentlyViewed(entry) {
   if (!entry?.id || !entry?.type) return;

@@ -9,6 +9,7 @@ export default function CategoryChipsBar({
   onSelect,
   loading = false,
   ariaLabel = 'تصنيفات',
+  sticky = false,
 }) {
   const scrollerRef = useRef(null);
   const selectedRef = useRef(null);
@@ -21,7 +22,7 @@ export default function CategoryChipsBar({
 
   if (loading && !categories.length) {
     return (
-      <div className="category-chips" aria-hidden>
+      <div className={`category-chips ${sticky ? 'category-chips--sticky' : ''}`} aria-hidden>
         {Array.from({ length: 5 }).map((_, i) => (
           <span key={i} className="category-chips__skeleton" />
         ))}
@@ -37,7 +38,7 @@ export default function CategoryChipsBar({
   return (
     <div
       ref={scrollerRef}
-      className="category-chips"
+      className={`category-chips ${sticky ? 'category-chips--sticky' : ''}`}
       role="tablist"
       aria-label={ariaLabel}
       dir="rtl"

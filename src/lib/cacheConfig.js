@@ -66,6 +66,8 @@ const PERSIST_ROOTS = new Set([
   'categories',
   'regions',
   'offersReels',
+  'offers',
+  'products',
   'bazaar',
   'stores',
   'users',
@@ -75,6 +77,7 @@ const PERSIST_ROOTS = new Set([
   'competitions',
   'me',
   'orders',
+  'chats',
   'unreadChat',
   'pointSources',
 ]);
@@ -101,6 +104,16 @@ export function shouldPersistQuery(query) {
 
   if (root === 'offersReels') {
     return isDefaultObjectKey(key[1], DEFAULT_HOME_FEED_KEY);
+  }
+
+  if (root === 'offers' && key[1] === 'detail') {
+    const offerId = String(key[2] || '');
+    return offerId.length > 0 && getRecentlyViewedIds('offer').includes(offerId);
+  }
+
+  if (root === 'products' && key[1] === 'detail') {
+    const productId = String(key[2] || '');
+    return productId.length > 0 && getRecentlyViewedIds('product').includes(productId);
   }
 
   if (root === 'stores') {
@@ -136,7 +149,21 @@ export function shouldPersistQuery(query) {
 
   if (root === 'me') return true;
 
-  if (root === 'orders' && key[1] === 'my') return true;
+  if (root === 'orders') {
+    if (key[1] === 'my') return true;
+    if (key[1] === 'detail') {
+      const orderId = String(key[2] || '');
+      return orderId.length > 0 && getRecentlyViewedIds('order').includes(orderId);
+    }
+    return false;
+  }
+
+  if (root === 'chats') {
+    // Persist conversation list and any previously opened thread.
+    if (key.length === 1) return true;
+    if (key[1] === 'detail') return Boolean(key[2]);
+    return false;
+  }
 
   if (root === 'unreadChat') return true;
 
@@ -227,6 +254,16 @@ export function trimDehydratedState(dehydratedState) {
         state: {
           ...entry.state,
           data: entry.state.data.slice(0, 30),
+        },
+      };
+    }
+
+    if (root === 'chats' && key.length === 1 && Array.isArray(entry.state?.data)) {
+      return {
+        ...entry,
+        state: {
+          ...entry.state,
+          data: entry.state.data.slice(0, 40),
         },
       };
     }

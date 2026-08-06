@@ -21,6 +21,10 @@ import PwaShortcutHandler from './components/pwa/PwaShortcutHandler';
 import GiftActivationHandler from './components/giftActivation/GiftActivationHandler';
 import GiftActivationPostFlowHost from './components/giftActivation/GiftActivationPostFlowHost';
 import { PwaInstallProvider } from './context/PwaInstallContext';
+import NetworkStatusBanner from './components/offline/NetworkStatusBanner';
+import OfflineInfoHost from './components/offline/OfflineInfoHost';
+import OfflineSyncHost from './components/offline/OfflineSyncHost';
+import PendingRequestsCard from './components/offline/PendingRequestsCard';
 
 // Deferred — must not land in the initial Home JS graph
 const NotificationListener = lazy(() => import('./components/NotificationListener'));
@@ -122,6 +126,7 @@ function AppShell() {
   }, []);
 
   const hideOverlayChrome = offerViewerOpen || pointsGuideOpen;
+  const isBrowseShell = location.pathname === '/' || location.pathname === '/explore';
   const isStoreDetailPage = /^\/(?:store|stores)\/[^/]+$/.test(location.pathname);
   const hideBottomNav = hideOverlayChrome || location.pathname === '/stores/search';
   const hideCartBar = hideOverlayChrome;
@@ -145,6 +150,8 @@ function AppShell() {
       )}
       {isAuth && deferChrome && <PushSubscriptionHost />}
       {deferChrome && <BackgroundRefreshHost />}
+      {deferChrome && <OfflineSyncHost />}
+      {deferChrome && <OfflineInfoHost />}
       {isAuth && (
         <Suspense fallback={null}>
           <PointsFloatLayer />
@@ -154,17 +161,25 @@ function AppShell() {
         
         {/* الهيدر — يظهر للزوار على الصفحات العامة (استكشاف، متجر...) */}
         {showAppChrome && !hideOverlayChrome && <Header />}
+        {showAppChrome && !hideOverlayChrome && <NetworkStatusBanner />}
 
         <main
           className={`flex-grow w-full max-w-screen-xl mx-auto ${
             showAppChrome && !hideOverlayChrome
               ? isStoreDetailPage
                 ? 'px-0 pt-0 pb-[calc(5.1rem+env(safe-area-inset-bottom,0px))] md:pb-8'
-                : 'px-4 pt-3 pb-[calc(5.1rem+env(safe-area-inset-bottom,0px))] md:pb-8'
+                : isBrowseShell
+                  ? 'px-0 pt-1 pb-[calc(5.1rem+env(safe-area-inset-bottom,0px))] md:pb-8'
+                  : 'px-4 pt-3 pb-[calc(5.1rem+env(safe-area-inset-bottom,0px))] md:pb-8'
               : ''
           }`}
         >
           {isAuth && <VerifyBanner />}
+          {showAppChrome && !hideOverlayChrome && (
+            <div className="pending-requests-slot">
+              <PendingRequestsCard />
+            </div>
+          )}
           <Routes>
             {/* التوجيه الأساسي */}
             <Route path="/" element={<Home />} />

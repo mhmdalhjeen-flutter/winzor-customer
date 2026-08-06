@@ -148,17 +148,23 @@ export default defineConfig({
               const path = url.pathname
               return (
                 /^\/api\/offers\/reels/.test(path)
+                || /^\/api\/offers\/[^/]+\/?$/.test(path)
+                || /^\/api\/products\/[^/]+\/?$/.test(path)
                 || /^\/api\/categories\/tree/.test(path)
                 || /^\/api\/regions(\/?|$)/.test(path)
                 || /^\/api\/stores\/browse/.test(path)
+                || /^\/api\/stores\/[^/]+\/?$/.test(path)
                 || /^\/api\/bazaar\/?$/.test(path)
+                || /^\/api\/bazaar\/[^/]+\/?$/.test(path)
                 || /^\/api\/competitions(\/featured|\/?$)/.test(path)
+                || /^\/api\/orders\/my/.test(path)
+                || /^\/api\/chats\/?$/.test(path)
               )
             },
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'winzor-api-readonly',
-              expiration: { maxEntries: 24, maxAgeSeconds: 60 * 60 * 6 },
+              expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 6 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
