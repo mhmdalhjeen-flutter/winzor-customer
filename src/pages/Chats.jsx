@@ -147,7 +147,21 @@ export default function Chats() {
   const activeConvRef = useRef(null);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+  const composerRef = useRef(null);
   const chatContextHandledRef = useRef(null);
+
+  const syncComposerHeight = useCallback(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 20;
+    const maxHeight = lineHeight * 3 + 16;
+    el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
+  }, []);
+
+  useEffect(() => {
+    syncComposerHeight();
+  }, [text, syncComposerHeight]);
 
   useEffect(() => { activeConvRef.current = activeConv; }, [activeConv]);
 
@@ -644,7 +658,7 @@ export default function Chats() {
                   aria-label="إرفاق صورة"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <Paperclip size={21} strokeWidth={2} />
+                  <Paperclip size={18} strokeWidth={2} />
                 </button>
                 <button
                   type="button"
@@ -653,12 +667,13 @@ export default function Chats() {
                   aria-label="التقاط صورة"
                   onClick={() => cameraInputRef.current?.click()}
                 >
-                  <Camera size={21} strokeWidth={2} />
+                  <Camera size={18} strokeWidth={2} />
                 </button>
               </div>
               <div className="chat-composer__input-wrap">
-                <input
-                  type="text"
+                <textarea
+                  ref={composerRef}
+                  rows={1}
                   className="chat-composer__input"
                   placeholder="اكتب رسالة..."
                   value={text}
@@ -679,7 +694,7 @@ export default function Chats() {
                 disabled={sending || (!text.trim() && !imageFile)}
                 aria-label="إرسال"
               >
-                <Send size={20} strokeWidth={2.4} />
+                <Send size={17} strokeWidth={2.4} />
               </button>
             </div>
           </div>

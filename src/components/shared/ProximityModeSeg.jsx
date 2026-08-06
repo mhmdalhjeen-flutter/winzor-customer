@@ -26,7 +26,14 @@ export default function ProximityModeSeg({
   };
 
   return (
-    <div className="proximity-mode-seg" role="tablist" aria-label={ariaLabel} dir="rtl">
+    <div
+      className="proximity-mode-seg"
+      data-mode={mode}
+      role="tablist"
+      aria-label={ariaLabel}
+      dir="rtl"
+    >
+      <span className="proximity-mode-seg__indicator" aria-hidden />
       <button
         type="button"
         role="tab"

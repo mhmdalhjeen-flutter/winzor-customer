@@ -89,9 +89,14 @@ const UserCenter = () => {
     refetchOnWindowFocus: false,
   });
 
-  const { data: recentPointSources = [], isLoading: pointSourcesLoading } = useRecentPointSources(5, {
+  const [pointSourcesLimit, setPointSourcesLimit] = useState(2);
+
+  const { data: recentPointSources = [], isLoading: pointSourcesLoading } = useRecentPointSources(pointSourcesLimit, {
     enabled: isAuth && Boolean(center),
   });
+
+  const canLoadMorePointSources = recentPointSources.length >= pointSourcesLimit;
+  const showCollapsePointSources = pointSourcesLimit > 2;
 
   useEffect(() => {
     if (!center) return;
@@ -477,6 +482,30 @@ const UserCenter = () => {
                 </div>
               </div>
             ))}
+
+            {(canLoadMorePointSources || showCollapsePointSources) && (
+              <div className="flex items-center justify-center gap-2 pt-1">
+                {canLoadMorePointSources && (
+                  <button
+                    type="button"
+                    onClick={() => setPointSourcesLimit((prev) => prev + 5)}
+                    disabled={pointSourcesLoading}
+                    className="rounded-full border border-emerald-100 bg-white px-4 py-1.5 text-xs font-black text-emerald-700 shadow-sm disabled:opacity-60"
+                  >
+                    {pointSourcesLoading ? 'جاري التحميل...' : 'المزيد'}
+                  </button>
+                )}
+                {showCollapsePointSources && (
+                  <button
+                    type="button"
+                    onClick={() => setPointSourcesLimit(2)}
+                    className="rounded-full border border-gray-100 bg-white px-4 py-1.5 text-xs font-black text-gray-500 shadow-sm"
+                  >
+                    إخفاء
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>

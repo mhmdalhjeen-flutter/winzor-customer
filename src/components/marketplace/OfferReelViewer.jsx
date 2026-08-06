@@ -18,7 +18,7 @@ import { resolveOfferImage, resolveProductImage, resolveStoreLogo, storeLogoPlac
 import { formatPriceWithUnit } from '../../utils/currency';
 import { getCategoryColors } from '../../utils/categoryColors';
 
-const CATEGORY_TRANSITION_MS = 1000;
+const CATEGORY_TRANSITION_MS = 1400;
 const RESUME_STORAGE_KEY = 'offerReelViewerResume';
 
 let resumeRoot = null;
@@ -236,25 +236,17 @@ function ViewerTopbar({ item, onClose, onStoreClick }) {
   );
 }
 
-function CategoryIntroSlide({ item, isActive }) {
+function getCategoryKey(item) {
+  if (!item) return '';
+  return String(item.__categoryId || item.__categoryName || '');
+}
+
+function CategoryTransitionOverlay({ message, visible }) {
+  if (!visible || !message) return null;
   return (
-    <section
-      className="offer-reel-slide offer-reel-slide--category"
-      data-reel-item-id={item._id}
-      aria-hidden={!isActive}
-    >
-      <div className="offer-reel-slide__media offer-reel-slide__media--category">
-        <div className="offer-reel-slide__bg-darken offer-reel-slide__bg-darken--category" aria-hidden />
-        <div className="offer-reel-category-intro">
-          {item.__categoryIcon && (
-            <span className="offer-reel-category-intro__icon" aria-hidden>
-              {item.__categoryIcon}
-            </span>
-          )}
-          <h2 className="offer-reel-category-intro__title">{item.__categoryName}</h2>
-        </div>
-      </div>
-    </section>
+    <div className="offer-reel-category-transition" role="status" aria-live="polite">
+      <div className="offer-reel-category-transition__pill">{message}</div>
+    </div>
   );
 }
 
@@ -402,15 +394,6 @@ function ReelSlide({
   );
 }
 
-function CategoryTransitionOverlay({ message, visible }) {
-  if (!visible || !message) return null;
-  return (
-    <div className="offer-reel-category-transition" role="status" aria-live="polite">
-      <div className="offer-reel-category-transition__pill">{message}</div>
-    </div>
-  );
-}
-
 export default function OfferReelViewer({
   offers = [],
   boundaries = [],
@@ -433,8 +416,7 @@ export default function OfferReelViewer({
   const scrollLockYRef = useRef(0);
 
   const activeItem = offers[activeIndex];
-  const backdropSrc = activeItem && !isCategoryItem(activeItem) ? getItemImage(activeItem) : null;
-  const firstCategoryIntroIndex = boundaries[0]?.startIndex ?? 0;
+  const backdropSrc = activeItem ? getItemImage(activeItem) : null;
 
   const preloadRange = useCallback((index) => {
     [index - 1, index, index + 1]
@@ -588,20 +570,26 @@ export default function OfferReelViewer({
     if (prev === activeIndex) return;
 
     const curr = offers[activeIndex];
+    const prevItem = offers[prev];
+    const currKey = getCategoryKey(curr);
+    const prevKey = getCategoryKey(prevItem);
 
-    if (activeIndex > prev && isCategoryItem(curr) && activeIndex !== initialIndex) {
-      const name = curr.__categoryName || 'القسم التالي';
-      const message = activeIndex === firstCategoryIntroIndex
-        ? name
-        : `الانتقال إلى قسم ${name}`;
-      setCategoryTransition(message);
+    if (
+      activeIndex > prev
+      && currKey
+      && prevKey
+      && currKey !== prevKey
+      && activeIndex !== initialIndex
+    ) {
+      const name = curr.__categoryName || 'قسم جديد';
+      setCategoryTransition(name);
       const timer = setTimeout(() => setCategoryTransition(null), CATEGORY_TRANSITION_MS);
       prevIndexRef.current = activeIndex;
       return () => clearTimeout(timer);
     }
 
     prevIndexRef.current = activeIndex;
-  }, [activeIndex, offers, multiCategory, initialIndex, firstCategoryIntroIndex]);
+  }, [activeIndex, offers, multiCategory, initialIndex]);
 
   useEffect(() => {
     const item = offers[activeIndex];
@@ -631,53 +619,28 @@ export default function OfferReelViewer({
 
   const handleShare = (offerId) => recordOfferShare(offerId);
 
-  const renderSlide = (item, i) => {
-    if (isCategoryItem(item)) {
-      return (
-        <CategoryIntroSlide
-          key={item._id}
-          item={item}
-          isActive={i === activeIndex}
-        />
-      );
-    }
-
-    return (
-      <ReelSlide
-        key={`${item.__itemType}-${item._id}`}
-        item={item}
-        isActive={i === activeIndex}
-        onShare={handleShare}
-        onChat={resolveOwnerAndOpenChat}
-        onDetails={handleOpenDetails}
-        viewCount={viewCounts[String(item._id)] ?? item.views}
-      />
-    );
-  };
+  const renderSlide = (item, i) => (
+    <ReelSlide
+      key={`${item.__itemType}-${item._id}`}
+      item={item}
+      isActive={i === activeIndex}
+      onShare={handleShare}
+      onChat={resolveOwnerAndOpenChat}
+      onDetails={handleOpenDetails}
+      viewCount={viewCounts[String(item._id)] ?? item.views}
+    />
+  );
 
   return createPortal(
     <div className="offer-reel-viewer" role="dialog" aria-modal="true" aria-label="عارض العروض">
       <ViewerBackdrop src={backdropSrc} />
 
-      {activeItem && !isCategoryItem(activeItem) && (
+      {activeItem && (
         <ViewerTopbar
           item={activeItem}
           onClose={handleCloseClick}
           onStoreClick={handleStoreClick}
         />
-      )}
-
-      {activeItem && isCategoryItem(activeItem) && (
-        <header className="offer-reel-viewer__topbar offer-reel-viewer__topbar--category-only">
-          <button
-            type="button"
-            onClick={handleCloseClick}
-            className="offer-reel-viewer__close"
-            aria-label="إغلاق"
-          >
-            <X size={24} />
-          </button>
-        </header>
       )}
 
       {showTutorial && <SwipeTutorial onComplete={() => setShowTutorial(false)} />}

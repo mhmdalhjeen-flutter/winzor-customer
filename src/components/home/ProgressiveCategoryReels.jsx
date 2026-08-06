@@ -94,7 +94,7 @@ function ProgressiveCategoryReels({
 
     <>
 
-      <div className="category-reels home-progressive-reels space-y-6">
+      <div className="category-reels home-progressive-reels home-progressive-reels--compact">
 
         {list.map((reel, idx) => {
 

@@ -626,8 +626,8 @@
 .chat-composer {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 4px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
   background: #f0f2f5;
   border-top: 1px solid #e2e8f0;
   flex-shrink: 0;
@@ -636,7 +636,7 @@
 .chat-composer__tools {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   flex-shrink: 0;
 }
 
@@ -646,18 +646,27 @@
 }
 
 .chat-composer__input {
+  display: block;
   width: 100%;
-  padding: 11px 18px;
+  min-height: 2.25rem;
+  max-height: calc(1.45rem * 3 + 1rem);
+  padding: 0.55rem 0.85rem;
   border: none;
-  border-radius: 999px;
+  border-radius: 1.1rem;
   outline: none;
   background: #fff;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
   font-family: inherit;
   font-weight: 600;
   color: #0f172a;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   transition: box-shadow 0.2s ease;
+  resize: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  word-break: break-word;
+  field-sizing: content;
 }
 
 .chat-composer__input::placeholder {
@@ -673,7 +682,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 10px;
+  padding: 6px;
   color: #64748b;
   border-radius: 50%;
   display: flex;
@@ -692,10 +701,10 @@
 }
 
 .chat-composer__send {
-  width: 46px;
-  height: 46px;
-  min-width: 46px;
-  min-height: 46px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -706,7 +715,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 

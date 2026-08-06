@@ -11,6 +11,12 @@ const icons = {
   info: Info,
 };
 
+const toneClasses = {
+  success: 'app-toast--success',
+  error: 'app-toast--error',
+  info: 'app-toast--info',
+};
+
 export const ToastProvider = ({ children }) => {
   const [items, setItems] = useState([]);
 
@@ -23,18 +29,17 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none" dir="rtl">
+      <div className="app-toast-stack" dir="rtl">
         {items.map((t) => {
           const Icon = icons[t.type] || Info;
           return (
             <div
               key={t.id}
-              className={`flex items-center gap-2 px-4 py-3 rounded-2xl shadow-xl text-white text-sm font-bold animate-[slideUp_0.25s_ease-out] ${
-                t.type === 'success' ? 'bg-green-600' : t.type === 'error' ? 'bg-red-600' : 'bg-gray-800'
-              }`}
+              className={`app-toast ${toneClasses[t.type] || toneClasses.info}`}
+              role="status"
             >
-              <Icon size={18} />
-              {t.message}
+              <Icon size={14} strokeWidth={2.4} className="app-toast__icon" />
+              <span className="app-toast__message">{t.message}</span>
             </div>
           );
         })}

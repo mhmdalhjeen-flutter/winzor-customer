@@ -10,9 +10,11 @@ import ProgressiveCategoryReels from '../components/home/ProgressiveCategoryReel
 import ProximityModeSeg from '../components/shared/ProximityModeSeg';
 import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
+import ExpandableSearchField from '../components/shared/ExpandableSearchField';
 import { useCategoryTree } from '../hooks/useCategories';
 import { useRegionTree } from '../hooks/useRegionTree';
 import { usePreferredRegion } from '../hooks/usePreferredRegion';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { normalizeCategoryReels, buildCategoryMaps } from '../utils/categoryDisplay';
 import { pathToLabels } from '../utils/hierarchyTree';
 
@@ -43,10 +45,48 @@ function reelMatchesCategory(reel, categoryId, maps) {
   return false;
 }
 
+function itemMatchesQuery(item, query) {
+  const haystack = [
+    item?.title,
+    item?.name,
+    item?.storeName,
+    item?.store?.name,
+    item?.description,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(query);
+}
+
+function filterReelsByQuery(reels, query) {
+  if (!query) return reels;
+  const q = query.toLowerCase();
+  return reels
+    .map((reel) => {
+      const offers = (reel.offers || []).filter((item) => itemMatchesQuery(item, q));
+      const products = (reel.products || []).filter((item) => itemMatchesQuery(item, q));
+      const categoryMatch = [
+        reel.categoryName,
+        reel.parentCategoryName,
+      ].some((name) => String(name || '').toLowerCase().includes(q));
+
+      if (!offers.length && !products.length && !categoryMatch) return null;
+      return {
+        ...reel,
+        offers,
+        products,
+      };
+    })
+    .filter(Boolean);
+}
+
 const Home = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [offersMode, setOffersMode] = useState('all');
   const [regionModalOpen, setRegionModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [favoriteIdsOverride, setFavoriteIdsOverride] = useState(null);
   const [deferSecondary, setDeferSecondary] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -137,10 +177,16 @@ const Home = () => {
   );
 
   const displayReels = useMemo(() => {
-    if (!selectedCategoryId) return normalizedReels;
-    const maps = buildCategoryMaps(categories);
-    return normalizedReels.filter((reel) => reelMatchesCategory(reel, selectedCategoryId, maps));
-  }, [normalizedReels, selectedCategoryId, categories]);
+    let next = normalizedReels;
+    if (selectedCategoryId) {
+      const maps = buildCategoryMaps(categories);
+      next = next.filter((reel) => reelMatchesCategory(reel, selectedCategoryId, maps));
+    }
+    if (debouncedSearch) {
+      next = filterReelsByQuery(next, debouncedSearch);
+    }
+    return next;
+  }, [normalizedReels, selectedCategoryId, categories, debouncedSearch]);
 
   const handleToggleFavorite = useCallback(async (offer) => {
     const id = String(offer._id);
@@ -192,9 +238,9 @@ const Home = () => {
   const hasOffers = displayReels?.length > 0;
 
   const competitionsPlaceholder = (
-    <div className="max-w-6xl mx-auto px-1.5 sm:px-2 grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
-      <div className="h-[5.5rem] sm:h-[6rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse" />
-      <div className="h-[5.5rem] sm:h-[6rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse hidden md:block" />
+    <div className="max-w-6xl mx-auto px-1.5 sm:px-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+      <div className="h-[4.75rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse" />
+      <div className="h-[4.75rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse hidden md:block" />
     </div>
   );
 
@@ -202,17 +248,29 @@ const Home = () => {
     <div className="relative min-h-screen">
       <div className="fixed inset-0 z-0 home-premium-bg" aria-hidden />
 
-      <div className="relative z-10 space-y-4 sm:space-y-5 pb-20">
+      <div className="relative z-10 home-page-stack pb-20">
         <HomeHero />
 
         <Suspense fallback={competitionsPlaceholder}>
-          <div data-onboarding="prize-draw">
+          <div data-onboarding="prize-draw" className="home-competitions-wrap">
             <FeaturedCompetitions />
           </div>
         </Suspense>
 
-        <div id="home-offers" data-onboarding="home" className="max-w-6xl mx-auto space-y-3 sm:space-y-3.5 scroll-mt-4">
-          <div className="px-1.5 sm:px-2 space-y-2.5">
+        <div id="home-offers" data-onboarding="home" className="max-w-6xl mx-auto home-offers-section scroll-mt-4">
+          <div className="px-1.5 sm:px-2 home-offers-toolbar">
+            <div className="home-section-heading-row">
+              <h2 className="home-section-heading">العروض</h2>
+              <ExpandableSearchField
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onClear={() => setSearchQuery('')}
+                placeholder="ابحث في العروض..."
+                ariaLabel="بحث في العروض"
+                resultsLabel="نتائج البحث"
+              />
+            </div>
+
             <ProximityModeSeg
               mode={offersMode}
               hasRegion={hasRegion}
@@ -245,7 +303,9 @@ const Home = () => {
           )}
 
           {!isLoadingOffers && !hasOffers && (
-            <div className="text-center py-12 text-gray-400 font-bold">لا توجد عروض مطابقة حالياً</div>
+            <div className="text-center py-8 text-gray-400 font-bold text-sm">
+              {debouncedSearch ? 'لا توجد عروض مطابقة للبحث' : 'لا توجد عروض مطابقة حالياً'}
+            </div>
           )}
 
           {hasOffers && (

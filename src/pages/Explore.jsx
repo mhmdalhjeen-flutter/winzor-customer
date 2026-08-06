@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy, useMemo, useCallback } from 'react';
-import { Search, ChevronLeft, Store as StoreIcon } from 'lucide-react';
+import { ChevronLeft, Store as StoreIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import api from '../api/axios';
@@ -10,6 +10,7 @@ import StoreRegionSuggestion from '../components/StoreRegionSuggestion';
 import ProximityModeSeg from '../components/shared/ProximityModeSeg';
 import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
+import ExpandableSearchField from '../components/shared/ExpandableSearchField';
 import { useRegionTree } from '../hooks/useRegionTree';
 import { useCategoryTree } from '../hooks/useCategories';
 import { usePreferredRegion } from '../hooks/usePreferredRegion';
@@ -167,16 +168,26 @@ const Explore = () => {
   };
 
   return (
-    <div className="space-y-4 pb-28 text-right" dir="rtl">
-      <div className="space-y-2.5">
-        <div className="flex items-end justify-between gap-2 px-0.5">
+    <div className="stores-page pb-28 text-right" dir="rtl">
+      <div className="stores-page__toolbar">
+        <div className="stores-page__header">
           <div className="min-w-0">
-            <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
-              <StoreIcon size={20} className="text-primary shrink-0" />
+            <h1 className="stores-page__title">
+              <span className="stores-page__title-icon" aria-hidden>
+                <StoreIcon size={17} strokeWidth={2.25} />
+              </span>
               المتاجر
             </h1>
-            <p className="text-xs text-gray-400 font-bold mt-0.5">{total} متجر نشط</p>
+            <p className="stores-page__subtitle">{total} متجر نشط</p>
           </div>
+          <ExpandableSearchField
+            value={productQuery}
+            onChange={setProductQuery}
+            onClear={() => setProductQuery('')}
+            placeholder="ابحث عن متجر..."
+            ariaLabel="بحث في المتاجر"
+            resultsLabel="نتائج البحث"
+          />
         </div>
 
         <ProximityModeSeg
@@ -204,20 +215,6 @@ const Explore = () => {
           loading={categoriesLoading}
           ariaLabel="تصنيفات المتاجر"
         />
-
-        <div className="relative">
-          <Search
-            size={18}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-          />
-          <input
-            type="search"
-            value={productQuery}
-            onChange={(e) => setProductQuery(e.target.value)}
-            placeholder="ابحث عن متجر..."
-            className="w-full border border-gray-200 bg-white rounded-2xl py-2.5 pr-10 pl-3 text-sm font-bold text-gray-900 placeholder:text-gray-400 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 shadow-sm"
-          />
-        </div>
       </div>
 
       {isLoading && parentGroups.length === 0 && !error && (
@@ -233,15 +230,20 @@ const Explore = () => {
 
       {!isLoading && error && <ErrorState message={error} onRetry={refetch} />}
       {!isLoading && !error && total === 0 && !suggestion && (
-        <EmptyState title="لا متاجر مطابقة" description="جرّب تغيير المنطقة أو نوع المتجر" />
+        <EmptyState
+          title={debouncedQ ? 'لا متاجر مطابقة للبحث' : 'لا متاجر مطابقة'}
+          description={debouncedQ ? 'جرّب كلمة بحث أخرى أو امسح البحث' : 'جرّب تغيير المنطقة أو نوع المتجر'}
+        />
       )}
 
       {!error && parentGroups.length > 0 && (
-        <div className="space-y-8">
+        <div className="stores-page__groups">
           {parentGroups.map((parentGroup) => (
-            <div key={parentGroup.parentCategoryId || parentGroup.parentCategory} className="space-y-5">
-              <h2 className="text-xl font-black text-gray-900 px-1 flex items-center gap-2">
-                <StoreIcon size={20} className="text-primary" />
+            <div key={parentGroup.parentCategoryId || parentGroup.parentCategory} className="stores-page__group">
+              <h2 className="stores-page__group-title">
+                <span className="stores-page__group-icon" aria-hidden>
+                  <StoreIcon size={16} strokeWidth={2.25} />
+                </span>
                 {parentGroup.parentCategory}
               </h2>
 

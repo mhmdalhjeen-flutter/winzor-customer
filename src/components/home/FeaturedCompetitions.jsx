@@ -56,8 +56,8 @@ export default function FeaturedCompetitions() {
   const userPoints = user?.points ?? 0;
 
   return (
-    <section className="max-w-6xl mx-auto px-1.5 sm:px-2">
-      <div className={`grid gap-2.5 sm:gap-3 items-stretch ${competitions.length > 1 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-md mx-auto'}`}>
+    <section className="home-competitions max-w-6xl mx-auto px-1.5 sm:px-2">
+      <div className={`home-competitions__grid ${competitions.length > 1 ? 'home-competitions__grid--dual' : 'home-competitions__grid--single'}`}>
         {competitions.map((comp) => (
           <CompetitionCardItem
             key={comp._id}

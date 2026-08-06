@@ -17,20 +17,30 @@ export default function PushSubscriptionHost() {
     }
     if (!isPushSupported()) return undefined;
     if (Notification.permission === 'denied') return undefined;
-    if (attemptedForAuthRef.current) return undefined;
 
     const run = () => {
+      if (attemptedForAuthRef.current && Notification.permission !== 'default') return;
       attemptedForAuthRef.current = true;
       subscribeToPush().catch(() => {});
     };
 
+    const onOnline = () => run();
+
     if ('requestIdleCallback' in window) {
       const idleId = window.requestIdleCallback(run, { timeout: 4000 });
-      return () => window.cancelIdleCallback?.(idleId);
+      window.addEventListener('online', onOnline);
+      return () => {
+        window.cancelIdleCallback?.(idleId);
+        window.removeEventListener('online', onOnline);
+      };
     }
 
     const timeoutId = window.setTimeout(run, 1200);
-    return () => window.clearTimeout(timeoutId);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('online', onOnline);
+    };
   }, [isAuth]);
 
   return null;

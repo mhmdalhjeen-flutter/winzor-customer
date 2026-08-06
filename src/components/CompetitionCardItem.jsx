@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Trophy, Coins,
+  Trophy, Coins, Users,
   X, Minus, Plus, PartyPopper, AlertTriangle, Loader2, CheckCircle2,
   Sparkles, ExternalLink,
 } from 'lucide-react';
@@ -227,12 +227,6 @@ export default function CompetitionCardItem({
         </div>
 
         <div className="mt-2 pt-2 border-t border-white/10">
-          {hasJoined && myEntries > 0 && (
-            <p className="mb-1.5 text-[10px] font-bold text-emerald-300 flex items-center gap-1">
-              <CheckCircle2 size={11} />
-              عدد الفرص الحالية: {myEntries}
-            </p>
-          )}
           {eligible ? (
             <button
               type="button"
@@ -300,6 +294,22 @@ export default function CompetitionCardItem({
                       <span className="text-white/60">كل فرصة تكلّف</span>
                       <span>{competition.pointsPerEntry} نقطة</span>
                     </div>
+                    <div className="flex justify-between bg-white/5 px-4 py-3 rounded-2xl">
+                      <span className="text-white/60 flex items-center gap-1">
+                        <Users size={14} />
+                        عدد المشاركات
+                      </span>
+                      <span>{competition.participantsCount ?? 0} إجمالي</span>
+                    </div>
+                    {hasJoined && myEntries > 0 && (
+                      <div className="flex justify-between bg-emerald-500/10 border border-emerald-400/20 px-4 py-3 rounded-2xl text-emerald-200">
+                        <span className="flex items-center gap-1">
+                          <CheckCircle2 size={14} />
+                          فرصك الحالية
+                        </span>
+                        <span>{myEntries}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-center gap-4 mb-5">

@@ -148,23 +148,13 @@ function CategoryCarousel({
 
 export default memo(CategoryCarousel);
 
-/** Flatten reels: category intro → offers → products per category (strict order, no mixing) */
+/** Flatten reels: offers → products per category (no full-screen category slides) */
 export function buildMultiCategoryViewerState(reels, reelIndex, offerIndex, productIndex = null) {
   const safeReels = (reels || []).filter((reel) => !isMiscReel(reel));
   const offers = [];
   const boundaries = [];
 
   safeReels.forEach((reel) => {
-    const categoryIntroIndex = offers.length;
-
-    offers.push({
-      _id: `category-${reel.categoryId || reel.categoryName}`,
-      __itemType: 'category',
-      __categoryName: reel.categoryName,
-      __categoryId: reel.categoryId,
-      __categoryIcon: reel.categoryIcon,
-    });
-
     const offersStart = offers.length;
 
     (reel.offers || []).forEach((offer) => {
@@ -187,9 +177,9 @@ export function buildMultiCategoryViewerState(reels, reelIndex, offerIndex, prod
       });
     });
 
-    if (offersStart <= offers.length) {
+    if (offersStart < offers.length) {
       boundaries.push({
-        startIndex: categoryIntroIndex,
+        startIndex: offersStart,
         offersStart,
         productsStart,
         categoryName: reel.categoryName,
@@ -201,13 +191,13 @@ export function buildMultiCategoryViewerState(reels, reelIndex, offerIndex, prod
 
   let initialIndex = 0;
   for (let i = 0; i < reelIndex; i++) {
-    initialIndex += 1 + (safeReels[i]?.offers?.length || 0) + (safeReels[i]?.products?.length || 0);
+    initialIndex += (safeReels[i]?.offers?.length || 0) + (safeReels[i]?.products?.length || 0);
   }
 
   if (productIndex != null) {
-    initialIndex += 1 + (safeReels[reelIndex]?.offers?.length || 0) + productIndex;
+    initialIndex += (safeReels[reelIndex]?.offers?.length || 0) + productIndex;
   } else {
-    initialIndex += 1 + offerIndex;
+    initialIndex += offerIndex;
   }
 
   return { offers, boundaries, initialIndex };
