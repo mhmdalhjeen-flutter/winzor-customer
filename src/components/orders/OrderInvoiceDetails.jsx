@@ -223,6 +223,75 @@ export default function OrderInvoiceDetails({ order, showTimeline = true }) {
         )}
       </section>
 
+      {(order.originalTotal != null
+        || order.additionalPaymentAmount > 0
+        || (Array.isArray(order.paymentTransactions) && order.paymentTransactions.length > 0)
+      ) && (
+        <section className="order-details__section">
+          <h3 className="order-details__section-title">
+            <CreditCard size={16} /> سجل المدفوعات
+          </h3>
+          <div className="order-details__row">
+            <span className="order-details__row-label">المبلغ الأصلي</span>
+            <span className="order-details__row-value">
+              {formatPrice(order.originalTotal ?? getOrderTotal(order), order.currency)}
+            </span>
+          </div>
+          {(order.paymentTransactions || []).filter((tx) => tx.type !== 'original').map((tx, idx) => (
+            <div key={`tx-${idx}-${tx.paidAt || tx.amount}`} className="order-details__row">
+              <span className="order-details__row-label">دفعة فرق {idx + 1}</span>
+              <span className="order-details__row-value">
+                {formatPrice(tx.amount || 0, order.currency)}
+                {tx.method ? ` · ${getOrderPaymentMethodLabel(tx.method)}` : ''}
+              </span>
+            </div>
+          ))}
+          {order.additionalPaymentAmount > 0 && (
+            <div className="order-details__row">
+              <span className="order-details__row-label">إجمالي الفروقات</span>
+              <span className="order-details__row-value">
+                {formatPrice(order.additionalPaymentAmount, order.currency)}
+              </span>
+            </div>
+          )}
+          <div className="order-details__row">
+            <span className="order-details__row-label">إجمالي المدفوع</span>
+            <span className="order-details__row-value">
+              {formatPrice(
+                order.totalPaid
+                  ?? ((Number(order.originalTotal) || 0) + (Number(order.additionalPaymentAmount) || 0)),
+                order.currency,
+              )}
+            </span>
+          </div>
+          <div className="order-details__row">
+            <span className="order-details__row-label">إجمالي الطلب الحالي</span>
+            <span className="order-details__row-value">
+              {formatPrice(getOrderTotal(order), order.currency)}
+            </span>
+          </div>
+        </section>
+      )}
+
+      {Array.isArray(order.orderChangeHistory) && order.orderChangeHistory.length > 0 && (
+        <section className="order-details__section">
+          <h3 className="order-details__section-title">
+            <Clock size={16} /> سجل التعديلات
+          </h3>
+          <ol className="space-y-2 border-r-2 border-gray-100 pr-3">
+            {[...order.orderChangeHistory].reverse().map((entry, idx) => (
+              <li key={`${entry.at}-${entry.type}-${idx}`} className="relative">
+                <span className="absolute -right-[calc(0.75rem+1px)] top-1.5 h-2.5 w-2.5 rounded-full bg-orange-500 ring-2 ring-white" />
+                <p className="text-sm font-bold text-gray-900">{entry.note || entry.type}</p>
+                {entry.at && (
+                  <p className="text-[11px] text-gray-500">{formatOrderDateTime(entry.at)}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {getOrderCustomerNotes(order) && (
         <section className="order-details__section">
           <h3 className="order-details__section-title">

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { queryKeys } from '../lib/queryClient';
 import { fetchMyActiveOrders, cancelOrder } from '../services/orderService';
 import { getOrderId, navigateToOrder } from '../utils/orderHelpers';
+import { needsModification } from '../utils/orderStatus';
 import { useOrderStatusPolling } from '../hooks/useOrderStatusPolling';
 import OrderHistoryCard from '../components/orders/OrderHistoryCard';
 import OrdersWorkflowNav from '../components/orders/OrdersWorkflowNav';
@@ -86,6 +87,8 @@ export default function ActiveOrders() {
           {orders.map((order) => {
             const id = getOrderId(order);
             const isPending = order.status === 'pending' || order.status === 'pending_review';
+            const isMod = needsModification(order);
+            const canCancel = isPending || isMod;
             return (
               <div key={id} className="orders-list__item">
                 <OrderHistoryCard
@@ -93,7 +96,16 @@ export default function ActiveOrders() {
                   mode="pending"
                   onClick={() => navigateToOrder(navigate, id)}
                 />
-                {isPending && (
+                {isMod && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/orders/${id}/modify`)}
+                    className="orders-list__modify"
+                  >
+                    تعديل الطلب
+                  </button>
+                )}
+                {canCancel && (
                   <button
                     type="button"
                     onClick={() => handleCancel(id)}

@@ -530,6 +530,22 @@ const StoreDetail = () => {
           <ArrowUp size={16} strokeWidth={2.5} />
         </button>
       )}
+
+      {replacementMode && (
+        <div className="store-replace-bar">
+          <span className="store-replace-bar__count">
+            {replaceCount > 0 ? `${replaceCount} بديل مختار` : 'لم تختر بدائل بعد'}
+          </span>
+          <button
+            type="button"
+            className="store-replace-bar__btn"
+            disabled={replaceCount === 0}
+            onClick={() => navigate(`/orders/${replaceFor}/replace`)}
+          >
+            متابعة الاستبدال
+          </button>
+        </div>
+      )}
     </div>
   );
 };

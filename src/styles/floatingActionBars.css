@@ -22,6 +22,17 @@
   width: min(calc(100% - 0.75rem), 40rem);
 }
 
+.floating-action-bars--multi {
+  width: min(calc(100% - 0.5rem), 100%);
+  flex-direction: column;
+  gap: 6px;
+}
+
+.floating-action-bars--multi > * {
+  flex: none;
+  width: 100%;
+}
+
 .floating-action-bars > * {
   pointer-events: auto;
   flex: 1 1 0;

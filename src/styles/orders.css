@@ -435,6 +435,224 @@
   color: #475569;
 }
 
+.order-status-badge--needs_modification {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.orders-list__modify {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: none;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.orders-list__modify:active {
+  background: #ffedd5;
+}
+
+/* Modify order flow */
+.modify-order-page {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+.modify-order-banner {
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff7ed, #ffedd5);
+  border: 1px solid rgba(234, 88, 12, 0.2);
+}
+
+.modify-order-banner strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 900;
+  color: #9a3412;
+  margin-bottom: 4px;
+}
+
+.modify-order-banner p {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #c2410c;
+  line-height: 1.45;
+}
+
+.modify-order-section {
+  background: #fff;
+  border: 1px solid #e8edf3;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.modify-order-section__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 0.9375rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.modify-order-items {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.modify-order-items__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.modify-order-items__row:last-child {
+  border-bottom: none;
+}
+
+.modify-order-items__meta {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.modify-order-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modify-order-primary,
+.modify-order-secondary {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  cursor: pointer;
+  border: none;
+}
+
+.modify-order-primary {
+  background: var(--color-primary, #ea580c);
+  color: #fff;
+}
+
+.modify-order-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.modify-order-secondary {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.modify-order-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.replace-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.replace-summary__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.replace-summary__row strong {
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.replace-summary__row--highlight strong {
+  color: #c2410c;
+}
+
+.replace-summary__row--diff.is-due strong {
+  color: #c2410c;
+}
+
+.order-details-mod-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff7ed, #ffedd5);
+  border: 1px solid rgba(234, 88, 12, 0.2);
+}
+
+.order-details-mod-banner__text strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 900;
+  color: #9a3412;
+  margin-bottom: 4px;
+}
+
+.order-details-mod-banner__text p {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #c2410c;
+  line-height: 1.45;
+}
+
+.order-details-mod-banner__cta {
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: #ea580c;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.order-details-mod-banner__cta:active {
+  transform: scale(0.99);
+}
+
 /* Order details / invoice page */
 .order-details-page {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));

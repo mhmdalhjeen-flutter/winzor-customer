@@ -75,7 +75,16 @@ export default function ReplaceOrderConfirm() {
   });
 
   const uiPaymentMethod = toUiPaymentMethod(order?.paymentMethod);
-  const needsDiffPayment = Boolean(preview?.requiresDifferencePayment && preview?.difference > 0);
+  const availableAmount = preview?.availableAmount ?? preview?.removedTotal ?? 0;
+  const selectedAmount = preview?.replacementTotal ?? 0;
+  const remainingAmount = preview?.remainingAfterReplacement
+    ?? Math.max(0, availableAmount - selectedAmount);
+  const additionalNeeded = preview?.additionalNeeded
+    ?? Math.max(0, selectedAmount - availableAmount);
+  const needsDiffPayment = Boolean(
+    preview?.requiresDifferencePayment
+    ?? (additionalNeeded > 0 && isDigitalPaymentMethod(uiPaymentMethod)),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -184,26 +193,32 @@ export default function ReplaceOrderConfirm() {
           <section className="modify-order-section">
             <h2 className="modify-order-section__title">ملخص المبالغ</h2>
             <div className="replace-summary">
-              <div className="replace-summary__row">
-                <span>المبلغ الأصلي المدفوع</span>
-                <strong>{formatPrice(preview.originalPaid)}</strong>
+              <div className="replace-summary__row replace-summary__row--highlight">
+                <span>المبلغ المتاح للاستبدال</span>
+                <strong>{formatPrice(availableAmount)}</strong>
               </div>
               <div className="replace-summary__row">
-                <span>قيمة المنتجات غير المتوفرة</span>
-                <strong>{formatPrice(preview.removedTotal)}</strong>
+                <span>قيمة البدائل المختارة</span>
+                <strong>{formatPrice(selectedAmount)}</strong>
               </div>
               <div className="replace-summary__row">
-                <span>قيمة البدائل الجديدة</span>
-                <strong>{formatPrice(preview.replacementTotal)}</strong>
+                <span>المتبقي من المبلغ المتاح</span>
+                <strong>{formatPrice(remainingAmount)}</strong>
               </div>
               <div className="replace-summary__row">
                 <span>إجمالي الطلب بعد التعديل</span>
                 <strong>{formatPrice(preview.newOrderTotal)}</strong>
               </div>
-              <div className={`replace-summary__row replace-summary__row--diff${preview.difference > 0 ? ' is-due' : ''}`}>
-                <span>{preview.difference > 0 ? 'المبلغ المطلوب دفعه (الفرق)' : 'لا يوجد فرق للدفع'}</span>
-                <strong>{formatPrice(Math.max(0, preview.difference))}</strong>
-              </div>
+              {additionalNeeded > 0 && (
+                <div className={`replace-summary__row replace-summary__row--diff${needsDiffPayment ? ' is-due' : ''}`}>
+                  <span>
+                    {needsDiffPayment
+                      ? 'المبلغ الإضافي المطلوب'
+                      : 'زيادة على الفاتورة (تُحسب حسب طريقة الدفع)'}
+                  </span>
+                  <strong>{formatPrice(additionalNeeded)}</strong>
+                </div>
+              )}
             </div>
           </section>
 
@@ -228,7 +243,7 @@ export default function ReplaceOrderConfirm() {
               <p className="modify-order-hint">
                 استخدم نفس طريقة الدفع السابقة وأدخل بيانات التحويل للفرق
                 {' '}
-                ({formatPrice(preview.difference)}).
+                ({formatPrice(additionalNeeded)}).
               </p>
               <DigitalPaymentPanel
                 store={storeData}

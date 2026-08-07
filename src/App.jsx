@@ -64,6 +64,8 @@ const CheckoutPaymentDetails = lazy(() => import('./pages/checkout/CheckoutPayme
 const CheckoutPending = lazy(() => import('./pages/checkout/CheckoutPending'));
 const OrderHistory = lazy(() => import('./pages/OrderHistory'));
 const OrderDetails = lazy(() => import('./pages/OrderDetails'));
+const ModifyOrder = lazy(() => import('./pages/ModifyOrder'));
+const ReplaceOrderConfirm = lazy(() => import('./pages/ReplaceOrderConfirm'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const DeliveryConfirm = lazy(() => import('./pages/delivery/DeliveryConfirm'));
 const DeliveryPayment = lazy(() => import('./pages/delivery/DeliveryPayment'));
@@ -222,6 +224,8 @@ function AppShell() {
             <Route path="/favorites" element={<ProtectedRoute><LazyPage><Favorites /></LazyPage></ProtectedRoute>} />
             <Route path="/orders" element={<ProtectedRoute><LazyPage><ActiveOrders /></LazyPage></ProtectedRoute>} />
             <Route path="/orders/history" element={<ProtectedRoute><LazyPage><OrderHistory /></LazyPage></ProtectedRoute>} />
+            <Route path="/orders/:orderId/modify" element={<ProtectedRoute><LazyPage><ModifyOrder /></LazyPage></ProtectedRoute>} />
+            <Route path="/orders/:orderId/replace" element={<ProtectedRoute><LazyPage><ReplaceOrderConfirm /></LazyPage></ProtectedRoute>} />
             <Route path="/orders/:orderId" element={<ProtectedRoute><LazyPage><OrderDetails /></LazyPage></ProtectedRoute>} />
             <Route path="/cart" element={<LazyPage><ShoppingCart /></LazyPage>} />
             <Route path="/checkout/review/:storeId" element={<LazyPage><OrderReview /></LazyPage>} />

@@ -5,6 +5,7 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 import { queryKeys } from '../lib/queryClient';
 import { fetchOrderById } from '../services/orderService';
 import { useOrderStatusPolling } from '../hooks/useOrderStatusPolling';
+import { needsModification } from '../utils/orderStatus';
 import OrderInvoiceDetails from '../components/orders/OrderInvoiceDetails';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
 import '../styles/orders.css';
@@ -67,7 +68,24 @@ export default function OrderDetails() {
       )}
 
       {!isLoading && !isError && order && (
-        <OrderInvoiceDetails order={order} showTimeline />
+        <>
+          {needsModification(order) && (
+            <div className="order-details-mod-banner">
+              <div className="order-details-mod-banner__text">
+                <strong>هذا الطلب يحتاج تعديلاً</strong>
+                <p>{order.modificationRequest?.message || 'يرجى تعديل الطلب للمتابعة'}</p>
+              </div>
+              <button
+                type="button"
+                className="order-details-mod-banner__cta"
+                onClick={() => navigate(`/orders/${orderId}/modify`)}
+              >
+                تعديل الطلب
+              </button>
+            </div>
+          )}
+          <OrderInvoiceDetails order={order} showTimeline />
+        </>
       )}
 
       {!isLoading && !isError && order && (
