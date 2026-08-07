@@ -4,7 +4,7 @@ import { useNetworkStatus, usePendingOrders } from '../../hooks/useOfflineSuppor
 import PendingOrdersSheet from './PendingOrdersSheet';
 
 /**
- * Interactive card for queued offline orders.
+ * Interactive card for queued offline operations (orders + competitions).
  * Tap to open the queue management sheet.
  */
 export default function PendingRequestsCard() {
@@ -15,10 +15,10 @@ export default function PendingRequestsCard() {
   if (count < 1) return null;
 
   const title = online
-    ? (syncing ? 'جاري رفع الطلبات المحفوظة...' : 'طلبات بانتظار الرفع')
-    : 'الطلبات بانتظار عودة الإنترنت';
+    ? (syncing ? 'جاري إرسال العمليات المحفوظة...' : 'طلبات بانتظار الإنترنت')
+    : 'طلبات بانتظار الإنترنت';
 
-  const meta = count === 1 ? 'طلب واحد محفوظ' : `${count} طلبات محفوظة`;
+  const meta = count === 1 ? 'عملية واحدة محفوظة' : `${count} عمليات محفوظة`;
 
   return (
     <>
@@ -26,7 +26,7 @@ export default function PendingRequestsCard() {
         type="button"
         className="pending-requests-card pending-requests-card--interactive"
         onClick={() => setSheetOpen(true)}
-        aria-label={`${title}. ${meta}. اضغط لإدارة الطلبات`}
+        aria-label={`${title}. ${meta}. اضغط لإدارة العمليات`}
         dir="rtl"
       >
         <div className="pending-requests-card__icon" aria-hidden>

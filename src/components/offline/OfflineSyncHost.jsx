@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { startPendingOrdersAutoSync } from '../../offline/pendingOrdersSync';
-import { queryKeys } from '../../lib/queryClient';
+import { refreshCachesAfterPendingSync } from '../../utils/pendingOpsRefresh';
 import { useToast } from '../../shared/Toast';
 
 /**
- * Boots the durable offline order auto-sync and surfaces toast feedback.
+ * Boots the durable offline auto-sync and surfaces toast feedback.
+ * Upload success is independent of post-sync cache refreshes (cart, competitions, etc.).
  */
 export default function OfflineSyncHost() {
   const qc = useQueryClient();
@@ -25,26 +26,31 @@ export default function OfflineSyncHost() {
 
         if (result.rateLimited) {
           toastRef.current(
-            'تم إيقاف الرفع التلقائي بسبب كثرة الطلبات. يمكنك المحاولة يدوياً لاحقاً.',
+            'تم إيقاف الإرسال التلقائي بسبب كثرة الطلبات. يمكنك المحاولة يدوياً لاحقاً.',
             'error',
           );
           return;
         }
 
         if (result.sent > 0) {
-          await qcRef.current.invalidateQueries({ queryKey: queryKeys.cart });
-          await qcRef.current.invalidateQueries({ queryKey: queryKeys.myOrders });
+          // Success first — never gate on cart/competition refresh.
           toastRef.current(
             result.sent === 1
-              ? 'تم رفع الطلب المحفوظ بنجاح'
-              : `تم رفع ${result.sent} طلبات محفوظة بنجاح`,
+              ? 'تم تنفيذ العملية المحفوظة بنجاح'
+              : `تم تنفيذ ${result.sent} عمليات محفوظة بنجاح`,
             'success',
+          );
+
+          // Best-effort refresh only. Failures must not re-queue or mark upload failed.
+          await refreshCachesAfterPendingSync(
+            qcRef.current,
+            result.results || [],
           );
         }
 
         if (result.failed > 0 && result.sent === 0 && !result.offline) {
           toastRef.current(
-            'تعذّر رفع بعض الطلبات المحفوظة. يمكنك المحاولة من بطاقة الانتظار.',
+            'تعذّر تنفيذ بعض العمليات المحفوظة. يمكنك المحاولة من بطاقة الانتظار.',
             'error',
           );
         }

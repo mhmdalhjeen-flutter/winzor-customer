@@ -19,3 +19,13 @@ export async function cancelOrder(orderId) {
   const { data } = await api.patch(`/orders/${orderId}/cancel`);
   return data;
 }
+
+export async function resolveOrderModification(orderId, payload) {
+  const { data } = await api.post(`/orders/${orderId}/resolve-modification`, payload);
+  return data;
+}
+
+export async function previewOrderReplacement(orderId, payload) {
+  const { data } = await api.post(`/orders/${orderId}/preview-replacement`, payload);
+  return data;
+}

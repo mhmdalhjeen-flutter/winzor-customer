@@ -11,8 +11,12 @@ import { useAuthGate } from '../context/AuthGateContext';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
 import { useVerificationGate } from '../context/VerificationGateContext';
 import { queryKeys } from '../lib/queryClient';
-import { commitPointsUpdate } from '../utils/pointsAnimation';
+import {
+  OFFLINE_COMPETITION_MSG,
+  submitCompetitionJoin,
+} from '../utils/competitionActions';
 import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
+import { useToast } from '../shared/Toast';
 import { useSecondTick } from '../hooks/useSecondTick';
 import CompetitionCountdownLabel, { formatCompetitionCountdown } from '../components/CompetitionCountdownLabel';
 
@@ -32,6 +36,7 @@ const CompetitionDetail = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { updateUser, user } = useAuth();
+  const { toast } = useToast();
   const { runWithAuth } = useAuthGate();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const [entries, setEntries] = useState(1);
@@ -58,6 +63,7 @@ const CompetitionDetail = () => {
   const handleJoin = async () => {
     const cost = entries * (competition.pointsPerEntry || 1);
     const prevPoints = userPoints;
+    const wasJoined = competition?.joined || competition?.hasJoined;
 
     setJoining(true);
     setJoinError('');
@@ -76,13 +82,27 @@ const CompetitionDetail = () => {
     }
 
     try {
-      const { data } = await api.post(`/competitions/${id}/join`, { entries });
-      setSuccess(true);
-      if (data.competition) {
-        qc.setQueryData(queryKeys.competition(id), { competition: data.competition });
+      const result = await submitCompetitionJoin({
+        competitionId: id,
+        entries,
+        competitionTitle: competition?.title || competition?.prizeName || null,
+        isChanceIncrease: wasJoined,
+        pointsCost: cost,
+        queryClient: qc,
+        updateUser,
+        skipCacheRefresh: true,
+      });
+
+      if (result.queuedOffline) {
+        toast(OFFLINE_COMPETITION_MSG, 'info');
+        setSuccess(true);
+        return;
       }
-      if (data.userPoints != null) {
-        commitPointsUpdate(updateUser, data.userPoints, { queryClient: qc });
+
+      const joinData = result.data || {};
+      setSuccess(true);
+      if (joinData.competition) {
+        qc.setQueryData(queryKeys.competition(id), { competition: joinData.competition });
       }
       qc.invalidateQueries({ queryKey: queryKeys.competition(id) });
       qc.invalidateQueries({ queryKey: queryKeys.competitionsList });

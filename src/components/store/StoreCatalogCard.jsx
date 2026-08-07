@@ -10,6 +10,11 @@ import { findCartRow } from '../../utils/cartHelpers';
 import { CART_VERIFICATION } from '../../utils/verificationGateConfig';
 import { normalizePurchaseMode, getDefaultPurchaseMethod } from '../../utils/purchaseMode';
 import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
+import {
+  addReplacementDraftItem,
+  removeReplacementDraftItem,
+  getReplacementDraft,
+} from '../../utils/replacementDraft';
 
 const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   item,
@@ -20,6 +25,9 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   imageSrcSet,
   detailPath,
   unavailable = false,
+  replacementMode = false,
+  replaceOrderId = null,
+  onReplacementChange = null,
 }, ref) {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -30,10 +38,22 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
 
   const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
   const defaultMethod = getDefaultPurchaseMethod(purchaseMode);
-  const qtyRow = findCartRow(cartStats, item._id, itemType, 'quantity');
-  const priceRow = findCartRow(cartStats, item._id, itemType, 'price');
-  const currentQty = qtyRow?.quantity || 0;
-  const currentAmount = priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0;
+  const normalizedType = itemType === 'offer' || itemType === 'Offer' ? 'Offer' : 'Product';
+  const draftRow = replacementMode && replaceOrderId
+    ? getReplacementDraft(replaceOrderId).find(
+      (row) => String(row.itemId) === String(item._id)
+        && row.itemType === normalizedType
+        && (row.purchaseMethod || 'quantity') === defaultMethod
+    )
+    : null;
+  const qtyRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'quantity');
+  const priceRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'price');
+  const currentQty = replacementMode
+    ? (draftRow?.quantity || 0)
+    : (qtyRow?.quantity || 0);
+  const currentAmount = replacementMode
+    ? (draftRow?.requestedAmount || 0)
+    : (priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0);
 
   const runCartAction = useCallback(async (action) => {
     setBusy(true);
@@ -56,6 +76,21 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   };
 
   const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
+    if (replacementMode && replaceOrderId) {
+      addReplacementDraftItem(replaceOrderId, {
+        itemId: item._id,
+        itemType: normalizedType,
+        purchaseMethod: purchaseMethod || 'quantity',
+        quantity,
+        requestedAmount,
+        name: title || item.name || item.title || '',
+        price: item.price ?? item.finalPrice ?? 0,
+        image: imageSrc || '',
+      });
+      toast('تمت الإضافة للبدائل', 'success');
+      onReplacementChange?.();
+      return;
+    }
     wrapAction(() => addItemToCart({
       item,
       itemType,
@@ -67,6 +102,26 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   };
 
   const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
+    if (replacementMode && replaceOrderId) {
+      const method = purchaseMethod || 'quantity';
+      if ((method === 'quantity' && (!quantity || quantity <= 0))
+        || (method === 'price' && (!requestedAmount || requestedAmount <= 0))) {
+        removeReplacementDraftItem(replaceOrderId, item._id, normalizedType, method);
+      } else {
+        addReplacementDraftItem(replaceOrderId, {
+          itemId: item._id,
+          itemType: normalizedType,
+          purchaseMethod: method,
+          quantity,
+          requestedAmount,
+          name: title || item.name || item.title || '',
+          price: item.price ?? item.finalPrice ?? 0,
+          image: imageSrc || '',
+        });
+      }
+      onReplacementChange?.();
+      return;
+    }
     wrapAction(() => updateCartItemQty({
       itemId: item._id,
       itemType,

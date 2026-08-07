@@ -1,6 +1,10 @@
 import React from 'react';
-import { MapPin, Store, Truck, Clock } from 'lucide-react';
-import { DELIVERY_METHOD_OPTIONS, DELIVERY_METHODS } from '../../utils/checkoutConstants';
+import { MapPin, Store, Truck } from 'lucide-react';
+import {
+  DELIVERY_METHOD_OPTIONS,
+  DELIVERY_METHODS,
+  getDeliveryMethodOptionsForStore,
+} from '../../utils/checkoutConstants';
 
 const ICONS = {
   [DELIVERY_METHODS.NEARBY]: MapPin,
@@ -14,7 +18,12 @@ export default function DeliveryMethodSection({
   onChange,
   onLocationChange,
   error = null,
+  store = null,
 }) {
+  const options = store
+    ? getDeliveryMethodOptionsForStore(store)
+    : DELIVERY_METHOD_OPTIONS;
+
   return (
     <section className="checkout-section" aria-labelledby="delivery-method-title">
       <h3 id="delivery-method-title" className="checkout-section__title">
@@ -22,7 +31,7 @@ export default function DeliveryMethodSection({
       </h3>
 
       <div className="checkout-options">
-        {DELIVERY_METHOD_OPTIONS.map((option) => {
+        {options.map((option) => {
           const Icon = ICONS[option.id] || MapPin;
           const selected = value === option.id;
           const disabled = !option.available;
@@ -52,13 +61,6 @@ export default function DeliveryMethodSection({
                   selected && 'checkout-option__radio--checked',
                 ].filter(Boolean).join(' ')} />
               </button>
-
-              {option.id === DELIVERY_METHODS.DELIVERY && disabled && (
-                <div className="checkout-option__soon">
-                  <Clock size={14} />
-                  <span>ستتوفر الخدمة قريباً</span>
-                </div>
-              )}
 
               {selected && option.requiresLocation && (
                 <div className="checkout-location">

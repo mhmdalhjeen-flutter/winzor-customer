@@ -2,6 +2,8 @@
 export const ORDER_STATUS_LABELS = {
   pending: 'قيد المراجعة',
   pending_review: 'قيد المراجعة',
+  modification_requested: 'يحتاج تعديلاً',
+  needs_modification: 'يحتاج تعديلاً',
   store_accepted: 'تم التأكيد',
   confirmed: 'تم التأكيد',
   preparing: 'تم التأكيد',
@@ -17,6 +19,7 @@ export const ORDER_STATUS_LABELS = {
 /** Grouped badge styles for the four main customer statuses. */
 export const ORDER_STATUS_GROUP_STYLES = {
   pending_review: { label: 'قيد المراجعة', className: 'order-status-badge--pending_review' },
+  needs_modification: { label: 'يحتاج تعديلاً', className: 'order-status-badge--needs_modification' },
   confirmed: { label: 'تم التأكيد', className: 'order-status-badge--confirmed' },
   rejected: { label: 'مرفوض', className: 'order-status-badge--rejected' },
   completed: { label: 'مكتمل', className: 'order-status-badge--completed' },
@@ -26,6 +29,8 @@ export const ORDER_STATUS_GROUP_STYLES = {
 export const ORDER_STATUS_COLORS = {
   pending: { bg: 'bg-amber-100', text: 'text-amber-800' },
   pending_review: { bg: 'bg-amber-100', text: 'text-amber-800' },
+  modification_requested: { bg: 'bg-orange-100', text: 'text-orange-800' },
+  needs_modification: { bg: 'bg-orange-100', text: 'text-orange-800' },
   store_accepted: { bg: 'bg-blue-100', text: 'text-blue-800' },
   confirmed: { bg: 'bg-blue-100', text: 'text-blue-800' },
   preparing: { bg: 'bg-blue-100', text: 'text-blue-800' },
@@ -41,6 +46,8 @@ export const ORDER_STATUS_COLORS = {
 export const ACTIVE_ORDER_STATUSES = new Set([
   'pending',
   'pending_review',
+  'modification_requested',
+  'needs_modification',
   'store_accepted',
   'confirmed',
   'preparing',
@@ -55,6 +62,7 @@ export const PAYMENT_STATUS_LABELS = {
 
 function resolveStatusGroup(status) {
   const s = String(status || '').toLowerCase();
+  if (s === 'needs_modification' || s === 'modification_requested') return 'needs_modification';
   if (s === 'pending_review' || s === 'pending') return 'pending_review';
   if (['store_accepted', 'confirmed', 'preparing', 'delivered_to_driver'].includes(s)) return 'confirmed';
   if (s === 'rejected') return 'rejected';
@@ -82,4 +90,9 @@ export function orderStatusColors(status) {
 
 export function isActiveOrder(status) {
   return ACTIVE_ORDER_STATUSES.has(status) || ACTIVE_ORDER_STATUSES.has(resolveStatusGroup(status));
+}
+
+export function needsModification(order) {
+  const status = order?.legacyStatus || order?.status;
+  return status === 'modification_requested' || status === 'needs_modification';
 }

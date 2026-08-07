@@ -1,4 +1,5 @@
 import { get, set } from 'idb-keyval';
+import api from '../api/axios';
 import {
   submitStoreOrder,
   submitAllOrders,
@@ -17,7 +18,34 @@ export const PENDING_ORDER_STATUS = {
   FAILED: 'failed',
 };
 
-/** Errors that must never be auto-retried against /cart/.../confirm */
+/** Operation types supported by the shared offline sync queue. */
+export const PENDING_OP_TYPE = {
+  STORE_ORDER: 'store_order',
+  COMPETITION_JOIN: 'competition_join',
+  COMPETITION_CHANCE: 'competition_chance',
+};
+
+export function getPendingOpType(entry) {
+  if (entry?.type) return entry.type;
+  if (entry?.competitionId) {
+    return entry.isChanceIncrease
+      ? PENDING_OP_TYPE.COMPETITION_CHANCE
+      : PENDING_OP_TYPE.COMPETITION_JOIN;
+  }
+  return PENDING_OP_TYPE.STORE_ORDER;
+}
+
+export function isStoreOrderOp(entry) {
+  return getPendingOpType(entry) === PENDING_OP_TYPE.STORE_ORDER;
+}
+
+export function isCompetitionOp(entry) {
+  const type = getPendingOpType(entry);
+  return type === PENDING_OP_TYPE.COMPETITION_JOIN
+    || type === PENDING_OP_TYPE.COMPETITION_CHANCE;
+}
+
+/** Errors that must never be auto-retried against confirm / join APIs */
 export function isNonRetryableOrderError(errOrCode) {
   const status = typeof errOrCode === 'number'
     ? errOrCode
@@ -98,7 +126,8 @@ export function isAutoRetryablePendingOrder(entry) {
 }
 
 /**
- * Enqueue a complete offline order payload for later sync.
+ * Enqueue any offline operation (store order, competition join, etc.).
+ * Legacy callers without `type` default to store_order.
  */
 export async function enqueuePendingOrder(entry) {
   const item = {
@@ -110,12 +139,36 @@ export async function enqueuePendingOrder(entry) {
     lastAttemptAt: null,
     lastStatusCode: null,
     noAutoRetry: false,
+    type: PENDING_OP_TYPE.STORE_ORDER,
     ...entry,
   };
+  item.type = getPendingOpType(item);
   const queue = await readQueue();
   queue.push(item);
   await writeQueue(queue, { type: 'enqueue', id: item.id });
   return item;
+}
+
+/**
+ * Enqueue competition join / chance-increase for later sync.
+ */
+export async function enqueuePendingCompetitionAction({
+  competitionId,
+  competitionTitle,
+  entries,
+  pointsCost,
+  isChanceIncrease = false,
+}) {
+  return enqueuePendingOrder({
+    type: isChanceIncrease
+      ? PENDING_OP_TYPE.COMPETITION_CHANCE
+      : PENDING_OP_TYPE.COMPETITION_JOIN,
+    competitionId: String(competitionId),
+    competitionTitle: competitionTitle || null,
+    entries: Math.max(1, Number(entries) || 1),
+    pointsCost: pointsCost ?? null,
+    isChanceIncrease: Boolean(isChanceIncrease),
+  });
 }
 
 export async function getPendingOrders() {
@@ -152,7 +205,7 @@ export async function updatePendingOrder(id, patch) {
   return found;
 }
 
-async function submitQueuedItem(item) {
+async function submitStoreOrderItem(item) {
   let data;
   let verificationCodes = [];
 
@@ -176,10 +229,33 @@ async function submitQueuedItem(item) {
   return { data, verificationCodes };
 }
 
+async function submitCompetitionItem(item) {
+  if (!item.competitionId) {
+    throw new Error('missing_competition_id');
+  }
+  const entries = Math.max(1, Number(item.entries) || 1);
+  // Server verifies points, deducts, and registers participation / chance increase.
+  const { data } = await api.post(`/competitions/${item.competitionId}/join`, { entries });
+  return { data, verificationCodes: [] };
+}
+
+async function submitQueuedItem(item) {
+  const type = getPendingOpType(item);
+  if (
+    type === PENDING_OP_TYPE.COMPETITION_JOIN
+    || type === PENDING_OP_TYPE.COMPETITION_CHANCE
+  ) {
+    return submitCompetitionItem(item);
+  }
+  return submitStoreOrderItem(item);
+}
+
 /**
- * Upload a single queued order. Removes it only on success.
+ * Upload a single queued operation. Removes it only on success.
+ * Post-success cache refreshes are the caller's responsibility and must not
+ * re-queue the item if they fail.
  * @param {string} id
- * @param {{ force?: boolean }} [options] force=true bypasses noAutoRetry (manual "رفع الآن")
+ * @param {{ force?: boolean }} [options] force=true bypasses noAutoRetry (manual retry)
  */
 export async function uploadPendingOrder(id, options = {}) {
   const { force = false } = options;
@@ -281,7 +357,7 @@ export async function uploadPendingOrder(id, options = {}) {
 }
 
 /**
- * Flush retryable pending orders oldest-first.
+ * Flush retryable pending operations oldest-first (creation order).
  * @param {{ forceAll?: boolean }} [options]
  */
 export async function flushPendingOrders(options = {}) {
@@ -334,7 +410,7 @@ export async function flushPendingOrders(options = {}) {
 
     if (result.rateLimited) {
       rateLimited = true;
-      // Stop the whole flush — further confirms would also 429.
+      // Stop the whole flush — further requests would also 429.
       break;
     }
 
@@ -350,6 +426,26 @@ export function getPendingOrderStoreLabel(entry) {
   if (!names.length) return 'متجر';
   if (names.length === 1) return names[0];
   return `${names[0]} +${names.length - 1}`;
+}
+
+export function getPendingOpTypeLabel(entry) {
+  switch (getPendingOpType(entry)) {
+    case PENDING_OP_TYPE.COMPETITION_JOIN:
+      return 'مشاركة في مسابقة';
+    case PENDING_OP_TYPE.COMPETITION_CHANCE:
+      return 'زيادة فرص المسابقة';
+    default:
+      return 'طلب متجر';
+  }
+}
+
+export function getPendingOpSubtitle(entry) {
+  if (isCompetitionOp(entry)) {
+    const title = entry?.competitionTitle || 'مسابقة';
+    const n = entry?.entries || 1;
+    return `${title} · ${n} مشاركة`;
+  }
+  return getPendingOrderStoreLabel(entry);
 }
 
 export function formatPendingOrderTime(createdAt) {
@@ -368,13 +464,13 @@ export function formatPendingOrderTime(createdAt) {
 
 export function getPendingOrderStatusLabel(entry, { online = true } = {}) {
   const status = entry?.status || PENDING_ORDER_STATUS.WAITING;
-  if (status === PENDING_ORDER_STATUS.UPLOADING) return 'جاري الرفع...';
+  if (status === PENDING_ORDER_STATUS.UPLOADING) return 'جاري الإرسال...';
   if (entry?.lastStatusCode === 429 || entry?.noAutoRetry) {
-    return 'فشل الرفع — أعد المحاولة يدوياً';
+    return 'فشل الإرسال — أعد المحاولة يدوياً';
   }
   if (status === PENDING_ORDER_STATUS.FAILED) {
-    return 'فشل الرفع، سيتم إعادة المحاولة تلقائياً';
+    return 'فشل الإرسال، سيتم إعادة المحاولة تلقائياً';
   }
   if (!online) return 'بانتظار الإنترنت';
-  return 'بانتظار الرفع';
+  return 'بانتظار الإرسال';
 }

@@ -13,6 +13,7 @@ import {
   PAYMENT_METHODS,
   getDeliveryMethodLabel,
   getPaymentMethodLabel,
+  getEnabledDeliveryMethodIds,
 } from '../../utils/checkoutConstants';
 import {
   submitStoreOrder,
@@ -136,6 +137,18 @@ export default function OrderReview() {
       updateDraft(primaryStoreId, { paymentMethod: enabled[0] });
     }
   }, [storeData, isAllMode, draft.paymentMethod, primaryStoreId, updateDraft]);
+
+  useEffect(() => {
+    if (!storeData || isAllMode) return;
+    const enabledIds = getEnabledDeliveryMethodIds(storeData);
+    if (!enabledIds.length) return;
+    if (!enabledIds.includes(draft.deliveryMethod)) {
+      updateDraft(primaryStoreId, {
+        deliveryMethod: enabledIds[0],
+        ...(enabledIds[0] !== DELIVERY_METHODS.NEARBY ? { locationDetails: draft.locationDetails } : {}),
+      });
+    }
+  }, [storeData, isAllMode, draft.deliveryMethod, draft.locationDetails, primaryStoreId, updateDraft]);
 
   const handleDraftChange = useCallback((patch) => {
     updateDraft(primaryStoreId, patch);
@@ -303,6 +316,7 @@ export default function OrderReview() {
       // Offline: save the complete order locally and sync later.
       if (!isBrowserOnline()) {
         await enqueuePendingOrder({
+          type: 'store_order',
           mode: isAllMode ? 'all' : 'single',
           storeId: isAllMode ? null : String(storeId),
           storeName: storeName || null,
@@ -358,9 +372,6 @@ export default function OrderReview() {
         verificationCodes = buildVerificationEntriesFromConfirm(data, storeName);
       }
 
-      await qc.invalidateQueries({ queryKey: queryKeys.cart });
-      await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
-
       const addedToDelivery = !isAllMode
         && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
         && hasActiveSession;
@@ -371,6 +382,16 @@ export default function OrderReview() {
         addedToDelivery,
         orderId: data?.order?.id || data?.order?._id || null,
       });
+
+      // Best-effort cart refresh — must not undo a successful confirm.
+      try {
+        await Promise.allSettled([
+          qc.invalidateQueries({ queryKey: queryKeys.cart }),
+          qc.invalidateQueries({ queryKey: queryKeys.myOrders }),
+        ]);
+      } catch {
+        /* ignore */
+      }
     } catch (err) {
       // Never auto-queue or auto-retry rate-limited confirms.
       if (err?.response?.status === 429) {
@@ -388,6 +409,7 @@ export default function OrderReview() {
       if (isNetworkFail) {
         try {
           await enqueuePendingOrder({
+            type: 'store_order',
             mode: isAllMode ? 'all' : 'single',
             storeId: isAllMode ? null : String(storeId),
             storeName: storeName || null,
@@ -627,6 +649,7 @@ export default function OrderReview() {
         <DeliveryMethodPicker
           value={draft.deliveryMethod}
           onSelect={handleDeliverySelect}
+          store={isAllMode ? null : storeData}
         />
       </CheckoutBottomSheet>
 

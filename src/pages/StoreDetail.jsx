@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronRight, MapPin, Phone, MessageCircle, Bell,
@@ -23,6 +23,7 @@ import { recordVisitedStore } from '../utils/visitedStores';
 import { warmStoreDetailImages } from '../utils/cacheImages';
 import { formatPriceWithUnit } from '../utils/currency';
 import { getOfferPricing } from '../components/OfferPriceDisplay';
+import { getReplacementDraftCount } from '../utils/replacementDraft';
 import '../styles/storeDetail.css';
 
 /** Match item by store-specific category id */
@@ -40,6 +41,9 @@ function matchesSearch(text, query) {
 const StoreDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const replaceFor = searchParams.get('replaceFor') || '';
+  const replacementMode = Boolean(replaceFor);
   const { toast } = useToast();
   const { isAuth, user } = useAuth();
   const { runWithAuth } = useAuthGate();
@@ -52,6 +56,7 @@ const StoreDetail = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleSection, setVisibleSection] = useState('offers');
+  const [replaceTick, setReplaceTick] = useState(0);
 
   const offersSectionRef = useRef(null);
   const productsSectionRef = useRef(null);
@@ -236,11 +241,25 @@ const StoreDetail = () => {
   const isOwner = isAuth && user && String(store.owner?._id || store.owner) === String(user._id || user.id);
   const locationLabel = [store.region, store.subRegion].filter(Boolean).join(' · ');
   const showFloatingJump = filteredProducts.length > 0 || filteredOffers.length > 0;
+  const replaceCount = replacementMode
+    ? getReplacementDraftCount(replaceFor) + (replaceTick * 0)
+    : 0;
+  // replaceTick forces re-read of session draft after catalog changes
+  void replaceTick;
+
+  const onReplacementChange = () => setReplaceTick((n) => n + 1);
 
   return (
-    <div className="store-detail-page" dir="rtl">
+    <div className={`store-detail-page${replacementMode ? ' store-detail-page--replace' : ''}`} dir="rtl">
       {isFetching && data && (
         <p className="store-detail-fetching">جاري التحديث...</p>
+      )}
+
+      {replacementMode && (
+        <div className="store-replace-banner">
+          <strong>وضع استبدال المنتجات</strong>
+          <p>اختر بدائل للمنتجات غير المتوفرة من هذا المتجر، ثم اضغط متابعة.</p>
+        </div>
       )}
 
       {/* Full-width store header */}
@@ -443,6 +462,9 @@ const StoreDetail = () => {
                     imageSrcSet={cloudinarySrcSet(offer?.image, [400, 800])}
                     detailPath={`/offer/${offer._id}`}
                     unavailable={offer.isActive === false}
+                    replacementMode={replacementMode}
+                    replaceOrderId={replaceFor || null}
+                    onReplacementChange={onReplacementChange}
                   />
                 );
               })
@@ -476,6 +498,9 @@ const StoreDetail = () => {
                     imageSrcSet={cloudinarySrcSet(product?.image, [400, 800])}
                     detailPath={`/product/${product._id}`}
                     unavailable={product.isActive === false}
+                    replacementMode={replacementMode}
+                    replaceOrderId={replaceFor || null}
+                    onReplacementChange={onReplacementChange}
                   />
                 );
               })

@@ -47,7 +47,7 @@ export default function NetworkStatusBanner() {
 
   const isOffline = phase === 'offline';
   const reconnectMessage = count > 0
-    ? '🟢 تم الاتصال بالإنترنت، سيتم إرسال طلباتك المحفوظة تلقائياً.'
+    ? '🟢 تم الاتصال بالإنترنت، سيتم تنفيذ العمليات المحفوظة تلقائياً.'
     : '🟢 تم الاتصال بالإنترنت';
 
   return (

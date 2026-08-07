@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { CloudOff, Loader2, Store, Trash2, Upload } from 'lucide-react';
+import { CloudOff, Loader2, Store, Trophy, Trash2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import CheckoutBottomSheet from '../checkout/CheckoutBottomSheet';
 import { useNetworkStatus, usePendingOrders } from '../../hooks/useOfflineSupport';
 import {
   formatPendingOrderTime,
+  getPendingOpSubtitle,
+  getPendingOpTypeLabel,
   getPendingOrderStatusLabel,
-  getPendingOrderStoreLabel,
+  isCompetitionOp,
   PENDING_ORDER_STATUS,
 } from '../../offline/pendingOrdersQueue';
-import { queryKeys } from '../../lib/queryClient';
+import { refreshCachesAfterPendingSync } from '../../utils/pendingOpsRefresh';
 import { useToast } from '../../shared/Toast';
 
 function StatusPill({ entry, online }) {
@@ -29,6 +31,13 @@ function StatusPill({ entry, online }) {
       {label}
     </span>
   );
+}
+
+function OpIcon({ entry }) {
+  if (isCompetitionOp(entry)) {
+    return <Trophy size={15} strokeWidth={2.25} />;
+  }
+  return <Store size={15} strokeWidth={2.25} />;
 }
 
 export default function PendingOrdersSheet({ open, onClose }) {
@@ -54,9 +63,9 @@ export default function PendingOrdersSheet({ open, onClose }) {
     try {
       const result = await uploadOne(id);
       if (result.ok) {
-        await qc.invalidateQueries({ queryKey: queryKeys.cart });
-        await qc.invalidateQueries({ queryKey: queryKeys.myOrders });
-        toast('تم رفع الطلب بنجاح', 'success');
+        toast('تم تنفيذ العملية بنجاح', 'success');
+        // Best-effort only — upload already removed the item from the queue.
+        await refreshCachesAfterPendingSync(qc, [result]);
         if (items.length <= 1) onClose?.();
       } else if (result.offline) {
         toast('لا يوجد اتصال بالإنترنت حالياً', 'error');
@@ -64,7 +73,7 @@ export default function PendingOrdersSheet({ open, onClose }) {
         toast('تم تجاوز حد الطلبات. انتظر قليلاً ثم حاول مرة أخرى.', 'error');
       } else {
         toast(
-          result.error || 'فشل رفع الطلب. يمكنك إعادة المحاولة يدوياً',
+          result.error || 'فشل تنفيذ العملية. يمكنك إعادة المحاولة يدوياً',
           'error',
         );
       }
@@ -78,7 +87,7 @@ export default function PendingOrdersSheet({ open, onClose }) {
     try {
       await cancelOne(id);
       setConfirmId(null);
-      toast('تم إلغاء الطلب المحفوظ. السلة ما زالت تحتوي على العناصر إن وُجدت.', 'info');
+      toast('تم إلغاء العملية المحفوظة.', 'info');
       if (items.length <= 1) onClose?.();
     } finally {
       setBusyId(null);
@@ -88,15 +97,15 @@ export default function PendingOrdersSheet({ open, onClose }) {
   return (
     <CheckoutBottomSheet
       open={open}
-      title="الطلبات بانتظار عودة الإنترنت"
+      title="طلبات بانتظار الإنترنت"
       onClose={onClose}
     >
       <div className="pending-orders-sheet" dir="rtl">
         {!items.length ? (
-          <p className="pending-orders-sheet__empty">لا توجد طلبات بانتظار الرفع</p>
+          <p className="pending-orders-sheet__empty">لا توجد عمليات بانتظار الإرسال</p>
         ) : (
           <ul className="pending-orders-sheet__list">
-            {items.map((entry, index) => {
+            {items.map((entry) => {
               const uploading = activeUploadId === entry.id
                 || entry.status === PENDING_ORDER_STATUS.UPLOADING
                 || busyId === entry.id;
@@ -106,15 +115,15 @@ export default function PendingOrdersSheet({ open, onClose }) {
                 <li key={entry.id} className="pending-orders-sheet__item">
                   <div className="pending-orders-sheet__item-head">
                     <div className="pending-orders-sheet__item-icon" aria-hidden>
-                      <Store size={15} strokeWidth={2.25} />
+                      <OpIcon entry={entry} />
                     </div>
                     <div className="pending-orders-sheet__item-meta">
                       <p className="pending-orders-sheet__item-title">
-                        طلب #{index + 1}
+                        {getPendingOpTypeLabel(entry)}
                         <span className="pending-orders-sheet__item-id">{entry.id}</span>
                       </p>
                       <p className="pending-orders-sheet__item-store">
-                        {getPendingOrderStoreLabel(entry)}
+                        {getPendingOpSubtitle(entry)}
                       </p>
                       <p className="pending-orders-sheet__item-time">
                         {formatPendingOrderTime(entry.createdAt)}
@@ -126,7 +135,7 @@ export default function PendingOrdersSheet({ open, onClose }) {
 
                   {confirming ? (
                     <div className="pending-orders-sheet__confirm">
-                      <p>هل تريد إلغاء هذا الطلب المحفوظ؟</p>
+                      <p>هل تريد إلغاء هذه العملية المحفوظة؟</p>
                       <div className="pending-orders-sheet__actions">
                         <button
                           type="button"
@@ -157,12 +166,12 @@ export default function PendingOrdersSheet({ open, onClose }) {
                         {uploading ? (
                           <>
                             <Loader2 size={14} className="pending-orders-sheet__status-spin" />
-                            جاري الرفع...
+                            جاري الإرسال...
                           </>
                         ) : (
                           <>
                             <Upload size={14} />
-                            رفع الآن
+                            إرسال الآن
                           </>
                         )}
                       </button>
@@ -173,7 +182,7 @@ export default function PendingOrdersSheet({ open, onClose }) {
                         onClick={() => setConfirmId(entry.id)}
                       >
                         <Trash2 size={14} />
-                        إلغاء الطلب
+                        إلغاء
                       </button>
                     </div>
                   )}
@@ -186,7 +195,7 @@ export default function PendingOrdersSheet({ open, onClose }) {
         {!online && items.length > 0 && (
           <p className="pending-orders-sheet__hint">
             <CloudOff size={14} />
-            بمجرد عودة الإنترنت سيتم رفع الطلبات تلقائياً.
+            بمجرد عودة الإنترنت سيتم تنفيذ العمليات تلقائياً.
           </p>
         )}
       </div>

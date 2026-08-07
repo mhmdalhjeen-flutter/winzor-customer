@@ -2,14 +2,16 @@ import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Medal, Users, Clock, Loader2, X, Trophy, MapPin, Coins, CheckCircle2, Minus, Plus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useVerificationGate } from '../context/VerificationGateContext';
 import { useCompetitionsList } from '../hooks/useCompetitionsList';
 import { useSecondTick } from '../hooks/useSecondTick';
-import { queryKeys } from '../lib/queryClient';
-import { commitPointsUpdate } from '../utils/pointsAnimation';
+import {
+  OFFLINE_COMPETITION_MSG,
+  submitCompetitionJoin,
+} from '../utils/competitionActions';
 import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
+import { useToast } from '../shared/Toast';
 import CompetitionCountdownLabel, { formatCompetitionCountdown } from '../components/CompetitionCountdownLabel';
 
 const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
@@ -18,6 +20,7 @@ const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const { updateUser } = useAuth();
+  const { toast } = useToast();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const qc = useQueryClient();
 
@@ -30,23 +33,34 @@ const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
   const cost = entries * (competition.pointsPerEntry || 1);
 
   const handleJoin = async () => {
-    const cost = entries * (competition.pointsPerEntry || 1);
+    const joinCost = entries * (competition.pointsPerEntry || 1);
     const prevPoints = userPoints;
 
     setJoining(true);
     setError('');
 
-    updateUser({ points: Math.max(0, prevPoints - cost) });
+    updateUser({ points: Math.max(0, prevPoints - joinCost) });
 
     try {
-      const { data } = await api.post(`/competitions/${competition._id}/join`, { entries });
-      setSuccess(true);
-      if (data.userPoints != null) {
-        commitPointsUpdate(updateUser, data.userPoints, { queryClient: qc });
+      const result = await submitCompetitionJoin({
+        competitionId: competition._id,
+        entries,
+        competitionTitle: competition.title || competition.prizeName || null,
+        isChanceIncrease: joined,
+        pointsCost: joinCost,
+        queryClient: qc,
+        updateUser,
+      });
+
+      if (result.queuedOffline) {
+        toast(OFFLINE_COMPETITION_MSG, 'info');
+        setSuccess(true);
+        onJoined?.(competition);
+        return;
       }
-      qc.invalidateQueries({ queryKey: queryKeys.competitionsList });
-      qc.invalidateQueries({ queryKey: queryKeys.competitionsFeatured });
-      onJoined?.(data.competition);
+
+      setSuccess(true);
+      onJoined?.(result.data?.competition);
     } catch (err) {
       updateUser({ points: prevPoints });
       if (handleApiVerificationError(err, handleJoin)) return;

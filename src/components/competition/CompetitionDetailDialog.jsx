@@ -5,14 +5,16 @@ import {
   Minus, Plus, Loader2, CalendarDays,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthGate } from '../../context/AuthGateContext';
 import { AUTH_GATE_MESSAGES } from '../../utils/authGateMessages';
 import { useVerificationGate } from '../../context/VerificationGateContext';
-import { queryKeys } from '../../lib/queryClient';
-import { commitPointsUpdate } from '../../utils/pointsAnimation';
+import {
+  OFFLINE_COMPETITION_MSG,
+  submitCompetitionJoin,
+} from '../../utils/competitionActions';
 import { resolveImageUrl, cloudinarySrcSet } from '../../utils/mediaUrl';
+import { useToast } from '../../shared/Toast';
 import { useSecondTick } from '../../hooks/useSecondTick';
 import CompetitionCountdownLabel, { formatCompetitionCountdown } from '../CompetitionCountdownLabel';
 
@@ -50,6 +52,7 @@ export default function CompetitionDetailDialog({
   onUpdate,
 }) {
   const { updateUser } = useAuth();
+  const { toast } = useToast();
   const { runWithAuth } = useAuthGate();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const qc = useQueryClient();
@@ -94,6 +97,7 @@ export default function CompetitionDetailDialog({
     const joinCost = entries * (competition.pointsPerEntry || 1);
     const prevCompetition = competition;
     const prevPoints = userPoints;
+    const wasJoined = competition.joined || competition.hasJoined;
 
     setJoining(true);
     setJoinError('');
@@ -109,12 +113,25 @@ export default function CompetitionDetailDialog({
     updateUser({ points: Math.max(0, prevPoints - joinCost) });
 
     try {
-      const { data } = await api.post(`/competitions/${competition._id}/join`, { entries });
-      setCompetition(data.competition);
-      setUserPoints(data.userPoints);
-      commitPointsUpdate(updateUser, data.userPoints, { queryClient: qc });
-      qc.invalidateQueries({ queryKey: queryKeys.competitionsList });
-      qc.invalidateQueries({ queryKey: queryKeys.competitionsFeatured });
+      const result = await submitCompetitionJoin({
+        competitionId: competition._id,
+        entries,
+        competitionTitle: competition.title || competition.prizeName || null,
+        isChanceIncrease: wasJoined,
+        pointsCost: joinCost,
+        queryClient: qc,
+        updateUser,
+      });
+
+      if (result.queuedOffline) {
+        toast(OFFLINE_COMPETITION_MSG, 'info');
+        setSuccess(true);
+        return;
+      }
+
+      const data = result.data || {};
+      if (data.competition) setCompetition(data.competition);
+      if (data.userPoints != null) setUserPoints(data.userPoints);
       onUpdate?.(data.competition, data.userPoints);
       setSuccess(true);
     } catch (err) {

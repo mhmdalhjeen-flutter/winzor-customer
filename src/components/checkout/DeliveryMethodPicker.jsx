@@ -1,6 +1,10 @@
 import React from 'react';
-import { MapPin, Store, Truck, Clock, Check } from 'lucide-react';
-import { DELIVERY_METHOD_OPTIONS, DELIVERY_METHODS } from '../../utils/checkoutConstants';
+import { MapPin, Store, Truck, Check } from 'lucide-react';
+import {
+  DELIVERY_METHOD_OPTIONS,
+  DELIVERY_METHODS,
+  getDeliveryMethodOptionsForStore,
+} from '../../utils/checkoutConstants';
 
 const ICONS = {
   [DELIVERY_METHODS.NEARBY]: MapPin,
@@ -8,10 +12,22 @@ const ICONS = {
   [DELIVERY_METHODS.DELIVERY]: Truck,
 };
 
-export default function DeliveryMethodPicker({ value, onSelect }) {
+export default function DeliveryMethodPicker({ value, onSelect, store = null }) {
+  const options = store
+    ? getDeliveryMethodOptionsForStore(store)
+    : DELIVERY_METHOD_OPTIONS;
+
+  if (!options.length) {
+    return (
+      <p className="checkout-picker-empty">
+        لا توجد طرق استلام متاحة لدى هذا المتجر حالياً.
+      </p>
+    );
+  }
+
   return (
     <ul className="checkout-picker-list" role="listbox" aria-label="طريقة الاستلام">
-      {DELIVERY_METHOD_OPTIONS.map((option) => {
+      {options.map((option) => {
         const Icon = ICONS[option.id] || MapPin;
         const selected = value === option.id;
         const disabled = !option.available;
@@ -40,12 +56,6 @@ export default function DeliveryMethodPicker({ value, onSelect }) {
               {selected && (
                 <span className="checkout-picker-item__check" aria-hidden>
                   <Check size={16} strokeWidth={3} />
-                </span>
-              )}
-              {option.id === DELIVERY_METHODS.DELIVERY && disabled && (
-                <span className="checkout-picker-item__badge">
-                  <Clock size={12} />
-                  قريباً
                 </span>
               )}
             </button>
