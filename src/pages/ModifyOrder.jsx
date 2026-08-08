@@ -1,272 +1,609 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Loader2, MapPin, Package } from 'lucide-react';
-import { queryKeys } from '../lib/queryClient';
-import { fetchOrderById, resolveOrderModification } from '../services/orderService';
-import { needsModification } from '../utils/orderStatus';
-import { isSimplePaymentMethod, isDigitalPaymentMethod } from '../utils/storePaymentHelpers';
-import { DELIVERY_METHODS, getDeliveryMethodLabel } from '../utils/checkoutConstants';
-import DeliveryMethodPicker from '../components/checkout/DeliveryMethodPicker';
-import { clearReplacementDraft } from '../utils/replacementDraft';
-import { formatPrice } from '../utils/currency';
-import { getOrderTotal, getOrderItemSubtotal } from '../utils/orderHelpers';
-import { useToast } from '../shared/Toast';
-import '../styles/orders.css';
-import '../styles/checkout.css';
-
-function toUiPaymentMethod(method) {
-  if (method === 'bank') return 'bank_palestine';
-  return method;
-}
-
-function getStoreId(order) {
-  return order?.storeId || order?.store?._id || order?.store;
-}
-
-export default function ModifyOrder() {
-  const { orderId } = useParams();
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { toast } = useToast();
-
-  const [deliveryMethod, setDeliveryMethod] = useState('');
-  const [locationDetails, setLocationDetails] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const { data: order, isLoading, isError, refetch } = useQuery({
-    queryKey: queryKeys.orderDetail(orderId),
-    queryFn: () => fetchOrderById(orderId),
-    enabled: Boolean(orderId),
-  });
-
-  const mod = order?.modificationRequest;
-  const reason = mod?.reason;
-  const storeId = getStoreId(order);
-  const paymentMethod = toUiPaymentMethod(order?.paymentMethod);
-  const flexible = isSimplePaymentMethod(paymentMethod);
-  const digital = isDigitalPaymentMethod(paymentMethod);
-
-  const unavailableItems = useMemo(() => {
-    if (mod?.unavailableItems?.length) return mod.unavailableItems;
-    const indexes = new Set((mod?.unavailableItemIndexes || []).map(Number));
-    return (order?.items || [])
-      .map((item, idx) => (indexes.has(idx) ? { ...item, index: idx } : null))
-      .filter(Boolean);
-  }, [mod, order]);
-
-  const availableReplacementAmount = useMemo(() => {
-    if (mod?.availableReplacementAmount != null) return mod.availableReplacementAmount;
-    return unavailableItems.reduce((sum, item) => sum + getOrderItemSubtotal(item), 0);
-  }, [mod, unavailableItems]);
-
-  const currentOrderTotal = getOrderTotal(order);
-
-  const deliveryOptionsStore = order?.store && typeof order.store === 'object'
-    ? order.store
-    : null;
-
-  const filteredDeliverySelect = (methodId) => {
-    if (methodId === DELIVERY_METHODS.NEARBY || methodId === 'nearby_store') {
-      toast('يرجى اختيار طريقة توصيل أخرى — المنطقة بعيدة عن المتجر', 'error');
-      return;
-    }
-    setDeliveryMethod(methodId);
-  };
-
-  const afterSuccess = async (message, updatedOrder) => {
-    toast(message || 'تم تحديث الطلب', 'success');
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: queryKeys.myOrders }),
-      qc.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) }),
-    ]);
-    const method = updatedOrder?.deliveryMethod || deliveryMethod;
-    if (method === DELIVERY_METHODS.DELIVERY || method === 'delivery') {
-      navigate('/delivery/confirm', { replace: true });
-    } else {
-      navigate(`/orders/${orderId}`, { replace: true });
-    }
-  };
-
-  const submitDeliveryChange = async () => {
-    if (!deliveryMethod) {
-      toast('اختر طريقة التوصيل', 'error');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const res = await resolveOrderModification(orderId, {
-        action: 'change_delivery',
-        deliveryMethod,
-        deliveryAddress: locationDetails,
-        locationDetails,
-      });
-      await afterSuccess(res.message, res.order);
-    } catch (err) {
-      toast(err.response?.data?.message || 'تعذّر تحديث طريقة التوصيل', 'error');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const submitRemoveUnavailable = async () => {
-    if (!window.confirm('إزالة المنتجات غير المتوفرة من الطلب؟')) return;
-    setSubmitting(true);
-    try {
-      const res = await resolveOrderModification(orderId, { action: 'remove_unavailable' });
-      await afterSuccess(res.message, res.order);
-    } catch (err) {
-      toast(err.response?.data?.message || 'تعذّر تحديث الطلب', 'error');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const startReplacement = () => {
-    clearReplacementDraft(orderId);
-    navigate(`/store/${storeId}?replaceFor=${orderId}`);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="orders-loading" dir="rtl">
-        <Loader2 className="animate-spin text-primary" size={28} />
-      </div>
-    );
-  }
-
-  if (isError || !order) {
-    return (
-      <div className="orders-error" dir="rtl">
-        <p>تعذّر تحميل الطلب</p>
-        <button type="button" className="orders-page__retry-btn" onClick={() => refetch()}>
-          إعادة المحاولة
-        </button>
-      </div>
-    );
-  }
-
-  if (!needsModification(order)) {
-    return (
-      <div className="orders-empty" dir="rtl">
-        <p>هذا الطلب لا يحتاج تعديلاً حالياً</p>
-        <button type="button" className="orders-empty__cta" onClick={() => navigate(`/orders/${orderId}`)}>
-          عرض الطلب
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="orders-page modify-order-page text-right" dir="rtl">
-      <header className="orders-page__header">
-        <button type="button" className="orders-page__back" onClick={() => navigate(-1)}>
-          <ArrowRight size={14} />
-          رجوع
-        </button>
-        <h1 className="orders-page__title">تعديل الطلب</h1>
-      </header>
-
-      <div className="modify-order-banner">
-        <strong>مطلوب منك تعديل الطلب</strong>
-        <p>{mod?.message || 'يرجى تعديل الطلب للمتابعة'}</p>
-      </div>
-
-      {reason === 'area_too_far' && (
-        <section className="modify-order-section">
-          <h2 className="modify-order-section__title">
-            <MapPin size={16} />
-            تغيير طريقة التوصيل
-          </h2>
-          <DeliveryMethodPicker
-            value={deliveryMethod}
-            onSelect={filteredDeliverySelect}
-            store={deliveryOptionsStore}
-          />
-          {(deliveryMethod === DELIVERY_METHODS.DELIVERY || deliveryMethod === DELIVERY_METHODS.NEARBY) && (
-            <label className="checkout-notes-field" style={{ marginTop: 12 }}>
-              <span>تفاصيل الموقع (اختياري)</span>
-              <textarea
-                value={locationDetails}
-                onChange={(e) => setLocationDetails(e.target.value)}
-                rows={2}
-                placeholder="الحي، الشارع، نقطة دالة..."
-              />
-            </label>
-          )}
-          {deliveryMethod && (
-            <p className="modify-order-hint">
-              الطريقة المختارة: {getDeliveryMethodLabel(deliveryMethod)}
-            </p>
-          )}
-          <button
-            type="button"
-            className="modify-order-primary"
-            disabled={submitting || !deliveryMethod}
-            onClick={submitDeliveryChange}
-          >
-            {submitting ? 'جارٍ الحفظ...' : 'تأكيد طريقة التوصيل'}
-          </button>
-        </section>
-      )}
-
-      {reason === 'items_unavailable' && (
-        <section className="modify-order-section">
-          <h2 className="modify-order-section__title">
-            <Package size={16} />
-            المنتجات غير المتوفرة
-          </h2>
-
-          <div className="replace-summary">
-            <div className="replace-summary__row">
-              <span>إجمالي الطلب الحالي</span>
-              <strong>{formatPrice(currentOrderTotal)}</strong>
-            </div>
-            <div className="replace-summary__row">
-              <span>المبلغ المتاح للاستبدال</span>
-              <strong>{formatPrice(availableReplacementAmount)}</strong>
-            </div>
-          </div>
-
-          <ul className="modify-order-items">
-            {unavailableItems.map((item, idx) => (
-              <li key={`${item.item || item.index}-${idx}`} className="modify-order-items__row">
-                <span>{item.name || item.productName || 'منتج'}</span>
-                <span className="modify-order-items__meta">
-                  ×{item.quantity || 1}
-                  {` · ${formatPrice(getOrderItemSubtotal(item))}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="modify-order-actions">
-            {flexible && (
-              <button
-                type="button"
-                className="modify-order-secondary"
-                disabled={submitting}
-                onClick={submitRemoveUnavailable}
-              >
-                إزالة غير المتوفر والمتابعة
-              </button>
-            )}
-            <button
-              type="button"
-              className="modify-order-primary"
-              disabled={submitting || !storeId}
-              onClick={startReplacement}
-            >
-              {digital ? 'استبدال غير المتوفر' : 'استبدال المنتجات'}
-            </button>
-            {digital && (
-              <p className="modify-order-hint">
-                تم الدفع مسبقاً — اختر بدائل للمنتجات غير المتوفرة. إن زاد المبلغ سيُطلب منك دفع الفرق.
-              </p>
-            )}
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
+import { useMemo, useState } from 'react';
+
+import { useNavigate, useParams } from 'react-router-dom';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { ArrowRight, Loader2, MapPin, Package } from 'lucide-react';
+
+import { queryKeys } from '../lib/queryClient';
+
+import { fetchOrderById } from '../services/orderService';
+
+import {
+  submitOrderModification,
+  markOrderModificationPendingLocally,
+} from '../utils/orderModificationActions';
+
+import { needsModification } from '../utils/orderStatus';
+
+import { isSimplePaymentMethod, isDigitalPaymentMethod } from '../utils/storePaymentHelpers';
+
+import { DELIVERY_METHODS, getDeliveryMethodLabel } from '../utils/checkoutConstants';
+
+import DeliveryMethodPicker from '../components/checkout/DeliveryMethodPicker';
+
+import { clearReplacementDraft } from '../utils/replacementDraft';
+
+import { formatPrice } from '../utils/currency';
+
+import { getOrderTotal, getOrderItemSubtotal } from '../utils/orderHelpers';
+
+import { useToast } from '../shared/Toast';
+
+import '../styles/orders.css';
+
+import '../styles/checkout.css';
+
+
+
+function toUiPaymentMethod(method) {
+
+  if (method === 'bank') return 'bank_palestine';
+
+  return method;
+
+}
+
+
+
+function getStoreId(order) {
+
+  return order?.storeId || order?.store?._id || order?.store;
+
+}
+
+
+
+export default function ModifyOrder() {
+
+  const { orderId } = useParams();
+
+  const navigate = useNavigate();
+
+  const qc = useQueryClient();
+
+  const { toast } = useToast();
+
+
+
+  const [deliveryMethod, setDeliveryMethod] = useState('');
+
+  const [locationDetails, setLocationDetails] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+
+
+
+  const { data: order, isLoading, isError, refetch } = useQuery({
+
+    queryKey: queryKeys.orderDetail(orderId),
+
+    queryFn: () => fetchOrderById(orderId),
+
+    enabled: Boolean(orderId),
+
+  });
+
+
+
+  const mod = order?.modificationRequest;
+
+  const reason = mod?.reason;
+
+  const storeId = getStoreId(order);
+
+  const paymentMethod = toUiPaymentMethod(order?.paymentMethod);
+
+  const flexible = isSimplePaymentMethod(paymentMethod);
+
+  const digital = isDigitalPaymentMethod(paymentMethod);
+
+
+
+  const unavailableItems = useMemo(() => {
+
+    if (mod?.unavailableItems?.length) return mod.unavailableItems;
+
+    const indexes = new Set((mod?.unavailableItemIndexes || []).map(Number));
+
+    return (order?.items || [])
+
+      .map((item, idx) => (indexes.has(idx) ? { ...item, index: idx } : null))
+
+      .filter(Boolean);
+
+  }, [mod, order]);
+
+
+
+  const availableReplacementAmount = useMemo(() => {
+
+    if (mod?.availableReplacementAmount != null) return mod.availableReplacementAmount;
+
+    return unavailableItems.reduce((sum, item) => sum + getOrderItemSubtotal(item), 0);
+
+  }, [mod, unavailableItems]);
+
+
+
+  const currentOrderTotal = getOrderTotal(order);
+
+
+
+  const deliveryOptionsStore = order?.store && typeof order.store === 'object'
+
+    ? order.store
+
+    : null;
+
+
+
+  const filteredDeliverySelect = (methodId) => {
+
+    if (methodId === DELIVERY_METHODS.NEARBY || methodId === 'nearby_store') {
+
+      toast('يرجى اختيار طريقة توصيل أخرى — المنطقة بعيدة عن المتجر', 'error');
+
+      return;
+
+    }
+
+    setDeliveryMethod(methodId);
+
+  };
+
+
+
+  const afterSuccess = async ({ message, order: updatedOrder, queuedOffline }) => {
+
+    toast(message, queuedOffline ? 'info' : 'success');
+
+    if (queuedOffline) {
+
+      markOrderModificationPendingLocally(qc, orderId);
+
+    } else {
+
+      await Promise.all([
+
+        qc.invalidateQueries({ queryKey: queryKeys.myOrders }),
+
+        qc.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) }),
+
+      ]);
+
+    }
+
+    const method = updatedOrder?.deliveryMethod || deliveryMethod;
+
+    if (method === DELIVERY_METHODS.DELIVERY || method === 'delivery') {
+
+      navigate('/delivery/confirm', { replace: true });
+
+    } else {
+
+      navigate(`/orders/${orderId}`, { replace: true });
+
+    }
+
+  };
+
+
+
+  const submitDeliveryChange = async () => {
+
+    if (!deliveryMethod) {
+
+      toast('اختر طريقة التوصيل', 'error');
+
+      return;
+
+    }
+
+    setSubmitting(true);
+
+    try {
+
+      const res = await submitOrderModification({
+
+        order,
+
+        action: 'change_delivery',
+
+        payload: {
+
+          deliveryMethod,
+
+          deliveryAddress: locationDetails,
+
+          locationDetails,
+
+        },
+
+        summary: { deliveryMethod, locationDetails },
+
+      });
+
+      await afterSuccess({
+
+        message: res.message,
+
+        order: res.data?.order || { deliveryMethod },
+
+        queuedOffline: res.queuedOffline,
+
+      });
+
+    } catch (err) {
+
+      toast(
+
+        err.alreadyQueued
+
+          ? err.message
+
+          : (err.response?.data?.message || 'تعذّر تحديث طريقة التوصيل'),
+
+        'error',
+
+      );
+
+    } finally {
+
+      setSubmitting(false);
+
+    }
+
+  };
+
+
+
+  const submitRemoveUnavailable = async () => {
+
+    if (!window.confirm('إزالة المنتجات غير المتوفرة من الطلب؟')) return;
+
+    setSubmitting(true);
+
+    try {
+
+      const res = await submitOrderModification({
+
+        order,
+
+        action: 'remove_unavailable',
+
+        summary: { removedCount: unavailableItems.length },
+
+      });
+
+      await afterSuccess({
+
+        message: res.message,
+
+        order: res.data?.order,
+
+        queuedOffline: res.queuedOffline,
+
+      });
+
+    } catch (err) {
+
+      toast(
+
+        err.alreadyQueued
+
+          ? err.message
+
+          : (err.response?.data?.message || 'تعذّر تحديث الطلب'),
+
+        'error',
+
+      );
+
+    } finally {
+
+      setSubmitting(false);
+
+    }
+
+  };
+
+
+
+  const startReplacement = () => {
+
+    clearReplacementDraft(orderId);
+
+    navigate(`/store/${storeId}?replaceFor=${orderId}`);
+
+  };
+
+
+
+  if (isLoading) {
+
+    return (
+
+      <div className="orders-loading" dir="rtl">
+
+        <Loader2 className="animate-spin text-primary" size={28} />
+
+      </div>
+
+    );
+
+  }
+
+
+
+  if (isError || !order) {
+
+    return (
+
+      <div className="orders-error" dir="rtl">
+
+        <p>تعذّر تحميل الطلب</p>
+
+        <button type="button" className="orders-page__retry-btn" onClick={() => refetch()}>
+
+          إعادة المحاولة
+
+        </button>
+
+      </div>
+
+    );
+
+  }
+
+
+
+  if (!needsModification(order)) {
+
+    return (
+
+      <div className="orders-empty" dir="rtl">
+
+        <p>هذا الطلب لا يحتاج تعديلاً حالياً</p>
+
+        <button type="button" className="orders-empty__cta" onClick={() => navigate(`/orders/${orderId}`)}>
+
+          عرض الطلب
+
+        </button>
+
+      </div>
+
+    );
+
+  }
+
+
+
+  return (
+
+    <div className="orders-page modify-order-page text-right" dir="rtl">
+
+      <header className="orders-page__header">
+
+        <button type="button" className="orders-page__back" onClick={() => navigate(-1)}>
+
+          <ArrowRight size={14} />
+
+          رجوع
+
+        </button>
+
+        <h1 className="orders-page__title">تعديل الطلب</h1>
+
+      </header>
+
+
+
+      <div className="modify-order-banner">
+
+        <strong>مطلوب منك تعديل الطلب</strong>
+
+        <p>{mod?.message || 'يرجى تعديل الطلب للمتابعة'}</p>
+
+      </div>
+
+
+
+      {reason === 'area_too_far' && (
+
+        <section className="modify-order-section">
+
+          <h2 className="modify-order-section__title">
+
+            <MapPin size={16} />
+
+            تغيير طريقة التوصيل
+
+          </h2>
+
+          <DeliveryMethodPicker
+
+            value={deliveryMethod}
+
+            onSelect={filteredDeliverySelect}
+
+            store={deliveryOptionsStore}
+
+          />
+
+          {(deliveryMethod === DELIVERY_METHODS.DELIVERY || deliveryMethod === DELIVERY_METHODS.NEARBY) && (
+
+            <label className="checkout-notes-field" style={{ marginTop: 12 }}>
+
+              <span>تفاصيل الموقع (اختياري)</span>
+
+              <textarea
+
+                value={locationDetails}
+
+                onChange={(e) => setLocationDetails(e.target.value)}
+
+                rows={2}
+
+                placeholder="الحي، الشارع، نقطة دالة..."
+
+              />
+
+            </label>
+
+          )}
+
+          {deliveryMethod && (
+
+            <p className="modify-order-hint">
+
+              الطريقة المختارة: {getDeliveryMethodLabel(deliveryMethod)}
+
+            </p>
+
+          )}
+
+          <button
+
+            type="button"
+
+            className="modify-order-primary"
+
+            disabled={submitting || !deliveryMethod}
+
+            onClick={submitDeliveryChange}
+
+          >
+
+            {submitting ? 'جارٍ الحفظ...' : 'تأكيد طريقة التوصيل'}
+
+          </button>
+
+        </section>
+
+      )}
+
+
+
+      {reason === 'items_unavailable' && (
+
+        <section className="modify-order-section">
+
+          <h2 className="modify-order-section__title">
+
+            <Package size={16} />
+
+            المنتجات غير المتوفرة
+
+          </h2>
+
+
+
+          <div className="replace-summary">
+
+            <div className="replace-summary__row">
+
+              <span>إجمالي الطلب الحالي</span>
+
+              <strong>{formatPrice(currentOrderTotal)}</strong>
+
+            </div>
+
+            <div className="replace-summary__row">
+
+              <span>المبلغ المتاح للاستبدال</span>
+
+              <strong>{formatPrice(availableReplacementAmount)}</strong>
+
+            </div>
+
+          </div>
+
+
+
+          <ul className="modify-order-items">
+
+            {unavailableItems.map((item, idx) => (
+
+              <li key={`${item.item || item.index}-${idx}`} className="modify-order-items__row">
+
+                <span>{item.name || item.productName || 'منتج'}</span>
+
+                <span className="modify-order-items__meta">
+
+                  ×{item.quantity || 1}
+
+                  {` · ${formatPrice(getOrderItemSubtotal(item))}`}
+
+                </span>
+
+              </li>
+
+            ))}
+
+          </ul>
+
+
+
+          <div className="modify-order-actions">
+
+            {flexible && (
+
+              <button
+
+                type="button"
+
+                className="modify-order-secondary"
+
+                disabled={submitting}
+
+                onClick={submitRemoveUnavailable}
+
+              >
+
+                إزالة غير المتوفر والمتابعة
+
+              </button>
+
+            )}
+
+            <button
+
+              type="button"
+
+              className="modify-order-primary"
+
+              disabled={submitting || !storeId}
+
+              onClick={startReplacement}
+
+            >
+
+              {digital ? 'استبدال غير المتوفر' : 'استبدال المنتجات'}
+
+            </button>
+
+            {digital && (
+
+              <p className="modify-order-hint">
+
+                تم الدفع مسبقاً — اختر بدائل للمنتجات غير المتوفرة. إن زاد المبلغ سيُطلب منك دفع الفرق.
+
+              </p>
+
+            )}
+
+          </div>
+
+        </section>
+
+      )}
+
+    </div>
+
+  );
+
+}
+

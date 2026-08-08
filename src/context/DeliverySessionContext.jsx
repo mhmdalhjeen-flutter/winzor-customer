@@ -20,6 +20,7 @@ import {
   fetchDeliveryCompanies,
 } from '../utils/deliveryCompanies';
 import { buildDeliveryFeeBreakdown } from '../utils/deliveryPaymentHelpers';
+import { subscribePendingOrdersSync } from '../offline/pendingOrdersQueue';
 
 const DeliverySessionContext = createContext(null);
 
@@ -48,6 +49,16 @@ export function DeliverySessionProvider({ children }) {
       hydrateSessionCompany();
     });
   }, [hydrateSessionCompany]);
+
+  // A synced offline order writes its real id straight into stored session,
+  // so re-read it rather than keeping the placeholder in React state.
+  useEffect(() => subscribePendingOrdersSync((detail) => {
+    if (detail?.state !== 'success') return;
+    setSession((prev) => {
+      const stored = normalizeDeliverySession(loadDeliverySession());
+      return stored?.sessionId === prev?.sessionId ? stored : prev;
+    });
+  }), []);
 
   const hasActiveSession = isCollectingDeliverySession(session);
   const confirmedOrderCount = session?.orders?.length ?? 0;
@@ -115,7 +126,14 @@ export function DeliverySessionProvider({ children }) {
     });
   }, []);
 
-  const attachConfirmedOrder = useCallback(({ orderId, storeId, storeName }) => {
+  /**
+   * Attach a confirmed order to the open trip.
+   * An order confirmed offline has no server id yet, so it carries the id of
+   * its queued operation instead; the sync resolves it once uploaded.
+   */
+  const attachConfirmedOrder = useCallback(({
+    orderId, pendingOpId = null, storeId, storeName,
+  }) => {
     const id = String(storeId);
     setSession((prev) => {
       if (!isCollectingDeliverySession(prev)) return prev;
@@ -129,6 +147,7 @@ export function DeliverySessionProvider({ children }) {
           ...(prev.orders || []),
           {
             orderId: orderId || null,
+            pendingOpId,
             storeId: id,
             storeName: storeName || '',
             confirmedAt: Date.now(),

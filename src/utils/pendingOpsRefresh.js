@@ -1,6 +1,10 @@
 import { queryKeys } from '../lib/queryClient';
 import {
+  isCartLineOp,
   isCompetitionOp,
+  isDeliveryTripOp,
+  isOrderModificationOp,
+  isPromoCodeOp,
   isStoreOrderOp,
 } from '../offline/pendingOrdersQueue';
 import { patchMeQueryCache } from './pointsAnimation';
@@ -17,12 +21,26 @@ export async function refreshCachesAfterPendingSync(queryClient, results = []) {
 
   try {
     let needsCart = false;
+    let needsOrders = false;
     let needsCompetition = false;
+    let needsProfile = false;
     const competitionIds = new Set();
+    const modifiedOrderIds = new Set();
 
     for (const result of ok) {
       const entry = result.entry;
-      if (isStoreOrderOp(entry)) needsCart = true;
+      if (isStoreOrderOp(entry)) {
+        needsCart = true;
+        needsOrders = true;
+      }
+      if (isCartLineOp(entry)) needsCart = true;
+      if (isDeliveryTripOp(entry)) needsOrders = true;
+      if (isOrderModificationOp(entry)) {
+        needsOrders = true;
+        if (entry?.orderId) modifiedOrderIds.add(String(entry.orderId));
+      }
+      // A redeemed code changes points, energy and store membership.
+      if (isPromoCodeOp(entry)) needsProfile = true;
       if (isCompetitionOp(entry)) {
         needsCompetition = true;
         if (entry?.competitionId) competitionIds.add(String(entry.competitionId));
@@ -35,9 +53,23 @@ export async function refreshCachesAfterPendingSync(queryClient, results = []) {
     const tasks = [];
 
     if (needsCart) {
+      tasks.push(queryClient.invalidateQueries({ queryKey: queryKeys.cart }));
+    }
+
+    if (needsOrders) {
+      tasks.push(queryClient.invalidateQueries({ queryKey: queryKeys.myOrders }));
+    }
+
+    for (const orderId of modifiedOrderIds) {
       tasks.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.cart }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.myOrders }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) }),
+      );
+    }
+
+    if (needsProfile) {
+      tasks.push(
+        queryClient.invalidateQueries({ queryKey: queryKeys.me }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.userCenter }),
       );
     }
 

@@ -1,6 +1,12 @@
 import React, { useRef, useState, memo } from 'react';
 import { Upload, ImagePlus, Loader2, X } from 'lucide-react';
 import { uploadImage } from '../../utils/imageUpload';
+import { isBrowserOnline } from '../../offline/networkStatus';
+import {
+  discardOfflineUpload,
+  isOfflineUploadRef,
+  saveOfflineUpload,
+} from '../../offline/offlineUploads';
 import { useToast } from '../../shared/Toast';
 import PalestinianPhoneInput from '../PalestinianPhoneInput';
 
@@ -16,6 +22,14 @@ function TransferVerificationSection({
     draft.transferProofUrl || draft.transferProofPreview ? 'receipt' : 'manual'
   ));
 
+  // Without a connection the receipt is kept on the device and uploaded with
+  // the operation it belongs to, so the customer never loses the picture.
+  const keepReceiptOffline = async (file) => {
+    const { ref, previewUrl } = await saveOfflineUpload(file);
+    onChange({ transferProofUrl: ref, transferProofPreview: previewUrl });
+    toast('تم حفظ الإيصال — سيُرسل عند عودة الإنترنت', 'info');
+  };
+
   const handleFilePick = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -25,12 +39,20 @@ function TransferVerificationSection({
     onChange({ transferProofPreview: preview });
 
     try {
+      if (!isBrowserOnline()) {
+        await keepReceiptOffline(file);
+        return;
+      }
       const url = await uploadImage(file);
       onChange({ transferProofUrl: url, transferProofPreview: preview });
       toast('تم رفع إيصال التحويل', 'success');
     } catch (err) {
-      onChange({ transferProofUrl: '', transferProofPreview: '' });
-      toast(err.message || 'تعذّر رفع الصورة', 'error');
+      try {
+        await keepReceiptOffline(file);
+      } catch {
+        onChange({ transferProofUrl: '', transferProofPreview: '' });
+        toast(err.message || 'تعذّر رفع الصورة', 'error');
+      }
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -38,6 +60,9 @@ function TransferVerificationSection({
   };
 
   const clearReceipt = () => {
+    if (isOfflineUploadRef(draft.transferProofUrl)) {
+      discardOfflineUpload(draft.transferProofUrl);
+    }
     onChange({ transferProofUrl: '', transferProofPreview: '' });
   };
 
@@ -80,7 +105,8 @@ function TransferVerificationSection({
           {(draft.transferProofPreview || draft.transferProofUrl) ? (
             <div className="transfer-verification__preview">
               <img
-                src={draft.transferProofPreview || draft.transferProofUrl}
+                src={draft.transferProofPreview
+                  || (isOfflineUploadRef(draft.transferProofUrl) ? '' : draft.transferProofUrl)}
                 alt="إيصال التحويل"
               />
               <button
@@ -91,6 +117,11 @@ function TransferVerificationSection({
               >
                 <X size={16} />
               </button>
+              {isOfflineUploadRef(draft.transferProofUrl) && (
+                <p className="transfer-verification__pending">
+                  محفوظ على جهازك — سيُرفع تلقائياً عند عودة الإنترنت
+                </p>
+              )}
             </div>
           ) : (
             <button

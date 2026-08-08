@@ -7,6 +7,7 @@ import {
   getUserRegionId,
   isBestCompanyForRegion,
 } from '../../utils/deliveryCompanies';
+import { getDefaultDeliveryCompanyId } from '../../utils/deliveryDefaultsStorage';
 
 function CompanyLogo({ company }) {
   if (company.logo) {
@@ -34,18 +35,28 @@ export default function DeliveryCompanyPicker({ value, onSelect, companies: comp
     return () => { mounted = false; };
   }, [companiesProp]);
 
-  const list = useMemo(
-    () => (Array.isArray(companies) ? companies : []),
-    [companies],
-  );
+  const defaultCompanyId = getDefaultDeliveryCompanyId();
+
+  const list = useMemo(() => {
+    const raw = Array.isArray(companies) ? [...companies] : [];
+    if (!defaultCompanyId) return raw;
+    raw.sort((a, b) => {
+      if (String(a.id) === String(defaultCompanyId)) return -1;
+      if (String(b.id) === String(defaultCompanyId)) return 1;
+      return 0;
+    });
+    return raw;
+  }, [companies, defaultCompanyId]);
 
   const userRegionId = getUserRegionId();
+  const selectedValue = value || defaultCompanyId || '';
 
   return (
     <ul className="delivery-company-list" role="listbox" aria-label="شركات التوصيل">
       {list.map((company) => {
-        const selected = value === company.id;
+        const selected = String(selectedValue) === String(company.id);
         const isBest = isBestCompanyForRegion(company, userRegionId);
+        const isDefault = String(defaultCompanyId) === String(company.id);
         const displayName = company.nameAr || company.name;
 
         return (
@@ -78,10 +89,10 @@ export default function DeliveryCompanyPicker({ value, onSelect, companies: comp
                 )}
               </div>
 
-              {isBest && (
+              {(isBest || isDefault) && (
                 <span className="delivery-company-card__badge">
                   <Star size={12} fill="currentColor" />
-                  أفضل خيار لمنطقتك
+                  {isDefault ? 'اختيارك السابق' : 'أفضل خيار لمنطقتك'}
                 </span>
               )}
 

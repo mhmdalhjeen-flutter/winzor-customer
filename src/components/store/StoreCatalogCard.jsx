@@ -1,13 +1,10 @@
-import React, { useState, useCallback, forwardRef } from 'react';
+import React, { forwardRef } from 'react';
 import { Eye, ImageOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../shared/Toast';
-import { useVerificationGate } from '../../context/VerificationGateContext';
-import { useAuth } from '../../context/AuthContext';
 import useCartSummary from '../../hooks/useCartSummary';
-import { addItemToCart, updateCartItemQty } from '../../utils/cartActions';
+import useCartMutations from '../../hooks/useCartMutations';
 import { findCartRow } from '../../utils/cartHelpers';
-import { CART_VERIFICATION } from '../../utils/verificationGateConfig';
 import { normalizePurchaseMode, getDefaultPurchaseMethod } from '../../utils/purchaseMode';
 import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
 import {
@@ -31,10 +28,8 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
 }, ref) {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { runWithVerification, handleApiVerificationError } = useVerificationGate();
-  const { isAuth } = useAuth();
   const { data: cartStats } = useCartSummary();
-  const [busy, setBusy] = useState(false);
+  const { addToCart, updateLine } = useCartMutations();
 
   const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
   const defaultMethod = getDefaultPurchaseMethod(purchaseMode);
@@ -55,26 +50,6 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
     ? (draftRow?.requestedAmount || 0)
     : (priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0);
 
-  const runCartAction = useCallback(async (action) => {
-    setBusy(true);
-    try {
-      await action();
-    } catch (err) {
-      if (handleApiVerificationError(err, action, CART_VERIFICATION)) return;
-      toast(err.response?.data?.message || 'تعذّر تحديث السلة', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }, [handleApiVerificationError, toast]);
-
-  const wrapAction = (action) => {
-    if (!isAuth) {
-      runCartAction(action);
-      return;
-    }
-    runWithVerification(() => runCartAction(action), CART_VERIFICATION);
-  };
-
   const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
     if (replacementMode && replaceOrderId) {
       addReplacementDraftItem(replaceOrderId, {
@@ -91,14 +66,7 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
       onReplacementChange?.();
       return;
     }
-    wrapAction(() => addItemToCart({
-      item,
-      itemType,
-      quantity,
-      purchaseMethod,
-      requestedAmount,
-      isAuth,
-    }));
+    addToCart({ item, itemType, quantity, purchaseMethod, requestedAmount });
   };
 
   const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
@@ -122,14 +90,13 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
       onReplacementChange?.();
       return;
     }
-    wrapAction(() => updateCartItemQty({
+    updateLine({
       itemId: item._id,
       itemType,
       quantity: quantity ?? 0,
       purchaseMethod,
       requestedAmount,
-      isAuth,
-    }));
+    });
   };
 
   return (
@@ -184,7 +151,6 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
             itemType={itemType}
             currency={item?.currency}
             compact
-            busy={busy}
             currentQty={currentQty}
             currentAmount={currentAmount}
             currentMethod={defaultMethod}

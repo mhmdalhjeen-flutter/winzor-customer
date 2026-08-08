@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getPendingOrders,
   removePendingOrder,
+  releaseConsumedCartLines,
   uploadPendingOrder,
   subscribePendingOrders,
   subscribePendingOrdersSync,
+  isStoreOrderOp,
   PENDING_ORDER_STATUS,
 } from '../offline/pendingOrdersQueue';
+import { queryClient, queryKeys } from '../lib/queryClient';
 import {
   flushPendingOrdersNow,
   isPendingOrdersFlushing,
@@ -99,7 +102,16 @@ export function usePendingOrders() {
   }, [refresh]);
 
   const cancelOne = useCallback(async (id) => {
+    const entry = (await getPendingOrders()).find((item) => item.id === id);
     await removePendingOrder(id);
+
+    // Cancelling an offline order hands its items back to the cart instead of
+    // discarding what the customer picked.
+    if (entry && isStoreOrderOp(entry)) {
+      await releaseConsumedCartLines(id);
+      queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+    }
+
     await refresh();
     return true;
   }, [refresh]);

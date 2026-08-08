@@ -39,6 +39,29 @@ export function clearDeliverySession() {
   writeJson(SESSION_KEY, null);
 }
 
+/**
+ * Give the open trip the real order id for a stop that was confirmed offline.
+ * Called from the sync queue, which has no access to React state.
+ * @returns {boolean} whether a stop was updated
+ */
+export function resolveSessionOrderId(pendingOpId, orderId) {
+  if (!pendingOpId || !orderId) return false;
+
+  const session = loadDeliverySession();
+  const orders = session?.orders;
+  if (!Array.isArray(orders)) return false;
+
+  let changed = false;
+  const next = orders.map((order) => {
+    if (order.pendingOpId !== pendingOpId || order.orderId) return order;
+    changed = true;
+    return { ...order, orderId: String(orderId), pendingOpId: null };
+  });
+
+  if (changed) saveDeliverySession({ ...session, orders: next });
+  return changed;
+}
+
 export function isDeliveryInfoDismissed() {
   try {
     return localStorage.getItem(INFO_DISMISSED_KEY) === '1';

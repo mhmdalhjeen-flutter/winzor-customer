@@ -1,7 +1,8 @@
-/** Persisted default delivery address & phone (survives browser close). */
+/** Persisted default delivery address, phone & company (survives browser close). */
 
 const ADDRESS_KEY = 'winzor_default_delivery_address';
 const PHONE_KEY = 'winzor_default_delivery_phone';
+const COMPANY_KEY = 'winzor_default_delivery_company';
 
 function readString(key) {
   try {
@@ -44,4 +45,18 @@ export function setDefaultDeliveryPhone(phone) {
 export function rememberDeliveryPhone(phone) {
   const next = String(phone || '').trim();
   if (next) setDefaultDeliveryPhone(next);
+}
+
+export function getDefaultDeliveryCompanyId() {
+  return readString(COMPANY_KEY);
+}
+
+export function setDefaultDeliveryCompanyId(companyId) {
+  writeString(COMPANY_KEY, companyId);
+}
+
+/** The first company the customer picks becomes the default for the next trip. */
+export function rememberDefaultDeliveryCompanyId(companyId) {
+  const next = String(companyId || '').trim();
+  if (next) setDefaultDeliveryCompanyId(next);
 }

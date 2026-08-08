@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
   X, Heart, MessageCircle, ArrowUpRight, Eye,
-  ImageOff, ChevronUp, Plus, Info,
+  ImageOff, ChevronUp, Plus, Minus, Info,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
@@ -17,6 +17,10 @@ import SwipeTutorial from './SwipeTutorial';
 import { resolveOfferImage, resolveProductImage, resolveStoreLogo, storeLogoPlaceholder } from '../../utils/mediaUrl';
 import { formatPriceWithUnit } from '../../utils/currency';
 import { getCategoryColors } from '../../utils/categoryColors';
+import { findCartRow } from '../../utils/cartHelpers';
+import { normalizePurchaseMode, supportsPrice } from '../../utils/purchaseMode';
+import useCartSummary from '../../hooks/useCartSummary';
+import useCartMutations from '../../hooks/useCartMutations';
 
 const CATEGORY_TRANSITION_MS = 1400;
 const RESUME_STORAGE_KEY = 'offerReelViewerResume';
@@ -262,6 +266,8 @@ function ReelSlide({
   const [liked, setLiked] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
+  const { data: cartStats } = useCartSummary();
+  const { addToCart, updateLine } = useCartMutations();
 
   const isProduct = isProductItem(item);
   const store = item?.store;
@@ -312,8 +318,27 @@ function ReelSlide({
     }
   };
 
+  // Value-based items need the amount input, so they keep using the modal.
+  // Quantity-based items order straight from the reel and flip to − 1 +.
+  const reelItemType = isProduct ? 'product' : 'offer';
+  const needsAmountInput = supportsPrice(normalizePurchaseMode(item?.purchaseMode));
+  const reelQty = findCartRow(cartStats, item._id, reelItemType, 'quantity')?.quantity || 0;
+
   const handleOrderClick = () => {
-    setOrderOpen(true);
+    if (needsAmountInput) {
+      setOrderOpen(true);
+      return;
+    }
+    addToCart({ item, itemType: reelItemType, quantity: 1, purchaseMethod: 'quantity' });
+  };
+
+  const changeReelQty = (nextQty) => {
+    updateLine({
+      itemId: item._id,
+      itemType: reelItemType,
+      quantity: nextQty,
+      purchaseMethod: 'quantity',
+    });
   };
 
   return (
@@ -351,14 +376,37 @@ function ReelSlide({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleOrderClick}
-          className="offer-reel-slide__order-btn"
-        >
-          <Plus size={18} strokeWidth={2.6} />
-          <span>أضف +</span>
-        </button>
+        {reelQty > 0 ? (
+          <div className="offer-reel-slide__qty" role="group" aria-label="تعديل الكمية">
+            <button
+              type="button"
+              className="offer-reel-slide__qty-btn"
+              aria-label="إنقاص الكمية"
+              onClick={() => changeReelQty(reelQty - 1)}
+            >
+              <Minus size={18} strokeWidth={2.6} />
+            </button>
+            <span className="offer-reel-slide__qty-value">{reelQty}</span>
+            <button
+              type="button"
+              className="offer-reel-slide__qty-btn"
+              aria-label="زيادة الكمية"
+              disabled={reelQty >= 99}
+              onClick={() => changeReelQty(reelQty + 1)}
+            >
+              <Plus size={18} strokeWidth={2.6} />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleOrderClick}
+            className="offer-reel-slide__order-btn"
+          >
+            <Plus size={18} strokeWidth={2.6} />
+            <span>أضف +</span>
+          </button>
+        )}
       </div>
 
       <aside className="offer-reel-actions" aria-label={isProduct ? 'إجراءات المنتج' : 'إجراءات العرض'}>

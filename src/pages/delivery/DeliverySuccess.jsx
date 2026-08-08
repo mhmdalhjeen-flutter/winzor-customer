@@ -14,6 +14,7 @@ export default function DeliverySuccess() {
   const companyName = state.companyName || 'شركة التوصيل';
   const orderCount = state.orderCount || 0;
   const totalFee = state.totalFee ?? 0;
+  const queuedOffline = Boolean(state.queuedOffline);
 
   useEffect(() => {
     if (!state.companyName) {
@@ -36,7 +37,9 @@ export default function DeliverySuccess() {
           <CheckCircle2 size={48} strokeWidth={2} />
         </div>
 
-        <h1 className="delivery-success__title">تم إنشاء طلب التوصيل بنجاح</h1>
+        <h1 className="delivery-success__title">
+          {queuedOffline ? 'تم حفظ طلب التوصيل' : 'تم إنشاء طلب التوصيل بنجاح'}
+        </h1>
 
         <div className="delivery-success__card">
           <div className="delivery-success__row">
@@ -54,11 +57,21 @@ export default function DeliverySuccess() {
         </div>
 
         <p className="delivery-success__message">
-          تم إنشاء طلب التوصيل بنجاح.
-          {' '}
-          ستستلم شركة الدلفري الطلب بعد موافقة جميع المتاجر
-          على الطلبات المضمنة في هذه الرحلة.
-          قد لا يظهر السائق فوراً — وهذا طبيعي حتى تتم مراجعة الطلبات من المتاجر.
+          {queuedOffline ? (
+            <>
+              تم حفظ بيانات التوصيل والدفع على جهازك، وسيتم إرسالها تلقائياً
+              عند عودة الإنترنت بعد إرسال طلبات المتاجر المرتبطة بها.
+              يمكنك متابعتها من &quot;طلبات بانتظار عودة الإنترنت&quot;.
+            </>
+          ) : (
+            <>
+              تم إنشاء طلب التوصيل بنجاح.
+              {' '}
+              ستستلم شركة الدلفري الطلب بعد موافقة جميع المتاجر
+              على الطلبات المضمنة في هذه الرحلة.
+              قد لا يظهر السائق فوراً — وهذا طبيعي حتى تتم مراجعة الطلبات من المتاجر.
+            </>
+          )}
         </p>
 
         <button type="button" className="delivery-success__primary" onClick={handleGoHome}>

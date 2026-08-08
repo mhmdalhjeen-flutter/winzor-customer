@@ -1081,6 +1081,46 @@ body.offer-viewer-open {
   opacity: 0.75;
 }
 
+.offer-reel-slide__qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--reel-accent, var(--primary));
+  color: #fff;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+.offer-reel-slide__qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.offer-reel-slide__qty-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.offer-reel-slide__qty-btn:disabled {
+  opacity: 0.5;
+}
+
+.offer-reel-slide__qty-value {
+  min-width: 2rem;
+  text-align: center;
+  font-size: 0.9375rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
 .offer-reel-slide__discount-badge {
   display: inline-block;
   background: var(--reel-accent, var(--primary));
@@ -3658,6 +3698,82 @@ body.offer-viewer-open {
   font-size: 0.72rem;
   font-weight: 700;
   color: #6b7280;
+}
+
+.pending-orders-sheet__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.7rem;
+  background: #f9fafb;
+  border: 1px solid #f1f5f9;
+}
+
+.pending-orders-sheet__store-name {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #374151;
+}
+
+.pending-orders-sheet__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pending-orders-sheet__lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #4b5563;
+}
+
+.pending-orders-sheet__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  margin: 0;
+}
+
+.pending-orders-sheet__facts div {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pending-orders-sheet__facts dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #9ca3af;
+}
+
+.pending-orders-sheet__facts dd {
+  margin: 0;
+  font-size: 0.73rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.pending-orders-sheet__error {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.pending-orders-sheet__note {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #9ca3af;
 }
 
 .pending-orders-sheet__status {

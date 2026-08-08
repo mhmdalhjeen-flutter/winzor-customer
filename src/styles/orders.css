@@ -576,6 +576,25 @@
   line-height: 1.45;
 }
 
+.modify-order-offline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+}
+
+.modify-order-offline-note p {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
 .replace-summary {
   display: flex;
   flex-direction: column;

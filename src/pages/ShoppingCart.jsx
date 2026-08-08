@@ -1,23 +1,20 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShoppingCart as ShoppingCartIcon, Loader2, Minus, Plus, Trash2, CheckCircle2, Package,
 } from 'lucide-react';
-import { queryKeys } from '../lib/queryClient';
 import { formatPrice } from '../utils/currency';
 import { formatOrderLineMeta } from '../utils/purchaseMode';
 import {
   getCartRowId, getCartRowName, getCartRowImage, getStoreIdFromContainer, normalizeCartItemType,
 } from '../utils/cartHelpers';
 import useCartSummary from '../hooks/useCartSummary';
+import useCartMutations from '../hooks/useCartMutations';
 import { useToast } from '../shared/Toast';
-import { useAuth } from '../context/AuthContext';
 import { useAuthGate } from '../context/AuthGateContext';
 import { useCheckout } from '../context/CheckoutContext';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
-import { updateCartItemQty, removeCartItem } from '../utils/cartActions';
 import OrdersWorkflowNav from '../components/orders/OrdersWorkflowNav';
 import '../styles/shoppingCart.css';
 
@@ -31,7 +28,7 @@ function getStoreInitial(name) {
   return (name || 'م').charAt(0).toUpperCase();
 }
 
-function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
+function CartItemRow({ row, onUpdateQty, onRemove }) {
   const name = getCartRowName(row);
   const image = getCartRowImage(row);
   const purchaseMethod = row.purchaseMethod || 'quantity';
@@ -68,8 +65,7 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
             <div className="cart-item-row__qty">
               <button
                 type="button"
-                className="cart-qty-btn"
-                disabled={busy}
+                className="cart-qty-btn"
                 onClick={() => onUpdateQty(row, row.quantity - 1)}
                 aria-label="تقليل"
               >
@@ -79,7 +75,7 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
               <button
                 type="button"
                 className="cart-qty-btn"
-                disabled={busy || row.quantity >= 99}
+                disabled={row.quantity >= 99}
                 onClick={() => onUpdateQty(row, row.quantity + 1)}
                 aria-label="زيادة"
               >
@@ -91,8 +87,7 @@ function CartItemRow({ row, busy, onUpdateQty, onRemove }) {
           )}
           <button
             type="button"
-            className="cart-remove-btn"
-            disabled={busy}
+            className="cart-remove-btn"
             onClick={() => onRemove(row)}
             aria-label="حذف"
           >
@@ -113,7 +108,6 @@ function StoreContainerCard({
   onRemove,
   onProceed,
   onDeleteContainer,
-  busyItemId,
 }) {
   const storeId = getStoreIdFromContainer(container);
   const storeName = container.storeName || container.store?.name || 'متجر';
@@ -156,7 +150,6 @@ function StoreContainerCard({
             <CartItemRow
               key={`${getCartRowId(row)}-${normalizeCartItemType(row.itemType)}`}
               row={row}
-              busy={busyItemId === getCartRowId(row)}
               onUpdateQty={onUpdateQty}
               onRemove={onRemove}
             />
@@ -187,13 +180,11 @@ function StoreContainerCard({
 
 export default function ShoppingCart() {
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const { toast } = useToast();
-  const { isAuth } = useAuth();
   const { runWithAuth } = useAuthGate();
   const { startCheckout } = useCheckout();
   const { data: cartStats, isLoading } = useCartSummary();
-  const [busyItemId, setBusyItemId] = useState(null);
+  const { updateLine, removeLine } = useCartMutations();
   const [proceedingStoreId, setProceedingStoreId] = useState(null);
   const [deletingStoreId, setDeletingStoreId] = useState(null);
 
@@ -202,63 +193,42 @@ export default function ShoppingCart() {
   const storeCount = cartStats?.storeCount ?? 0;
   const itemCount = cartStats?.itemCount ?? 0;
 
-  const refreshCart = useCallback(async () => {
-    await qc.invalidateQueries({ queryKey: queryKeys.cart });
-  }, [qc]);
-
-  const updateQty = async (row, newQty) => {
+  // Cart writes publish their result straight to the cache, so nothing here
+  // waits on a refetch — the row updates on the same tick as the tap.
+  const updateQty = (row, newQty) => {
     const itemId = getCartRowId(row);
     const itemType = normalizeCartItemType(row.itemType);
     const purchaseMethod = row.purchaseMethod || 'quantity';
 
     if (newQty <= 0) {
-      await removeItem(row);
+      removeItem(row);
       return;
     }
 
-    setBusyItemId(`${itemId}-${purchaseMethod}`);
-    try {
-      await updateCartItemQty({ itemId, itemType, quantity: newQty, purchaseMethod, isAuth });
-      await refreshCart();
-    } catch (err) {
-      toast(err.response?.data?.message || 'تعذّر تحديث الكمية', 'error');
-      await refreshCart();
-    } finally {
-      setBusyItemId(null);
-    }
+    updateLine({ itemId, itemType, quantity: newQty, purchaseMethod });
   };
 
-  const removeItem = async (row) => {
-    const itemId = getCartRowId(row);
-    const itemType = normalizeCartItemType(row.itemType);
-    const purchaseMethod = row.purchaseMethod || 'quantity';
-    setBusyItemId(`${itemId}-${purchaseMethod}`);
-    try {
-      await removeCartItem({ itemId, itemType, purchaseMethod, isAuth });
-      await refreshCart();
-    } catch (err) {
-      toast(err.response?.data?.message || 'تعذّر الحذف', 'error');
-    } finally {
-      setBusyItemId(null);
-    }
+  const removeItem = (row) => {
+    removeLine({
+      itemId: getCartRowId(row),
+      itemType: normalizeCartItemType(row.itemType),
+      purchaseMethod: row.purchaseMethod || 'quantity',
+    });
   };
 
   const deleteContainer = async (storeId, storeName, items) => {
     if (!window.confirm(`حذف سلة «${storeName}» وجميع منتجاتها؟`)) return;
     setDeletingStoreId(storeId);
     try {
-      await Promise.all(
-        items.map((row) => removeCartItem({
+      // Sequential so each removal builds on the previous cart state.
+      for (const row of items) {
+        await removeLine({
           itemId: getCartRowId(row),
           itemType: normalizeCartItemType(row.itemType),
-          isAuth,
-        })),
-      );
+          purchaseMethod: row.purchaseMethod || 'quantity',
+        });
+      }
       toast('تم حذف سلة المتجر', 'info');
-      await refreshCart();
-    } catch (err) {
-      toast(err.response?.data?.message || 'تعذّر حذف السلة', 'error');
-      await refreshCart();
     } finally {
       setDeletingStoreId(null);
     }
@@ -346,7 +316,6 @@ export default function ShoppingCart() {
                     onRemove={removeItem}
                     onProceed={proceedStore}
                     onDeleteContainer={deleteContainer}
-                    busyItemId={busyItemId}
                   />
                 );
               })}

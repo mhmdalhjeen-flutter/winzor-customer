@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Zap, Loader2, CheckCircle2, Camera } from 'lucide-react';
+import { X, Zap, Loader2, CheckCircle2, Camera, CloudOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +24,9 @@ import {
   clearGiftActivationFlow,
 } from '../utils/giftActivationFlow';
 import StoreFollowChoiceModal from './giftActivation/StoreFollowChoiceModal';
+import { isBrowserOnline } from '../offline/networkStatus';
+import { enqueuePendingPromoCode } from '../offline/pendingOrdersQueue';
+import { isNetworkError } from '../utils/cartActions';
 
 const WHATSAPP_NUMBER = '970592090288';
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
@@ -119,6 +122,7 @@ const FloatingCodeButton = () => {
   const [scanError, setScanError] = useState('');
   const [rewardPoints, setRewardPoints] = useState(0);
   const [giftFlow, setGiftFlow] = useState(false);
+  const [queuedCode, setQueuedCode] = useState(null);
   const [followChoice, setFollowChoice] = useState(null);
   const codeBtnRef = useRef(null);
   const navigate = useNavigate();
@@ -209,11 +213,35 @@ const FloatingCodeButton = () => {
     }
   };
 
+  /**
+   * Hold the code until the connection returns. Nothing is credited and the
+   * code is not treated as valid — the server still decides that on upload.
+   */
+  const queueCodeForLater = async (value) => {
+    const { duplicate } = await enqueuePendingPromoCode({ code: value });
+    setQueuedCode({ code: value, duplicate });
+    setCode('');
+  };
+
   const handleRedeem = async () => {
     if (!code.trim() || loading) return;
+    const value = code.trim().toUpperCase();
+
+    if (!isBrowserOnline()) {
+      setLoading(true);
+      try {
+        await queueCodeForLater(value);
+      } catch {
+        toast('تعذّر حفظ الكود على الجهاز', 'error');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     try {
-      const { data } = await api.post('/promo/redeem', { code: code.trim() });
+      const { data } = await api.post('/promo/redeem', { code: value });
       const pts = data.rewards?.points || 0;
       setRewardPoints(pts);
       const btn = codeBtnRef.current;
@@ -245,6 +273,18 @@ const FloatingCodeButton = () => {
       }, giftFlow ? 1600 : 2200);
     } catch (err) {
       if (handleApiVerificationError(err, handleRedeem)) return;
+
+      // The connection dropped before the server judged the code — keep it
+      // rather than losing what the customer typed or scanned.
+      if (isNetworkError(err)) {
+        try {
+          await queueCodeForLater(value);
+          return;
+        } catch {
+          /* fall through to the normal error */
+        }
+      }
+
       toast(err.response?.data?.message || 'فشل تفعيل الكود', 'error');
     } finally {
       setLoading(false);
@@ -255,6 +295,7 @@ const FloatingCodeButton = () => {
     runWithAuth(() => {
       runWithVerification(() => {
         if (prefillCode) setCode(prefillCode);
+        setQueuedCode(null);
         setGiftFlow(fromGiftFlow || isGiftActivationFlowActive());
         setIsOpen(true);
       });
@@ -347,7 +388,32 @@ const FloatingCodeButton = () => {
                   </p>
                 </div>
 
-                {!success && (
+                {queuedCode && (
+                  <div className="w-full flex flex-col items-center gap-2 py-6 text-center">
+                    <CloudOff size={44} className="text-amber-500" />
+                    <p className="font-black text-amber-600">
+                      {queuedCode.duplicate
+                        ? 'هذا الكود محفوظ بالفعل بانتظار الإنترنت'
+                        : 'تم حفظ الكود بانتظار الإنترنت'}
+                    </p>
+                    <p className="text-[11px] font-black tracking-widest text-gray-500">
+                      {queuedCode.code}
+                    </p>
+                    <p className="px-4 text-[11px] font-bold leading-relaxed text-gray-400">
+                      لم يتم شحن النقاط بعد. سيتم التحقق من الكود تلقائياً عند
+                      عودة الإنترنت، ويمكنك متابعته من &quot;طلبات بانتظار الإنترنت&quot;.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      className="mt-2 w-full rounded-2xl bg-gray-100 py-3 text-sm font-black text-gray-700"
+                    >
+                      حسناً
+                    </button>
+                  </div>
+                )}
+
+                {!success && !queuedCode && (
                   <div className="w-full space-y-3">
                     {!giftFlow && (
                     <div className="rounded-2xl overflow-hidden bg-gray-900 relative min-h-[160px]">

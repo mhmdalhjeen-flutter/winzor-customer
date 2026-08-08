@@ -1,8 +1,17 @@
 import api from '../api/axios';
+import {
+  readOrderSnapshot,
+  saveOrderSnapshot,
+  saveOrderSnapshots,
+} from '../offline/offlineOrders';
 
 export async function fetchMyActiveOrders() {
   const { data } = await api.get('/orders/my');
-  return data.orders || [];
+  const orders = data.orders || [];
+  // Active orders are the ones a store can still ask to modify, so they are
+  // the ones worth having on the device.
+  saveOrderSnapshots(orders);
+  return orders;
 }
 
 export async function fetchMyOrderHistory() {
@@ -11,8 +20,18 @@ export async function fetchMyOrderHistory() {
 }
 
 export async function fetchOrderById(orderId) {
-  const { data } = await api.get(`/orders/${orderId}`);
-  return data.order;
+  try {
+    const { data } = await api.get(`/orders/${orderId}`);
+    return saveOrderSnapshot(data.order);
+  } catch (err) {
+    // Falling back to the mirror keeps the modify and replacement screens
+    // usable offline; anything the server rejected still surfaces.
+    if (err?.response) throw err;
+
+    const snapshot = await readOrderSnapshot(orderId);
+    if (snapshot) return snapshot;
+    throw err;
+  }
 }
 
 export async function cancelOrder(orderId) {

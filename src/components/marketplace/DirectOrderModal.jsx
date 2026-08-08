@@ -1,18 +1,13 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ShoppingBag, CheckCircle2, ImageOff } from 'lucide-react';
+import { X, ShoppingBag, ImageOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatPrice } from '../../utils/currency';
-import { queryClient, queryKeys } from '../../lib/queryClient';
-import { CART_VERIFICATION } from '../../utils/verificationGateConfig';
-import { useVerificationGate } from '../../context/VerificationGateContext';
-import { useAuth } from '../../context/AuthContext';
-import { addItemToCart, updateCartItemQty } from '../../utils/cartActions';
-import { cartItemMatches, findCartRow } from '../../utils/cartHelpers';
+import { findCartRow } from '../../utils/cartHelpers';
 import { getOfferPricing } from '../OfferPriceDisplay';
 import { resolveOfferImage, resolveProductImage } from '../../utils/mediaUrl';
-import { useToast } from '../../shared/Toast';
 import useCartSummary from '../../hooks/useCartSummary';
+import useCartMutations from '../../hooks/useCartMutations';
 import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
 import {
   normalizePurchaseMode,
@@ -22,12 +17,8 @@ import {
 
 export default function DirectOrderModal({ offer, itemType = 'offer', open, onClose }) {
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const { runWithVerification, handleApiVerificationError } = useVerificationGate();
-  const { isAuth } = useAuth();
   const { data: cartStats } = useCartSummary({ enabled: open });
-  const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const { addToCart, updateLine } = useCartMutations();
 
   const isProduct = itemType === 'product';
   const store = offer?.store;
@@ -50,94 +41,24 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
   const priceRow = findCartRow(cartStats, offer?._id, itemType, 'price');
   const currentQty = qtyRow?.quantity || 0;
   const currentAmount = priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0;
-
-  useEffect(() => {
-    if (!open) {
-      setSuccess(false);
-      setSubmitting(false);
-    }
-  }, [open]);
-
-  const runCartAction = async (action) => {
-    setSubmitting(true);
-    try {
-      await action();
-      setSuccess(true);
-      toast('تمت إضافة العنصر إلى السلة.', 'success');
-      setTimeout(() => {
-        setSuccess(false);
-        onClose?.();
-      }, 1600);
-    } catch (err) {
-      if (!handleApiVerificationError(err, () => runCartAction(action), CART_VERIFICATION)) {
-        toast(err.response?.data?.message || 'تعذّر الإضافة للسلة', 'error');
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const wrapAction = (action) => {
-    if (!isAuth) {
-      runCartAction(action);
-      return;
-    }
-    runWithVerification(() => runCartAction(action), CART_VERIFICATION);
-  };
+  const inCart = currentQty > 0 || currentAmount > 0;
 
   const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
-    wrapAction(() => addItemToCart({
-      item: offer,
-      itemType,
-      quantity,
-      purchaseMethod,
-      requestedAmount,
-      isAuth,
-    }));
+    addToCart({ item: offer, itemType, quantity, purchaseMethod, requestedAmount });
   };
 
   const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
-    wrapAction(async () => {
-      if (!isAuth) {
-        await updateCartItemQty({
-          itemId: offer._id,
-          itemType,
-          quantity: quantity ?? 0,
-          purchaseMethod,
-          requestedAmount,
-          isAuth,
-        });
-        return;
-      }
-      const cartData = queryClient.getQueryData(queryKeys.cart)?.raw || queryClient.getQueryData(queryKeys.cart);
-      const flatItems = (cartData?.containers || []).flatMap((c) => c.items || []);
-      const existing = flatItems.find((row) => cartItemMatches(row, offer._id, itemType, purchaseMethod));
-
-      if (existing || quantity === 0) {
-        await updateCartItemQty({
-          itemId: offer._id,
-          itemType,
-          quantity: quantity ?? 0,
-          purchaseMethod,
-          requestedAmount,
-          isAuth,
-        });
-      } else {
-        await addItemToCart({
-          item: offer,
-          itemType,
-          quantity,
-          purchaseMethod,
-          requestedAmount,
-          isAuth,
-        });
-      }
+    // The line already exists in the cart, so this is always an absolute set.
+    updateLine({
+      itemId: offer._id,
+      itemType,
+      quantity: quantity ?? 0,
+      purchaseMethod,
+      requestedAmount,
     });
   };
 
   const handleClose = () => {
-    if (submitting) return;
-    setSuccess(false);
     onClose?.();
   };
 
@@ -177,74 +98,64 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
               onClick={handleClose}
               className="direct-order-modal__close"
               aria-label="إغلاق"
-              disabled={submitting}
             >
               <X size={20} />
             </button>
 
-            {success ? (
-              <div className="direct-order-modal__success">
-                <CheckCircle2 size={48} className="text-green-500" />
-                <p className="font-black text-gray-900 text-lg mt-3">تمت إضافة العنصر إلى السلة.</p>
-                <p className="text-sm text-gray-500 font-bold mt-1">يمكنك متابعة التسوق أو فتح السلة</p>
-                <button
-                  type="button"
-                  onClick={goToCart}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-black text-white"
-                >
-                  <ShoppingBag size={18} />
-                  فتح السلة
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="direct-order-modal__product">
-                  <div className="direct-order-modal__image-wrap">
-                    {itemImageSrc ? (
-                      <img src={itemImageSrc} alt="" className="direct-order-modal__image" />
-                    ) : (
-                      <div className="direct-order-modal__image-placeholder">
-                        <ImageOff size={32} />
-                      </div>
-                    )}
+            <div className="direct-order-modal__product">
+              <div className="direct-order-modal__image-wrap">
+                {itemImageSrc ? (
+                  <img src={itemImageSrc} alt="" className="direct-order-modal__image" />
+                ) : (
+                  <div className="direct-order-modal__image-placeholder">
+                    <ImageOff size={32} />
                   </div>
-                  <div className="direct-order-modal__details">
-                    <h3 className="direct-order-modal__title">{itemTitle}</h3>
-                    <p className="direct-order-modal__store">{store?.name || 'متجر'}</p>
-                    <p className="direct-order-modal__unit-price">
-                      {pricing?.displayNew || formatPrice(unitPrice, pricing?.currency || offer?.currency)}
-                      <span className="direct-order-modal__unit-label"> / للوحدة</span>
-                    </p>
-                  </div>
-                </div>
-
-                {priceHint && (
-                  <p className="text-[11px] font-bold text-gray-400 px-0.5">{priceHint}</p>
                 )}
+              </div>
+              <div className="direct-order-modal__details">
+                <h3 className="direct-order-modal__title">{itemTitle}</h3>
+                <p className="direct-order-modal__store">{store?.name || 'متجر'}</p>
+                <p className="direct-order-modal__unit-price">
+                  {pricing?.displayNew || formatPrice(unitPrice, pricing?.currency || offer?.currency)}
+                  <span className="direct-order-modal__unit-label"> / للوحدة</span>
+                </p>
+              </div>
+            </div>
 
-                <ItemPurchaseControls
-                  item={offer}
-                  itemType={itemType}
-                  currency={pricing?.currency || offer?.currency}
-                  compact={false}
-                  busy={submitting}
-                  currentQty={currentQty}
-                  currentAmount={currentAmount}
-                  currentMethod={defaultMethod}
-                  onAdd={handleAdd}
-                  onUpdate={handleUpdate}
-                />
-
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  disabled={submitting}
-                  className="direct-order-modal__cancel"
-                >
-                  إغلاق
-                </button>
-              </>
+            {priceHint && (
+              <p className="text-[11px] font-bold text-gray-400 px-0.5">{priceHint}</p>
             )}
+
+            <ItemPurchaseControls
+              item={offer}
+              itemType={itemType}
+              currency={pricing?.currency || offer?.currency}
+              compact={false}
+              currentQty={currentQty}
+              currentAmount={currentAmount}
+              currentMethod={defaultMethod}
+              onAdd={handleAdd}
+              onUpdate={handleUpdate}
+            />
+
+            {inCart && (
+              <button
+                type="button"
+                onClick={goToCart}
+                className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-black text-white"
+              >
+                <ShoppingBag size={18} />
+                فتح السلة
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleClose}
+              className="direct-order-modal__cancel"
+            >
+              إغلاق
+            </button>
           </motion.div>
         </div>
       )}

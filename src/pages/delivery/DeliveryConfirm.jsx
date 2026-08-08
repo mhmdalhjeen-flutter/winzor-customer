@@ -1,23 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, MapPin, Phone, Truck } from 'lucide-react';
+import {
+  CheckCircle2, MapPin, Phone, Truck, CreditCard,
+} from 'lucide-react';
 import { useDeliverySession, isCollectingDeliverySession } from '../../context/DeliverySessionContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../shared/Toast';
 import DeliverySummaryCard from '../../components/delivery/DeliverySummaryCard';
-import DeliveryTripConfirmDialog from '../../components/delivery/DeliveryTripConfirmDialog';
+import DeliveryPaymentMethodPicker from '../../components/delivery/DeliveryPaymentMethodPicker';
 import CheckoutPageShell from '../../components/checkout/CheckoutPageShell';
 import CheckoutFixedBar from '../../components/checkout/CheckoutFixedBar';
+import CheckoutSelectorCard from '../../components/checkout/CheckoutSelectorCard';
+import CheckoutBottomSheet from '../../components/checkout/CheckoutBottomSheet';
+import StorePaymentInfoCard from '../../components/checkout/StorePaymentInfoCard';
+import TransferVerificationSection from '../../components/checkout/TransferVerificationSection';
 import PalestinianPhoneInput from '../../components/PalestinianPhoneInput';
 import {
   getDefaultDeliveryAddress,
   getDefaultDeliveryPhone,
   setDefaultDeliveryAddress,
   setDefaultDeliveryPhone,
+  rememberDeliveryPhone,
 } from '../../utils/deliveryDefaultsStorage';
+import {
+  createDefaultDeliveryPaymentDraft,
+  getCompanyEnabledPaymentMethods,
+  getDeliveryCompanyPaymentInfo,
+  isDeliveryCashPayment,
+  isDeliveryDigitalPayment,
+  submitDeliveryPayment,
+  validateDeliveryPaymentDraft,
+} from '../../utils/deliveryPaymentHelpers';
+import { enqueuePendingDeliveryTrip } from '../../offline/pendingOrdersQueue';
+import { isBrowserOnline } from '../../offline/networkStatus';
+import { isNetworkError } from '../../utils/cartActions';
 import { isValidLocalPhone, normalizeLocalPhone } from '../../utils/phoneValidation';
+import { getPaymentMethodLabel } from '../../utils/checkoutConstants';
 import api from '../../api/axios';
 import '../../styles/delivery.css';
+import '../../styles/checkout.css';
 
 function resolveInitialAddress(session, user) {
   return (
@@ -44,17 +65,28 @@ export default function DeliveryConfirm() {
     confirmedOrderCount,
     storeCount,
     feeBreakdown,
-    beginPaymentPhase,
     updateDeliveryDetails,
+    markSessionSubmitted,
     clearSession,
   } = useDeliverySession();
 
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [address, setAddress] = useState(() => resolveInitialAddress(session, user));
   const [phone, setPhone] = useState(() => resolveInitialPhone(session, user));
   const [saveAddressDefault, setSaveAddressDefault] = useState(false);
   const [savePhoneDefault, setSavePhoneDefault] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [validationErrors, setValidationErrors] = useState({});
+  const [submitError, setSubmitError] = useState(null);
+
+  const [draft, setDraft] = useState(() => {
+    const base = createDefaultDeliveryPaymentDraft();
+    const contact = normalizeLocalPhone(
+      session?.deliveryPhone || getDefaultDeliveryPhone() || '',
+    );
+    return contact ? { ...base, transferContactNumber: contact } : base;
+  });
 
   useEffect(() => {
     if (!isCollectingDeliverySession(session) || confirmedOrderCount === 0) {
@@ -62,15 +94,29 @@ export default function DeliveryConfirm() {
     }
   }, [session, confirmedOrderCount, navigate]);
 
-  // Prefill once when the session loads (do not re-run on every keystroke sync).
   useEffect(() => {
     if (!session?.sessionId) return;
     setAddress((prev) => prev || resolveInitialAddress(session, user));
     setPhone((prev) => prev || resolveInitialPhone(session, user));
   }, [session?.sessionId, user?.address, user?.phone]);
 
-  const hasSavedAddress = Boolean(getDefaultDeliveryAddress() || user?.address);
-  const hasSavedPhone = Boolean(getDefaultDeliveryPhone() || user?.phone);
+  const enabledMethods = useMemo(
+    () => getCompanyEnabledPaymentMethods(session?.company),
+    [session?.company],
+  );
+
+  useEffect(() => {
+    if (enabledMethods.length && !enabledMethods.includes(draft.paymentMethod)) {
+      setDraft((prev) => ({ ...prev, paymentMethod: enabledMethods[0] }));
+    }
+  }, [enabledMethods, draft.paymentMethod]);
+
+  const paymentInfo = useMemo(
+    () => (isDeliveryDigitalPayment(draft.paymentMethod)
+      ? getDeliveryCompanyPaymentInfo(session?.company, draft.paymentMethod)
+      : null),
+    [draft.paymentMethod, session?.company],
+  );
 
   const syncDetailsToSession = (nextAddress, nextPhone) => {
     updateDeliveryDetails({
@@ -79,20 +125,15 @@ export default function DeliveryConfirm() {
     });
   };
 
-  const validate = () => {
-    const errors = {};
-    if (!address.trim()) {
-      errors.address = 'يرجى إدخال عنوان التوصيل';
-    }
-    if (!isValidLocalPhone(phone)) {
-      errors.phone = 'يرجى إدخال رقم تواصل صحيح';
-    }
-    setFieldErrors(errors);
-    if (Object.keys(errors).length) {
-      toast(Object.values(errors)[0], 'error');
-      return false;
-    }
-    return true;
+  const handleDraftChange = (patch) => {
+    setDraft((prev) => ({ ...prev, ...patch }));
+    setValidationErrors({});
+    setSubmitError(null);
+  };
+
+  const handlePaymentSelect = (method) => {
+    handleDraftChange({ paymentMethod: method });
+    setPaymentSheetOpen(false);
   };
 
   const persistDefaults = async () => {
@@ -116,19 +157,116 @@ export default function DeliveryConfirm() {
     }
   };
 
-  const proceedToPayment = async () => {
+  const validateContact = () => {
+    const errors = {};
+    if (!address.trim()) errors.address = 'يرجى إدخال عنوان التوصيل';
+    if (!isValidLocalPhone(phone)) errors.phone = 'يرجى إدخال رقم تواصل صحيح';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      toast(Object.values(errors)[0], 'error');
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async () => {
+    if (!validateContact()) return;
+
     updateDeliveryDetails({
       deliveryAddress: address.trim(),
       deliveryPhone: normalizeLocalPhone(phone),
     });
-    await persistDefaults();
-    beginPaymentPhase();
-    navigate('/delivery/payment');
-  };
 
-  const handleConfirmPress = () => {
-    if (!validate()) return;
-    setConfirmDialogOpen(true);
+    const sessionWithContact = {
+      ...session,
+      deliveryAddress: address.trim(),
+      deliveryPhone: normalizeLocalPhone(phone),
+    };
+
+    const paymentValidation = validateDeliveryPaymentDraft(draft, session.company);
+    if (!paymentValidation.valid) {
+      setValidationErrors({ general: paymentValidation.message });
+      setSubmitError(paymentValidation.message);
+      toast(paymentValidation.message, 'error');
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError(null);
+
+    const finish = (queuedOffline) => {
+      const phoneToRemember = draft.transferContactNumber || sessionWithContact.deliveryPhone;
+      if (phoneToRemember?.trim()) rememberDeliveryPhone(phoneToRemember);
+      markSessionSubmitted();
+      navigate('/delivery/success', {
+        replace: true,
+        state: {
+          companyName: session.company.nameAr || session.company.name,
+          orderCount: confirmedOrderCount,
+          totalFee: feeBreakdown.total,
+          queuedOffline,
+        },
+      });
+    };
+
+    const queueOffline = async () => {
+      const orders = session.orders || [];
+      await enqueuePendingDeliveryTrip({
+        sessionId: session.sessionId,
+        companyId: session.companyId,
+        companyName: session.company.nameAr || session.company.name || '',
+        orderIds: orders.map((o) => o.orderId).filter(Boolean),
+        dependsOnOpIds: orders.filter((o) => !o.orderId).map((o) => o.pendingOpId),
+        deliveryFee: feeBreakdown.total,
+        deliveryAddress: sessionWithContact.deliveryAddress || '',
+        contactNumber: sessionWithContact.deliveryPhone || draft.transferContactNumber || '',
+        paymentMethod: draft.paymentMethod,
+        paymentNotes: draft.paymentNotes || '',
+        paymentProof: draft.transferProofUrl || '',
+        transferInformation: {
+          senderName: draft.transferSenderName || '',
+          contactNumber: draft.transferContactNumber || sessionWithContact.deliveryPhone || '',
+          referenceNumber: draft.transferReferenceNumber || '',
+          note: draft.transferNote || '',
+        },
+        orderCount: confirmedOrderCount,
+      });
+      finish(true);
+    };
+
+    const hasUnsyncedOrders = (session.orders || []).some((o) => !o.orderId);
+
+    try {
+      await persistDefaults();
+
+      if (!isBrowserOnline() || hasUnsyncedOrders) {
+        await queueOffline();
+        return;
+      }
+
+      await submitDeliveryPayment(sessionWithContact, draft, {
+        api,
+        feeTotal: feeBreakdown.total,
+      });
+      finish(false);
+    } catch (err) {
+      if (isNetworkError(err)) {
+        try {
+          await queueOffline();
+          return;
+        } catch {
+          /* fall through */
+        }
+      }
+
+      const msg = err?.response?.data?.message
+        || err?.message
+        || 'تعذّر إرسال طلب التوصيل. حاول مجدداً.';
+      setSubmitError(msg);
+      toast(msg, 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCancelDelivery = () => {
@@ -139,28 +277,35 @@ export default function DeliveryConfirm() {
 
   if (!session?.company) return null;
 
-  const companyName = session.company.nameAr || session.company.name || '';
-
   return (
     <CheckoutPageShell
       title="تأكيد التوصيل"
-      subtitle="راجع ملخص رحلة التوصيل قبل المتابعة للدفع"
+      subtitle="راجع الطلبات والرسوم وطريقة الدفع ثم أكّد مرة واحدة"
       backTo="/"
-      footerInline
+      aboveBottomNav={false}
       footer={(
         <CheckoutFixedBar
-          label="تأكيد التوصيل"
+          label="تأكيد طلب التوصيل"
           icon={CheckCircle2}
-          onClick={handleConfirmPress}
+          onClick={handleSubmit}
+          loading={submitting}
+          hint={submitError}
         />
       )}
     >
       <div className="delivery-page">
-        <div className="delivery-page__notice">
+        <div className="delivery-page__notice delivery-page__notice--payment">
           <Truck size={18} />
-          <p>
-            أنت تؤكد رسوم التوصيل لشركة الدلفري — هذا منفصل تماماً عن مدفوعات المتاجر.
-          </p>
+          <div>
+            <strong>دفع مستقل عن المتاجر</strong>
+            <p>
+              أنت تؤكد رسوم التوصيل لـ
+              {' '}
+              {session.company.nameAr || session.company.name}
+              {' '}
+              فقط. مدفوعات طلبات المتاجر منفصلة تماماً.
+            </p>
+          </div>
         </div>
 
         <DeliverySummaryCard
@@ -199,11 +344,7 @@ export default function DeliveryConfirm() {
                 checked={saveAddressDefault}
                 onChange={(e) => setSaveAddressDefault(e.target.checked)}
               />
-              <span>
-                {hasSavedAddress
-                  ? 'حفظ هذا العنوان كافتراضي (استبدال الحالي)'
-                  : 'حفظ هذا العنوان كافتراضي'}
-              </span>
+              <span>استخدم هذا العنوان في المرات القادمة</span>
             </label>
           </div>
 
@@ -230,14 +371,48 @@ export default function DeliveryConfirm() {
                 checked={savePhoneDefault}
                 onChange={(e) => setSavePhoneDefault(e.target.checked)}
               />
-              <span>
-                {hasSavedPhone
-                  ? 'حفظ هذا الرقم كافتراضي (استبدال الحالي)'
-                  : 'حفظ هذا الرقم كافتراضي'}
-              </span>
+              <span>استخدم هذا الرقم في المرات القادمة</span>
             </label>
           </div>
         </section>
+
+        <CheckoutSelectorCard
+          title="طريقة دفع التوصيل"
+          value={getPaymentMethodLabel(draft.paymentMethod)}
+          placeholder="اختر طريقة الدفع"
+          icon={CreditCard}
+          onPress={() => setPaymentSheetOpen(true)}
+          onEdit={() => setPaymentSheetOpen(true)}
+        >
+          {isDeliveryCashPayment(draft.paymentMethod) && (
+            <div className="checkout-selector-card__expand">
+              <label className="checkout-notes-field">
+                <span>ملاحظة (اختياري)</span>
+                <textarea
+                  value={draft.paymentNotes}
+                  onChange={(e) => handleDraftChange({ paymentNotes: e.target.value })}
+                  placeholder="أي تعليمات للسائق أو شركة التوصيل..."
+                  rows={2}
+                />
+              </label>
+            </div>
+          )}
+
+          {isDeliveryDigitalPayment(draft.paymentMethod) && (
+            <div className="checkout-selector-card__expand checkout-selector-card__expand--payment">
+              <StorePaymentInfoCard
+                paymentInfo={paymentInfo}
+                methodLabel={getPaymentMethodLabel(draft.paymentMethod)}
+                entityLabel="شركة التوصيل"
+              />
+              <TransferVerificationSection
+                draft={draft}
+                onChange={handleDraftChange}
+                errors={validationErrors}
+              />
+            </div>
+          )}
+        </CheckoutSelectorCard>
 
         <button
           type="button"
@@ -248,19 +423,17 @@ export default function DeliveryConfirm() {
         </button>
       </div>
 
-      <DeliveryTripConfirmDialog
-        open={confirmDialogOpen}
-        companyName={companyName}
-        storeCount={storeCount}
-        orderCount={confirmedOrderCount}
-        feeTotal={feeBreakdown?.total ?? 0}
-        feeCurrency={feeBreakdown?.currency}
-        onConfirm={() => {
-          setConfirmDialogOpen(false);
-          proceedToPayment();
-        }}
-        onReview={() => setConfirmDialogOpen(false)}
-      />
+      <CheckoutBottomSheet
+        open={paymentSheetOpen}
+        title="طرق دفع التوصيل"
+        onClose={() => setPaymentSheetOpen(false)}
+      >
+        <DeliveryPaymentMethodPicker
+          value={draft.paymentMethod}
+          onSelect={handlePaymentSelect}
+          enabledMethods={enabledMethods}
+        />
+      </CheckoutBottomSheet>
     </CheckoutPageShell>
   );
 }

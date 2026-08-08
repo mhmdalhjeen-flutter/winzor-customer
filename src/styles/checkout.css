@@ -87,6 +87,14 @@
   pointer-events: none;
 }
 
+.checkout-page--no-bottom-nav {
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.checkout-page--no-bottom-nav .checkout-page__footer {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
 .checkout-page__footer > * {
   pointer-events: auto;
 }
@@ -1134,6 +1142,17 @@
   max-height: 280px;
   object-fit: contain;
   background: #f8fafc;
+}
+
+.transfer-verification__pending {
+  margin: 0;
+  padding: 8px 12px;
+  background: #fff7ed;
+  border-top: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
 }
 
 .transfer-verification__remove {

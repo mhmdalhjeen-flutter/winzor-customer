@@ -6,6 +6,15 @@ import {
   buildVerificationEntriesFromConfirm,
   buildVerificationEntriesFromCheckout,
 } from '../utils/checkoutActions';
+import { normalizeCartItemType } from '../utils/cartHelpers';
+import {
+  discardOfflineUpload,
+  isOfflineUploadRef,
+  materializeUploadRefs,
+  pruneOfflineUploads,
+} from './offlineUploads';
+import { resolveOrderModification } from '../services/orderService';
+import { resolveSessionOrderId } from '../utils/deliverySessionStorage';
 import { isBrowserOnline } from './networkStatus';
 
 const QUEUE_KEY = 'winzor-pending-orders-v1';
@@ -20,9 +29,35 @@ export const PENDING_ORDER_STATUS = {
 
 /** Operation types supported by the shared offline sync queue. */
 export const PENDING_OP_TYPE = {
+  CART_LINE: 'cart_line',
   STORE_ORDER: 'store_order',
+  DELIVERY_TRIP: 'delivery_trip',
+  ORDER_MODIFICATION: 'order_modification',
+  PROMO_CODE: 'promo_code',
   COMPETITION_JOIN: 'competition_join',
   COMPETITION_CHANCE: 'competition_chance',
+};
+
+/**
+ * Cart edits, the order built from them, and the delivery trip that carries
+ * that order form one dependency chain. If any link fails, everything after it
+ * is held back rather than replayed against a cart the server never received.
+ */
+export const CART_PIPELINE_CHAIN = 'cart-pipeline';
+
+/**
+ * Modifications of one order form their own chain, keyed by order id: a second
+ * modification must never overtake the first, or it would be computed against
+ * items the server has not replaced yet.
+ */
+export function orderModificationChain(orderId) {
+  return `order-modification:${orderId}`;
+}
+
+const CHAIN_BY_TYPE = {
+  [PENDING_OP_TYPE.CART_LINE]: CART_PIPELINE_CHAIN,
+  [PENDING_OP_TYPE.STORE_ORDER]: CART_PIPELINE_CHAIN,
+  [PENDING_OP_TYPE.DELIVERY_TRIP]: CART_PIPELINE_CHAIN,
 };
 
 export function getPendingOpType(entry) {
@@ -35,8 +70,31 @@ export function getPendingOpType(entry) {
   return PENDING_OP_TYPE.STORE_ORDER;
 }
 
+export function getPendingOpChain(entry) {
+  if (getPendingOpType(entry) === PENDING_OP_TYPE.ORDER_MODIFICATION) {
+    return entry?.orderId ? orderModificationChain(entry.orderId) : null;
+  }
+  return CHAIN_BY_TYPE[getPendingOpType(entry)] || null;
+}
+
 export function isStoreOrderOp(entry) {
   return getPendingOpType(entry) === PENDING_OP_TYPE.STORE_ORDER;
+}
+
+export function isCartLineOp(entry) {
+  return getPendingOpType(entry) === PENDING_OP_TYPE.CART_LINE;
+}
+
+export function isDeliveryTripOp(entry) {
+  return getPendingOpType(entry) === PENDING_OP_TYPE.DELIVERY_TRIP;
+}
+
+export function isOrderModificationOp(entry) {
+  return getPendingOpType(entry) === PENDING_OP_TYPE.ORDER_MODIFICATION;
+}
+
+export function isPromoCodeOp(entry) {
+  return getPendingOpType(entry) === PENDING_OP_TYPE.PROMO_CODE;
 }
 
 export function isCompetitionOp(entry) {
@@ -104,6 +162,11 @@ function createId() {
   return `po_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Stable per-operation key so a replayed upload can never create a duplicate. */
+export function createClientOperationId() {
+  return `cop_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function sortByCreatedAt(list) {
   return [...list].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
@@ -140,6 +203,7 @@ export async function enqueuePendingOrder(entry) {
     lastStatusCode: null,
     noAutoRetry: false,
     type: PENDING_OP_TYPE.STORE_ORDER,
+    clientOperationId: createClientOperationId(),
     ...entry,
   };
   item.type = getPendingOpType(item);
@@ -171,8 +235,204 @@ export async function enqueuePendingCompetitionAction({
   });
 }
 
+export function buildCartLineKey({ itemId, itemType, purchaseMethod }) {
+  const method = purchaseMethod === 'price' ? 'price' : 'quantity';
+  return `${normalizeCartItemType(itemType)}:${String(itemId)}:${method}`;
+}
+
+/**
+ * Queue the *desired final state* of one cart line rather than a delta.
+ *
+ * Absolute targets make replay idempotent and let repeated taps on − / +
+ * collapse into a single pending operation, so ten offline taps still produce
+ * one request when the connection returns.
+ */
+export async function enqueueCartLineOperation({
+  itemId,
+  itemType,
+  purchaseMethod = 'quantity',
+  targetQuantity = 0,
+  targetAmount = 0,
+  item = null,
+  storeId = null,
+  storeName = null,
+  itemName = null,
+}) {
+  const method = purchaseMethod === 'price' ? 'price' : 'quantity';
+  const lineKey = buildCartLineKey({ itemId, itemType, purchaseMethod: method });
+  const queue = await readQueue();
+
+  // Never fold a new intent into an edit that a queued order was already
+  // built from — that order must confirm the cart the customer reviewed.
+  const lastOrderAt = queue
+    .filter(isStoreOrderOp)
+    .reduce((latest, entry) => Math.max(latest, entry.createdAt || 0), 0);
+
+  const existingIdx = queue.findIndex(
+    (entry) => isCartLineOp(entry)
+      && entry.lineKey === lineKey
+      && entry.status !== PENDING_ORDER_STATUS.UPLOADING
+      && (entry.createdAt || 0) > lastOrderAt,
+  );
+
+  if (existingIdx >= 0) {
+    const existing = queue[existingIdx];
+    const merged = {
+      ...existing,
+      targetQuantity: method === 'price' ? 1 : targetQuantity,
+      targetAmount: method === 'price' ? targetAmount : 0,
+      item: item || existing.item,
+      itemName: itemName || existing.itemName,
+      storeId: storeId || existing.storeId,
+      storeName: storeName || existing.storeName,
+      // A fresh intent clears a previous failure so auto-sync picks it up again.
+      status: PENDING_ORDER_STATUS.WAITING,
+      lastError: null,
+      lastStatusCode: null,
+      noAutoRetry: false,
+      updatedAt: Date.now(),
+    };
+    queue[existingIdx] = merged;
+    await writeQueue(queue, { type: 'enqueue', id: merged.id });
+    return merged;
+  }
+
+  return enqueuePendingOrder({
+    type: PENDING_OP_TYPE.CART_LINE,
+    lineKey,
+    itemId: String(itemId),
+    itemType: normalizeCartItemType(itemType),
+    purchaseMethod: method,
+    targetQuantity: method === 'price' ? 1 : targetQuantity,
+    targetAmount: method === 'price' ? targetAmount : 0,
+    item,
+    itemName: itemName || item?.name || item?.title || null,
+    storeId: storeId ? String(storeId) : null,
+    storeName,
+  });
+}
+
+/**
+ * Queue a delivery trip confirmation. `dependsOnOpIds` lists queued store
+ * orders whose server ids are not known yet; they are filled in as those
+ * orders sync.
+ */
+export async function enqueuePendingDeliveryTrip({
+  sessionId,
+  companyId,
+  companyName,
+  orderIds = [],
+  dependsOnOpIds = [],
+  deliveryFee = 0,
+  deliveryAddress = '',
+  contactNumber = '',
+  paymentMethod = '',
+  paymentNotes = '',
+  paymentProof = '',
+  transferInformation = {},
+  orderCount = 0,
+}) {
+  return enqueuePendingOrder({
+    type: PENDING_OP_TYPE.DELIVERY_TRIP,
+    sessionId: sessionId || null,
+    companyId: companyId || null,
+    companyName: companyName || null,
+    orderIds: orderIds.filter(Boolean).map(String),
+    dependsOnOpIds: dependsOnOpIds.filter(Boolean).map(String),
+    deliveryFee,
+    deliveryAddress,
+    contactNumber,
+    paymentMethod,
+    paymentNotes,
+    paymentProof,
+    transferInformation,
+    orderCount,
+  });
+}
+
+/**
+ * Queue a modification the customer resolved offline (delivery change, removing
+ * unavailable items, or a replacement with its optional difference payment).
+ *
+ * `payload` is sent to the server verbatim so the exact choices reach the store;
+ * the extra fields are only there to describe the operation in the pending list.
+ */
+export async function enqueuePendingOrderModification({
+  orderId,
+  orderNumber = null,
+  storeName = null,
+  action,
+  payload,
+  summary = null,
+}) {
+  if (!orderId) throw new Error('missing_order_id');
+
+  return enqueuePendingOrder({
+    type: PENDING_OP_TYPE.ORDER_MODIFICATION,
+    orderId: String(orderId),
+    orderNumber,
+    storeName,
+    action,
+    payload: payload || {},
+    summary,
+  });
+}
+
+/**
+ * Queue a points/card code for verification once the connection returns.
+ *
+ * Nothing is credited here: the code is only held. The server runs the normal
+ * validation on upload and it is that response — valid or not — the customer
+ * finally sees.
+ *
+ * @returns {Promise<{ item: object, duplicate: boolean }>} `duplicate` when the
+ *   same code is already waiting, so it is never submitted twice.
+ */
+export async function enqueuePendingPromoCode({ code, storeName = null }) {
+  const normalized = String(code || '').trim().toUpperCase();
+  if (!normalized) throw new Error('missing_code');
+
+  const queue = await readQueue();
+  const existing = queue.find(
+    (entry) => isPromoCodeOp(entry) && entry.code === normalized,
+  );
+  if (existing) return { item: existing, duplicate: true };
+
+  const item = await enqueuePendingOrder({
+    type: PENDING_OP_TYPE.PROMO_CODE,
+    code: normalized,
+    storeName,
+  });
+  return { item, duplicate: false };
+}
+
 export async function getPendingOrders() {
   return sortByCreatedAt(await readQueue());
+}
+
+/** Delete stored receipts whose operation was cancelled or already sent. */
+export async function pruneUnusedOfflineUploads() {
+  const refs = [];
+  const collect = (value) => {
+    if (isOfflineUploadRef(value)) refs.push(value);
+    else if (Array.isArray(value)) value.forEach(collect);
+    else if (value && typeof value === 'object') Object.values(value).forEach(collect);
+  };
+
+  collect(await readQueue());
+  await pruneOfflineUploads(refs);
+}
+
+/** Codes still waiting for the server to validate them. */
+export async function getPendingPromoCodes() {
+  return sortByCreatedAt(await readQueue()).filter(isPromoCodeOp);
+}
+
+/** Modifications still waiting to reach the store, for one order or all. */
+export async function getPendingOrderModifications(orderId = null) {
+  const queued = sortByCreatedAt(await readQueue()).filter(isOrderModificationOp);
+  if (!orderId) return queued;
+  return queued.filter((entry) => String(entry.orderId) === String(orderId));
 }
 
 export async function getPendingOrdersCount() {
@@ -183,6 +443,54 @@ export async function getPendingOrdersCount() {
 export async function getRetryablePendingOrdersCount() {
   const queue = await readQueue();
   return queue.filter(isAutoRetryablePendingOrder).length;
+}
+
+/**
+ * Cart edits that still belong to the customer's visible cart, oldest first.
+ *
+ * Edits already folded into an offline order are excluded: they must still
+ * reach the server (the order is built from them) but they are no longer part
+ * of the cart the customer is looking at.
+ */
+export async function getPendingCartLineOps() {
+  return sortByCreatedAt(await readQueue())
+    .filter((entry) => isCartLineOp(entry) && !entry.consumedByOpId);
+}
+
+/**
+ * Mark the cart edits an offline order was built from, so the cart empties
+ * for that store the moment the order is placed.
+ * @param {{ orderOpId: string, storeIds?: string[]|null }} args
+ *   `storeIds` null means every store (bulk checkout).
+ */
+export async function markCartLinesConsumed({ orderOpId, storeIds = null }) {
+  const queue = await readQueue();
+  const wanted = storeIds ? new Set(storeIds.map(String)) : null;
+  let changed = false;
+
+  const next = queue.map((entry) => {
+    if (!isCartLineOp(entry) || entry.consumedByOpId) return entry;
+    if (wanted && !wanted.has(String(entry.storeId))) return entry;
+    changed = true;
+    return { ...entry, consumedByOpId: orderOpId };
+  });
+
+  if (changed) await writeQueue(next, { type: 'update', id: orderOpId });
+}
+
+/** Release cart edits back to the cart when their offline order is cancelled. */
+export async function releaseConsumedCartLines(orderOpId) {
+  const queue = await readQueue();
+  let changed = false;
+
+  const next = queue.map((entry) => {
+    if (entry.consumedByOpId !== orderOpId) return entry;
+    changed = true;
+    const { consumedByOpId, ...rest } = entry;
+    return rest;
+  });
+
+  if (changed) await writeQueue(next, { type: 'update', id: orderOpId });
 }
 
 export async function removePendingOrder(id) {
@@ -205,12 +513,56 @@ export async function updatePendingOrder(id, patch) {
   return found;
 }
 
+/**
+ * Cancelling is only offered where dropping the operation cannot corrupt a
+ * later one. A cart edit that a queued order was built from stays locked.
+ */
+export function canCancelPendingOp(entry, queue = []) {
+  if (!entry) return false;
+  if (entry.status === PENDING_ORDER_STATUS.UPLOADING) return false;
+
+  if (isCartLineOp(entry)) {
+    return !queue.some(
+      (other) => isStoreOrderOp(other) && (other.createdAt || 0) >= (entry.createdAt || 0),
+    );
+  }
+
+  if (isStoreOrderOp(entry)) {
+    // A delivery trip waiting on this order would lose its stop.
+    return !queue.some(
+      (other) => isDeliveryTripOp(other)
+        && (other.dependsOnOpIds || []).includes(entry.id),
+    );
+  }
+
+  if (isOrderModificationOp(entry)) {
+    // A later modification of the same order was computed against this one.
+    return !queue.some(
+      (other) => isOrderModificationOp(other)
+        && other.id !== entry.id
+        && String(other.orderId) === String(entry.orderId)
+        && (other.createdAt || 0) > (entry.createdAt || 0),
+    );
+  }
+
+  return true;
+}
+
+export function getPendingOpCancelBlockReason(entry, queue = []) {
+  if (canCancelPendingOp(entry, queue)) return null;
+  if (entry?.status === PENDING_ORDER_STATUS.UPLOADING) return 'جاري الإرسال حالياً';
+  if (isCartLineOp(entry)) return 'مرتبط بطلب بانتظار الإرسال';
+  if (isStoreOrderOp(entry)) return 'مرتبط بطلب توصيل بانتظار الإرسال';
+  if (isOrderModificationOp(entry)) return 'مرتبط بتعديل لاحق على نفس الطلب';
+  return 'لا يمكن الإلغاء';
+}
+
 async function submitStoreOrderItem(item) {
   let data;
   let verificationCodes = [];
 
   if (item.mode === 'all') {
-    data = await submitAllOrders();
+    data = await submitAllOrders({ clientOperationId: item.clientOperationId });
     verificationCodes = buildVerificationEntriesFromCheckout(
       data,
       item.containers || [],
@@ -219,7 +571,9 @@ async function submitStoreOrderItem(item) {
     if (!item.storeId) {
       throw new Error('missing_store_id');
     }
-    data = await submitStoreOrder(item.storeId, item.draft || {});
+    data = await submitStoreOrder(item.storeId, item.draft || {}, {
+      clientOperationId: item.clientOperationId,
+    });
     verificationCodes = buildVerificationEntriesFromConfirm(
       data,
       item.storeName || null,
@@ -239,15 +593,170 @@ async function submitCompetitionItem(item) {
   return { data, verificationCodes: [] };
 }
 
-async function submitQueuedItem(item) {
-  const type = getPendingOpType(item);
-  if (
-    type === PENDING_OP_TYPE.COMPETITION_JOIN
-    || type === PENDING_OP_TYPE.COMPETITION_CHANCE
-  ) {
-    return submitCompetitionItem(item);
+/**
+ * Replay one cart line by driving the server to the queued absolute target.
+ * Update-then-add covers both "line already there" and "line never arrived",
+ * and re-running it is a no-op once the target is reached.
+ */
+async function submitCartLineItem(item) {
+  const payloadBase = {
+    itemId: item.itemId,
+    itemType: normalizeCartItemType(item.itemType),
+    purchaseMethod: item.purchaseMethod,
+  };
+
+  const wantsRemoval = item.purchaseMethod === 'price'
+    ? !(item.targetAmount > 0)
+    : !(item.targetQuantity > 0);
+
+  if (wantsRemoval) {
+    try {
+      const { data } = await api.delete('/cart/remove', { data: payloadBase });
+      return { data, verificationCodes: [] };
+    } catch (err) {
+      // Already absent server-side — the desired state is satisfied.
+      if (err?.response?.status === 404) {
+        return { data: null, verificationCodes: [] };
+      }
+      throw err;
+    }
   }
-  return submitStoreOrderItem(item);
+
+  const updatePayload = {
+    ...payloadBase,
+    quantity: item.purchaseMethod === 'price' ? 1 : item.targetQuantity,
+    ...(item.purchaseMethod === 'price' ? { requestedAmount: item.targetAmount } : {}),
+  };
+
+  try {
+    const { data } = await api.patch('/cart/update', updatePayload);
+    return { data, verificationCodes: [] };
+  } catch (err) {
+    if (err?.response?.status !== 404) throw err;
+  }
+
+  const { data } = await api.post('/cart/add', {
+    ...payloadBase,
+    itemType: normalizeCartItemType(item.itemType).toLowerCase(),
+    quantity: item.purchaseMethod === 'price' ? 1 : item.targetQuantity,
+    ...(item.purchaseMethod === 'price' ? { requestedAmount: item.targetAmount } : {}),
+  });
+  return { data, verificationCodes: [] };
+}
+
+/**
+ * Replay a delivery trip. The server treats `sessionId` as an idempotency key,
+ * so a retried confirmation returns the existing trip instead of a second one.
+ */
+async function submitDeliveryTripItem(item) {
+  if (!item.companyId) {
+    throw new Error('missing_company_id');
+  }
+  const { data } = await api.post('/delivery/trips', {
+    sessionId: item.sessionId,
+    companyId: item.companyId,
+    orderIds: (item.orderIds || []).filter(Boolean),
+    deliveryFee: item.deliveryFee ?? 0,
+    deliveryAddress: item.deliveryAddress || '',
+    contactNumber: item.contactNumber || '',
+    paymentMethod: item.paymentMethod || '',
+    paymentNotes: item.paymentNotes || '',
+    paymentProof: item.paymentProof || '',
+    transferInformation: item.transferInformation || {},
+  });
+  return { data, verificationCodes: [] };
+}
+
+/**
+ * Replay an order modification. `clientOperationId` makes it replay-safe: the
+ * server returns the already-modified order instead of applying it twice or
+ * rejecting it because the order left `modification_requested`.
+ */
+async function submitOrderModificationItem(item) {
+  if (!item.orderId) {
+    throw new Error('missing_order_id');
+  }
+  const data = await resolveOrderModification(item.orderId, {
+    ...(item.payload || {}),
+    action: item.action,
+    clientOperationId: item.clientOperationId,
+  });
+  return { data, verificationCodes: [] };
+}
+
+/**
+ * Verify a saved code. The server runs the same validation as the online path,
+ * so an invalid code fails here exactly as it would have failed live.
+ */
+async function submitPromoCodeItem(item) {
+  if (!item.code) {
+    throw new Error('missing_code');
+  }
+  const { data } = await api.post('/promo/redeem', { code: item.code });
+  return { data, verificationCodes: [] };
+}
+
+async function submitQueuedItem(rawItem) {
+  // Receipts picked offline are only references until now. Uploading them
+  // first means the operation always reaches the server with its proof, and a
+  // failed image upload leaves the whole operation queued for another try.
+  const { payload: item, uploadedRefs } = await materializeUploadRefs(rawItem);
+  const result = await submitQueuedItemPayload(item);
+  await Promise.all(uploadedRefs.map(discardOfflineUpload));
+  return result;
+}
+
+async function submitQueuedItemPayload(item) {
+  switch (getPendingOpType(item)) {
+    case PENDING_OP_TYPE.COMPETITION_JOIN:
+    case PENDING_OP_TYPE.COMPETITION_CHANCE:
+      return submitCompetitionItem(item);
+    case PENDING_OP_TYPE.CART_LINE:
+      return submitCartLineItem(item);
+    case PENDING_OP_TYPE.DELIVERY_TRIP:
+      return submitDeliveryTripItem(item);
+    case PENDING_OP_TYPE.ORDER_MODIFICATION:
+      return submitOrderModificationItem(item);
+    case PENDING_OP_TYPE.PROMO_CODE:
+      return submitPromoCodeItem(item);
+    default:
+      return submitStoreOrderItem(item);
+  }
+}
+
+/**
+ * Hand a freshly created order id to whatever is still waiting on it: a queued
+ * delivery trip, and the open delivery session if the customer has not reached
+ * the confirmation step yet.
+ */
+async function resolveDependentOperations(uploadedItem, data) {
+  if (!isStoreOrderOp(uploadedItem)) return;
+
+  const orderIds = uploadedItem.mode === 'all'
+    ? (data?.orders || []).map((o) => o?.id).filter(Boolean)
+    : [data?.order?.id || data?.order?._id].filter(Boolean);
+
+  if (!orderIds.length) return;
+
+  resolveSessionOrderId(uploadedItem.id, orderIds[0]);
+
+  const queue = await readQueue();
+  let changed = false;
+
+  const next = queue.map((entry) => {
+    if (!isDeliveryTripOp(entry)) return entry;
+    if (!(entry.dependsOnOpIds || []).includes(uploadedItem.id)) return entry;
+
+    changed = true;
+    const merged = new Set([...(entry.orderIds || []), ...orderIds.map(String)]);
+    return {
+      ...entry,
+      orderIds: [...merged],
+      dependsOnOpIds: (entry.dependsOnOpIds || []).filter((id) => id !== uploadedItem.id),
+    };
+  });
+
+  if (changed) await writeQueue(next, { type: 'update', id: uploadedItem.id });
 }
 
 /**
@@ -294,6 +803,25 @@ export async function uploadPendingOrder(id, options = {}) {
     };
   }
 
+  // A manual send must not jump ahead of the cart edits the order was built on.
+  const chain = getPendingOpChain(item);
+  if (chain) {
+    const blocker = queue.find(
+      (other) => other.id !== item.id
+        && getPendingOpChain(other) === chain
+        && (other.createdAt || 0) < (item.createdAt || 0),
+    );
+    if (blocker) {
+      return {
+        ok: false,
+        skipped: true,
+        blockedByDependency: true,
+        error: 'awaiting_previous_operation',
+        entry: item,
+      };
+    }
+  }
+
   await updatePendingOrder(id, {
     status: PENDING_ORDER_STATUS.UPLOADING,
     lastAttemptAt: Date.now(),
@@ -303,6 +831,7 @@ export async function uploadPendingOrder(id, options = {}) {
 
   try {
     const { data, verificationCodes } = await submitQueuedItem(item);
+    await resolveDependentOperations(item, data);
     await removePendingOrder(id);
     notifySync({ state: 'success', id });
     return {
@@ -358,6 +887,8 @@ export async function uploadPendingOrder(id, options = {}) {
 
 /**
  * Flush retryable pending operations oldest-first (creation order).
+ * Once an operation in a dependency chain fails, the rest of that chain is
+ * held back so an order never reaches the server ahead of its cart edits.
  * @param {{ forceAll?: boolean }} [options]
  */
 export async function flushPendingOrders(options = {}) {
@@ -381,6 +912,7 @@ export async function flushPendingOrders(options = {}) {
   notifySync({ state: 'flush-start', count: queue.length });
 
   const results = [];
+  const blockedChains = new Set();
   let sent = 0;
   let failed = 0;
   let skipped = 0;
@@ -390,8 +922,23 @@ export async function flushPendingOrders(options = {}) {
     const latest = (await readQueue()).find((entry) => entry.id === item.id);
     if (!latest) continue;
 
+    const chain = getPendingOpChain(latest);
+
+    if (chain && blockedChains.has(chain)) {
+      skipped += 1;
+      results.push({
+        id: latest.id,
+        ok: false,
+        skipped: true,
+        blockedByDependency: true,
+        entry: latest,
+      });
+      continue;
+    }
+
     if (!forceAll && !isAutoRetryablePendingOrder(latest)) {
       skipped += 1;
+      if (chain) blockedChains.add(chain);
       results.push({
         id: latest.id,
         ok: false,
@@ -407,6 +954,8 @@ export async function flushPendingOrders(options = {}) {
     if (result.ok) sent += 1;
     else if (result.skipped) skipped += 1;
     else failed += 1;
+
+    if (!result.ok && chain) blockedChains.add(chain);
 
     if (result.rateLimited) {
       rateLimited = true;
@@ -434,9 +983,27 @@ export function getPendingOpTypeLabel(entry) {
       return 'مشاركة في مسابقة';
     case PENDING_OP_TYPE.COMPETITION_CHANCE:
       return 'زيادة فرص المسابقة';
+    case PENDING_OP_TYPE.CART_LINE:
+      return 'تعديل على السلة';
+    case PENDING_OP_TYPE.DELIVERY_TRIP:
+      return 'تأكيد التوصيل';
+    case PENDING_OP_TYPE.ORDER_MODIFICATION:
+      return 'تعديل طلب';
+    case PENDING_OP_TYPE.PROMO_CODE:
+      return 'كود نقاط';
     default:
       return 'طلب متجر';
   }
+}
+
+const MODIFICATION_ACTION_LABELS = {
+  change_delivery: 'تغيير طريقة التوصيل',
+  remove_unavailable: 'إزالة المنتجات غير المتوفرة',
+  replace: 'استبدال المنتجات غير المتوفرة',
+};
+
+export function getModificationActionLabel(action) {
+  return MODIFICATION_ACTION_LABELS[action] || 'تعديل الطلب';
 }
 
 export function getPendingOpSubtitle(entry) {
@@ -445,6 +1012,34 @@ export function getPendingOpSubtitle(entry) {
     const n = entry?.entries || 1;
     return `${title} · ${n} مشاركة`;
   }
+
+  if (isCartLineOp(entry)) {
+    const name = entry?.itemName || 'عنصر';
+    if (entry.purchaseMethod === 'price') {
+      return entry.targetAmount > 0
+        ? `${name} · ${entry.targetAmount} ₪ (بالقيمة)`
+        : `${name} · حذف من السلة`;
+    }
+    return entry.targetQuantity > 0
+      ? `${name} · الكمية ${entry.targetQuantity}`
+      : `${name} · حذف من السلة`;
+  }
+
+  if (isDeliveryTripOp(entry)) {
+    const company = entry?.companyName || 'شركة التوصيل';
+    const count = entry?.orderCount || (entry?.orderIds || []).length;
+    return count ? `${company} · ${count} طلب` : company;
+  }
+
+  if (isOrderModificationOp(entry)) {
+    const order = entry?.orderNumber ? `طلب ${entry.orderNumber}` : 'الطلب';
+    return `${order} · ${getModificationActionLabel(entry.action)}`;
+  }
+
+  if (isPromoCodeOp(entry)) {
+    return entry?.storeName ? `${entry.code} · ${entry.storeName}` : entry.code;
+  }
+
   return getPendingOrderStoreLabel(entry);
 }
 
@@ -462,15 +1057,46 @@ export function formatPendingOrderTime(createdAt) {
   }
 }
 
-export function getPendingOrderStatusLabel(entry, { online = true } = {}) {
+export function getPendingOrderStatusLabel(entry, { online = true, blocked = false } = {}) {
   const status = entry?.status || PENDING_ORDER_STATUS.WAITING;
-  if (status === PENDING_ORDER_STATUS.UPLOADING) return 'جاري الإرسال...';
+  const promo = isPromoCodeOp(entry);
+
+  if (status === PENDING_ORDER_STATUS.UPLOADING) {
+    return promo ? 'جاري التحقق من الكود...' : 'جاري الإرسال...';
+  }
   if (entry?.lastStatusCode === 429 || entry?.noAutoRetry) {
-    return 'فشل الإرسال — أعد المحاولة يدوياً';
+    return promo
+      ? 'تعذّر التحقق من الكود — أعد المحاولة يدوياً'
+      : 'فشل الإرسال — أعد المحاولة يدوياً';
   }
   if (status === PENDING_ORDER_STATUS.FAILED) {
-    return 'فشل الإرسال، سيتم إعادة المحاولة تلقائياً';
+    return promo
+      ? 'تعذّر التحقق من الكود، ستتم إعادة المحاولة تلقائياً'
+      : 'فشل الإرسال، سيتم إعادة المحاولة تلقائياً';
   }
-  if (!online) return 'بانتظار الإنترنت';
-  return 'بانتظار الإرسال';
+  if (blocked) return 'بانتظار إرسال عملية سابقة';
+  if (!online) {
+    return promo ? 'بانتظار الإنترنت للتحقق من الكود' : 'بانتظار الإنترنت';
+  }
+  return promo ? 'بانتظار التحقق' : 'بانتظار الإرسال';
+}
+
+/**
+ * The failure text to show the customer.
+ *
+ * Server messages are already written for customers, but transport and guard
+ * failures ("Network Error", "missing_order_id") are not — those are replaced
+ * with a plain Arabic sentence rather than leaked into the UI.
+ */
+export function getPendingOpErrorMessage(entry) {
+  const raw = entry?.lastError;
+  if (!raw || entry.status !== PENDING_ORDER_STATUS.FAILED) return null;
+
+  const looksTechnical = /^[a-z0-9_.\s-]+$/i.test(raw) || raw.length > 160;
+  if (looksTechnical) {
+    return isPromoCodeOp(entry)
+      ? 'تعذّر التحقق من الكود حالياً. سنحاول مجدداً عند توفر الإنترنت.'
+      : 'تعذّر إرسال العملية حالياً. سنحاول مجدداً عند توفر الإنترنت.';
+  }
+  return raw;
 }

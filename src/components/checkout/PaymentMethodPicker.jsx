@@ -20,20 +20,51 @@ const ICON_TONES = {
   [PAYMENT_METHODS.JAWWAL_PAY]: 'jawwal',
 };
 
+/**
+ * Only methods the store actually accepts are listed. A method the customer
+ * cannot choose is not worth showing, so nothing is rendered greyed out.
+ *
+ * @param {{
+ *   value: string, onSelect: Function, enabledMethods?: string[]|null,
+ *   disableDigital?: boolean, loading?: boolean,
+ * }} props `enabledMethods` of null means the configuration is not known yet.
+ */
 export default function PaymentMethodPicker({
   value,
   onSelect,
+  enabledMethods = null,
   disableDigital = false,
-  unavailableMethods = [],
+  loading = false,
 }) {
+  const options = PAYMENT_METHOD_OPTIONS.filter((option) => {
+    if (!option.available) return false;
+    // Paying several stores at once rules out per-store transfers.
+    if (disableDigital && option.digital) return false;
+    if (!enabledMethods) return true;
+    return enabledMethods.includes(option.id);
+  });
+
+  if (loading && !options.length) {
+    return (
+      <ul className="checkout-picker-list checkout-picker-list--loading" aria-busy="true">
+        {[0, 1, 2].map((row) => (
+          <li key={row} className="checkout-picker-skeleton" aria-hidden />
+        ))}
+      </ul>
+    );
+  }
+
+  if (!options.length) {
+    return (
+      <p className="checkout-picker-empty">لا توجد طرق دفع متاحة لدى المتجر حالياً.</p>
+    );
+  }
+
   return (
     <ul className="checkout-picker-list" role="listbox" aria-label="طريقة الدفع">
-      {PAYMENT_METHOD_OPTIONS.map((option) => {
+      {options.map((option) => {
         const Icon = ICONS[option.id] || Banknote;
         const selected = value === option.id;
-        const disabled = !option.available
-          || (disableDigital && option.digital)
-          || unavailableMethods.includes(option.id);
 
         return (
           <li key={option.id}>
@@ -41,13 +72,11 @@ export default function PaymentMethodPicker({
               type="button"
               role="option"
               aria-selected={selected}
-              disabled={disabled}
               className={[
                 'checkout-picker-item',
                 selected && 'checkout-picker-item--selected',
-                disabled && 'checkout-picker-item--disabled',
               ].filter(Boolean).join(' ')}
-              onClick={() => !disabled && onSelect(option.id)}
+              onClick={() => onSelect(option.id)}
             >
               <span className={`checkout-picker-item__icon checkout-picker-item__icon--${ICON_TONES[option.id] || 'cash'}`}>
                 <Icon size={20} strokeWidth={2.2} />
@@ -55,12 +84,6 @@ export default function PaymentMethodPicker({
               <span className="checkout-picker-item__text">
                 <span className="checkout-picker-item__label">{option.label}</span>
                 <span className="checkout-picker-item__desc">{option.description}</span>
-                {disableDigital && option.digital && (
-                  <span className="checkout-picker-item__hint">متاح لمتجر واحد فقط</span>
-                )}
-                {!disableDigital && unavailableMethods.includes(option.id) && (
-                  <span className="checkout-picker-item__hint">غير مفعّل لدى المتجر</span>
-                )}
               </span>
               {selected && (
                 <span className="checkout-picker-item__check" aria-hidden>

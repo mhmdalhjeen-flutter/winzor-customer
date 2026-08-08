@@ -373,7 +373,17 @@
 /* Sections */
 .store-detail-section {
   margin-bottom: 16px;
-  scroll-margin-top: 72px;
+  scroll-margin-top: calc(var(--app-sticky-top, 72px) + 2.85rem);
+}
+
+.store-detail-section--category {
+  scroll-margin-top: calc(var(--app-sticky-top, 72px) + 2.85rem);
+}
+
+/* Reuse the shared sticky chips bar inside the store page shell */
+.store-detail-page__inner > .category-chips-sticky {
+  margin: 0 calc(-1 * var(--page-inline-pad, 0.5rem)) 12px;
+  width: calc(100% + 2 * var(--page-inline-pad, 0.5rem));
 }
 
 .store-detail-section__head {
@@ -724,10 +734,43 @@
   direction: rtl;
 }
 
+.store-replace-bar__balance {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .store-replace-bar__count {
   font-size: 0.8125rem;
   font-weight: 800;
   color: #64748b;
+}
+
+.store-replace-bar__amounts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.store-replace-bar__label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.store-replace-bar__of {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.store-replace-bar__extra {
+  color: #b91c1c;
 }
 
 .store-replace-bar__btn {

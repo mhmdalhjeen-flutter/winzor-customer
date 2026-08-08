@@ -3,13 +3,14 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronRight, MapPin, Phone, MessageCircle, Bell,
-  Search, X, ArrowDown, ArrowUp,
+  Search, X,
 } from 'lucide-react';
 import api from '../api/axios';
 import { logActivity } from '../utils/activity';
 import StarRating from '../components/StarRating';
 import VerifiedBadge from '../components/marketplace/VerifiedBadge';
 import StoreCatalogCard from '../components/store/StoreCatalogCard';
+import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import ErrorState from '../shared/ErrorState';
 import { useToast } from '../shared/Toast';
@@ -21,21 +22,63 @@ import { clearStoreNotifyOptOut, isStoreNotifyOptedOut } from '../utils/giftActi
 import { queryKeys } from '../lib/queryClient';
 import { recordVisitedStore } from '../utils/visitedStores';
 import { warmStoreDetailImages } from '../utils/cacheImages';
-import { formatPriceWithUnit } from '../utils/currency';
+import { formatPriceWithUnit, formatPrice } from '../utils/currency';
 import { getOfferPricing } from '../components/OfferPriceDisplay';
-import { getReplacementDraftCount } from '../utils/replacementDraft';
+import { getReplacementDraft, getReplacementDraftCount } from '../utils/replacementDraft';
+import { computeReplacementTotals } from '../utils/replacementMath';
+import { fetchOrderById } from '../services/orderService';
+import useCategoryScrollSync from '../hooks/useCategoryScrollSync';
 import '../styles/storeDetail.css';
 
-/** Match item by store-specific category id */
-function matchesItemCategory(item, categoryId) {
-  if (categoryId === 'all') return true;
-  const catId = item.storeItemCategory?._id || item.storeItemCategory;
-  return catId && String(catId) === String(categoryId);
+function itemCategoryId(item) {
+  const cat = item?.storeItemCategory;
+  return String(cat?._id || cat || '');
 }
 
 function matchesSearch(text, query) {
   if (!query.trim()) return true;
   return (text || '').toLowerCase().includes(query.trim().toLowerCase());
+}
+
+/** Group offers/products into navigable sections — one per store item category. */
+function buildCatalogSections(itemCategories = [], offers = [], products = []) {
+  const byId = new Map(
+    itemCategories.map((cat) => [String(cat._id), {
+      categoryId: String(cat._id),
+      categoryName: cat.name,
+      offers: [],
+      products: [],
+    }]),
+  );
+
+  const uncategorized = {
+    categoryId: '__uncategorized__',
+    categoryName: 'بدون تصنيف',
+    offers: [],
+    products: [],
+  };
+
+  offers.forEach((offer) => {
+    const id = itemCategoryId(offer);
+    const bucket = byId.get(id) || uncategorized;
+    bucket.offers.push(offer);
+  });
+
+  products.forEach((product) => {
+    const id = itemCategoryId(product);
+    const bucket = byId.get(id) || uncategorized;
+    bucket.products.push(product);
+  });
+
+  const sections = itemCategories
+    .map((cat) => byId.get(String(cat._id)))
+    .filter((section) => section && (section.offers.length || section.products.length));
+
+  if (uncategorized.offers.length || uncategorized.products.length) {
+    sections.push(uncategorized);
+  }
+
+  return sections;
 }
 
 const StoreDetail = () => {
@@ -52,18 +95,19 @@ const StoreDetail = () => {
   const [enablingNotify, setEnablingNotify] = useState(false);
   const [notifyOptOut, setNotifyOptOut] = useState(() => isStoreNotifyOptedOut(id));
   const [loggedVisit, setLoggedVisit] = useState(false);
-  const [activeCategory, setActiveCategory] = useState('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [visibleSection, setVisibleSection] = useState('offers');
   const [replaceTick, setReplaceTick] = useState(0);
 
-  const offersSectionRef = useRef(null);
-  const productsSectionRef = useRef(null);
-  const firstOfferRef = useRef(null);
-  const firstProductRef = useRef(null);
+  // Needed only to price the running replacement balance in the bottom bar.
+  const { data: replacedOrder } = useQuery({
+    queryKey: queryKeys.orderDetail(replaceFor),
+    queryFn: () => fetchOrderById(replaceFor),
+    enabled: replacementMode,
+    staleTime: 60 * 1000,
+  });
+
   const searchInputRef = useRef(null);
-  const sectionVisibilityRef = useRef({ offers: 0, products: 0 });
 
   const {
     data,
@@ -97,10 +141,8 @@ const StoreDetail = () => {
   useEffect(() => {
     setNotifyOptOut(isStoreNotifyOptedOut(id));
     setLoggedVisit(false);
-    setActiveCategory('all');
     setSearchQuery('');
     setSearchOpen(false);
-    setVisibleSection('offers');
   }, [id]);
 
   useEffect(() => {
@@ -108,51 +150,6 @@ const StoreDetail = () => {
     const t = window.setTimeout(() => searchInputRef.current?.focus(), 180);
     return () => window.clearTimeout(t);
   }, [searchOpen]);
-
-  useEffect(() => {
-    const offersEl = offersSectionRef.current;
-    const productsEl = productsSectionRef.current;
-    if (!offersEl || !productsEl) return undefined;
-
-    const updateSection = () => {
-      const { offers, products } = sectionVisibilityRef.current;
-      if (products >= 0.12) setVisibleSection('products');
-      else if (offers >= 0.05) setVisibleSection('offers');
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.target === offersEl) {
-            sectionVisibilityRef.current.offers = entry.intersectionRatio;
-          }
-          if (entry.target === productsEl) {
-            sectionVisibilityRef.current.products = entry.intersectionRatio;
-          }
-        });
-        updateSection();
-      },
-      { root: null, rootMargin: '-72px 0px -45% 0px', threshold: [0, 0.05, 0.12, 0.25, 0.4] },
-    );
-
-    observer.observe(offersEl);
-    observer.observe(productsEl);
-    return () => observer.disconnect();
-  }, [data?.store]);
-
-  const scrollToFirstOffer = useCallback(() => {
-    (firstOfferRef.current || offersSectionRef.current)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  }, []);
-
-  const scrollToFirstProduct = useCallback(() => {
-    (firstProductRef.current || productsSectionRef.current)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  }, []);
 
   const enableStoreNotifications = async () => {
     runWithAuth(async () => {
@@ -205,27 +202,43 @@ const StoreDetail = () => {
     window.open(`https://wa.me/${phone.replace(/\D/g, '')}`, '_blank');
   };
 
-  const filteredOffers = useMemo(() => {
-    const list = data?.offers || [];
-    return list.filter(
-      (o) => matchesItemCategory(o, activeCategory) && matchesSearch(o.title, searchQuery),
-    );
-  }, [data?.offers, activeCategory, searchQuery]);
+  const isSearching = Boolean(searchQuery.trim());
 
-  const filteredProducts = useMemo(() => {
-    const list = data?.products || [];
-    return list.filter(
-      (p) => matchesItemCategory(p, activeCategory) && matchesSearch(p.name, searchQuery),
-    );
-  }, [data?.products, activeCategory, searchQuery]);
+  const categoryRoots = useMemo(
+    () => (data?.itemCategories || []).map((c) => ({ _id: c._id, name: c.name })),
+    [data?.itemCategories],
+  );
 
-  const categoryChips = useMemo(() => {
-    const fromApi = (data?.itemCategories || []).map((c) => ({
-      id: c._id,
-      label: c.name,
-    }));
-    return [{ id: 'all', label: 'الكل' }, ...fromApi];
-  }, [data?.itemCategories]);
+  const catalogSections = useMemo(
+    () => buildCatalogSections(
+      data?.itemCategories || [],
+      data?.offers || [],
+      data?.products || [],
+    ),
+    [data?.itemCategories, data?.offers, data?.products],
+  );
+
+  const searchResults = useMemo(() => {
+    if (!isSearching) return { offers: [], products: [] };
+    return {
+      offers: (data?.offers || []).filter((o) => matchesSearch(o.title, searchQuery)),
+      products: (data?.products || []).filter((p) => matchesSearch(p.name, searchQuery)),
+    };
+  }, [data?.offers, data?.products, isSearching, searchQuery]);
+
+  const {
+    activeCategoryId,
+    registerSection,
+    scrollToCategory,
+  } = useCategoryScrollSync({
+    categories: categoryRoots,
+    enabled: !isSearching && categoryRoots.length > 0,
+    topElementId: 'store-catalog-top',
+  });
+
+  const bindSection = useCallback((section) => (el) => {
+    registerSection(section, el);
+  }, [registerSection]);
 
   if (isLoading && !data) return <LightLoadingHint label="جاري تحميل المتجر..." />;
 
@@ -240,12 +253,15 @@ const StoreDetail = () => {
   const isPending = membershipStatus === 'pending';
   const isOwner = isAuth && user && String(store.owner?._id || store.owner) === String(user._id || user.id);
   const locationLabel = [store.region, store.subRegion].filter(Boolean).join(' · ');
-  const showFloatingJump = filteredProducts.length > 0 || filteredOffers.length > 0;
   const replaceCount = replacementMode
     ? getReplacementDraftCount(replaceFor) + (replaceTick * 0)
     : 0;
   // replaceTick forces re-read of session draft after catalog changes
   void replaceTick;
+
+  const replaceTotals = replacementMode
+    ? computeReplacementTotals(replacedOrder, getReplacementDraft(replaceFor))
+    : null;
 
   const onReplacementChange = () => setReplaceTick((n) => n + 1);
 
@@ -414,87 +430,61 @@ const StoreDetail = () => {
         </div>
       </header>
 
-      <div className="store-detail-page__inner">
-        {/* Category chips */}
-        <div className="store-category-chips" aria-label="تصنيفات العناصر">
-          <div className="store-category-chips__track">
-            {categoryChips.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`store-category-chip${activeCategory === cat.id ? ' is-active' : ''}`}
-                onClick={() => setActiveCategory(cat.id)}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="store-detail-page__inner" id="store-catalog-top">
+        {!isSearching && categoryRoots.length > 0 && (
+          <CategoryChipsBar
+            categories={categoryRoots}
+            selectedId={activeCategoryId}
+            onSelect={scrollToCategory}
+            sticky
+            ariaLabel="تصنيفات المتجر"
+          />
+        )}
 
-        {/* Offers section */}
-        <section className="store-detail-section" ref={offersSectionRef} id="store-offers">
-          <div className="store-detail-section__head">
-            <h2 className="store-detail-section__title">عروض المتجر</h2>
-            {filteredOffers.length > 0 && (
-              <span className="store-detail-section__count">{filteredOffers.length}</span>
-            )}
-          </div>
-          <div className="store-detail-grid">
-            {filteredOffers.length === 0 ? (
-              <p className="store-detail-empty">لا عروض حالياً</p>
-            ) : (
-              filteredOffers.map((offer, index) => {
-                const pricing = getOfferPricing(offer);
-                const priceLabel = pricing?.displayNew
-                  || (pricing?.finalPrice != null
-                    ? formatPriceWithUnit(pricing.finalPrice, pricing.currency || offer.currency, pricing.priceUnit)
-                    : pricing?.badge || null);
-                const imageSrc = resolveOfferImage(offer, { width: 400 });
-                return (
-                  <StoreCatalogCard
-                    key={offer._id}
-                    ref={index === 0 ? firstOfferRef : undefined}
-                    item={offer}
-                    itemType="offer"
-                    title={offer.title}
-                    priceLabel={priceLabel}
-                    imageSrc={imageSrc}
-                    imageSrcSet={cloudinarySrcSet(offer?.image, [400, 800])}
-                    detailPath={`/offer/${offer._id}`}
-                    unavailable={offer.isActive === false}
-                    replacementMode={replacementMode}
-                    replaceOrderId={replaceFor || null}
-                    onReplacementChange={onReplacementChange}
-                  />
-                );
-              })
-            )}
-          </div>
-        </section>
-
-        {/* Products section */}
-        <section className="store-detail-section" ref={productsSectionRef} id="store-products">
-          <div className="store-detail-section__head">
-            <h2 className="store-detail-section__title">عناصر المتجر</h2>
-            {filteredProducts.length > 0 && (
-              <span className="store-detail-section__count">{filteredProducts.length}</span>
-            )}
-          </div>
-          <div className="store-detail-grid">
-            {filteredProducts.length === 0 ? (
-              <p className="store-detail-empty">لا عناصر في هذا التصنيف</p>
-            ) : (
-              filteredProducts.map((product, index) => {
-                const imageSrc = resolveProductImage(product, { width: 400 });
-                return (
+        {isSearching ? (
+          <>
+            <section className="store-detail-section">
+              <div className="store-detail-section__head">
+                <h2 className="store-detail-section__title">نتائج البحث</h2>
+                <span className="store-detail-section__count">
+                  {searchResults.offers.length + searchResults.products.length}
+                </span>
+              </div>
+              <div className="store-detail-grid">
+                {searchResults.offers.length === 0 && searchResults.products.length === 0 && (
+                  <p className="store-detail-empty">لا نتائج مطابقة</p>
+                )}
+                {searchResults.offers.map((offer) => {
+                  const pricing = getOfferPricing(offer);
+                  const priceLabel = pricing?.displayNew
+                    || (pricing?.finalPrice != null
+                      ? formatPriceWithUnit(pricing.finalPrice, pricing.currency || offer.currency, pricing.priceUnit)
+                      : pricing?.badge || null);
+                  return (
+                    <StoreCatalogCard
+                      key={offer._id}
+                      item={offer}
+                      itemType="offer"
+                      title={offer.title}
+                      priceLabel={priceLabel}
+                      imageSrc={resolveOfferImage(offer, { width: 400 })}
+                      imageSrcSet={cloudinarySrcSet(offer?.image, [400, 800])}
+                      detailPath={`/offer/${offer._id}`}
+                      unavailable={offer.isActive === false}
+                      replacementMode={replacementMode}
+                      replaceOrderId={replaceFor || null}
+                      onReplacementChange={onReplacementChange}
+                    />
+                  );
+                })}
+                {searchResults.products.map((product) => (
                   <StoreCatalogCard
                     key={product._id}
-                    ref={index === 0 ? firstProductRef : undefined}
                     item={product}
                     itemType="product"
                     title={product.name}
                     priceLabel={formatPriceWithUnit(product.price, product.currency, product.priceUnit)}
-                    imageSrc={imageSrc}
+                    imageSrc={resolveProductImage(product, { width: 400 })}
                     imageSrcSet={cloudinarySrcSet(product?.image, [400, 800])}
                     detailPath={`/product/${product._id}`}
                     unavailable={product.isActive === false}
@@ -502,40 +492,101 @@ const StoreDetail = () => {
                     replaceOrderId={replaceFor || null}
                     onReplacementChange={onReplacementChange}
                   />
-                );
-              })
-            )}
-          </div>
-        </section>
-      </div>
+                ))}
+              </div>
+            </section>
+          </>
+        ) : (
+          catalogSections.map((section) => (
+            <section
+              key={section.categoryId}
+              className="store-detail-section store-detail-section--category"
+              ref={bindSection(section)}
+              id={`store-cat-${section.categoryId}`}
+            >
+              <div className="store-detail-section__head">
+                <h2 className="store-detail-section__title">{section.categoryName}</h2>
+                <span className="store-detail-section__count">
+                  {section.offers.length + section.products.length}
+                </span>
+              </div>
+              <div className="store-detail-grid">
+                {section.offers.map((offer) => {
+                  const pricing = getOfferPricing(offer);
+                  const priceLabel = pricing?.displayNew
+                    || (pricing?.finalPrice != null
+                      ? formatPriceWithUnit(pricing.finalPrice, pricing.currency || offer.currency, pricing.priceUnit)
+                      : pricing?.badge || null);
+                  return (
+                    <StoreCatalogCard
+                      key={offer._id}
+                      item={offer}
+                      itemType="offer"
+                      title={offer.title}
+                      priceLabel={priceLabel}
+                      imageSrc={resolveOfferImage(offer, { width: 400 })}
+                      imageSrcSet={cloudinarySrcSet(offer?.image, [400, 800])}
+                      detailPath={`/offer/${offer._id}`}
+                      unavailable={offer.isActive === false}
+                      replacementMode={replacementMode}
+                      replaceOrderId={replaceFor || null}
+                      onReplacementChange={onReplacementChange}
+                    />
+                  );
+                })}
+                {section.products.map((product) => (
+                  <StoreCatalogCard
+                    key={product._id}
+                    item={product}
+                    itemType="product"
+                    title={product.name}
+                    priceLabel={formatPriceWithUnit(product.price, product.currency, product.priceUnit)}
+                    imageSrc={resolveProductImage(product, { width: 400 })}
+                    imageSrcSet={cloudinarySrcSet(product?.image, [400, 800])}
+                    detailPath={`/product/${product._id}`}
+                    unavailable={product.isActive === false}
+                    replacementMode={replacementMode}
+                    replaceOrderId={replaceFor || null}
+                    onReplacementChange={onReplacementChange}
+                  />
+                ))}
+              </div>
+            </section>
+          ))
+        )}
 
-      {/* Contextual floating section navigation */}
-      {showFloatingJump && visibleSection === 'offers' && filteredProducts.length > 0 && (
-        <button
-          type="button"
-          className="store-detail-jump store-detail-jump--floating"
-          onClick={scrollToFirstProduct}
-        >
-          العناصر
-          <ArrowDown size={16} strokeWidth={2.5} />
-        </button>
-      )}
-      {showFloatingJump && visibleSection === 'products' && filteredOffers.length > 0 && (
-        <button
-          type="button"
-          className="store-detail-jump store-detail-jump--floating"
-          onClick={scrollToFirstOffer}
-        >
-          العروض
-          <ArrowUp size={16} strokeWidth={2.5} />
-        </button>
-      )}
+        {!isSearching && catalogSections.length === 0 && (
+          <p className="store-detail-empty">لا عروض أو عناصر حالياً</p>
+        )}
+      </div>
 
       {replacementMode && (
         <div className="store-replace-bar">
-          <span className="store-replace-bar__count">
-            {replaceCount > 0 ? `${replaceCount} بديل مختار` : 'لم تختر بدائل بعد'}
-          </span>
+          <div className="store-replace-bar__balance">
+            <span className="store-replace-bar__count">
+              {replaceCount > 0 ? `${replaceCount} بديل مختار` : 'لم تختر بدائل بعد'}
+            </span>
+            {replaceTotals && (
+              <span className="store-replace-bar__amounts">
+                {replaceTotals.additionalNeeded > 0 ? (
+                  <>
+                    <span className="store-replace-bar__label">مبلغ إضافي مطلوب</span>
+                    <strong className="store-replace-bar__extra">
+                      {formatPrice(replaceTotals.additionalNeeded)}
+                    </strong>
+                  </>
+                ) : (
+                  <>
+                    <span className="store-replace-bar__label">المتبقي من الرصيد</span>
+                    <strong>{formatPrice(replaceTotals.remainingAmount)}</strong>
+                    <span className="store-replace-bar__of">
+                      من {formatPrice(replaceTotals.availableAmount)}
+                    </span>
+                  </>
+                )}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             className="store-replace-bar__btn"

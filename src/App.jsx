@@ -11,7 +11,7 @@ import Home from './pages/Home';
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Maintenance from './pages/Maintenance';
 import useMaintenanceMode from './hooks/useMaintenanceMode';
-import StartupSplashGate from './components/StartupSplashGate';
+import { prefetchHomeData } from './lib/prefetchHome';
 import BackgroundRefreshHost from './components/cache/BackgroundRefreshHost';
 import useBrowserBackGuard from './hooks/useBrowserBackGuard';
 import useCartSummary from './hooks/useCartSummary';
@@ -87,7 +87,6 @@ function AppShell() {
   const { isAuth } = useAuth();
   const location = useLocation();
   useBrowserBackGuard(isAuth);
-  const splashActive = isAuth && location.pathname === '/';
   const isAuthShell = AUTH_SHELL_ROUTES.some(
     (path) => location.pathname === path || location.pathname.startsWith(`${path}/`)
   );
@@ -131,15 +130,24 @@ function AppShell() {
   const hideOverlayChrome = offerViewerOpen || pointsGuideOpen;
   const isBrowseShell = location.pathname === '/' || location.pathname === '/explore';
   const isStoreDetailPage = /^\/(?:store|stores)\/[^/]+$/.test(location.pathname);
-  const hideBottomNav = hideOverlayChrome || location.pathname === '/stores/search';
+  const hideBottomNav = hideOverlayChrome
+    || location.pathname === '/stores/search'
+    || location.pathname.startsWith('/delivery/')
+    || location.pathname.startsWith('/checkout/');
   const hideCartBar = hideOverlayChrome;
   const showFloatingActions = !offerViewerOpen
     && (location.pathname === '/' || location.pathname === '/explore');
 
   useCartSummary({ enabled: deferChrome });
 
+  // Home data is warmed in the background; no screen ever waits on it.
+  useEffect(() => {
+    if (!deferChrome) return;
+    prefetchHomeData().catch(() => {});
+  }, [deferChrome]);
+
   return (
-    <StartupSplashGate active={splashActive}>
+    <>
       {deferChrome && (
         <Suspense fallback={null}>
           <AuthWelcomeEffects />
@@ -264,7 +272,7 @@ function AppShell() {
         </Suspense>
       )}
       <PwaHost />
-    </StartupSplashGate>
+    </>
   );
 }
 

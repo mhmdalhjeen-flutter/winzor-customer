@@ -1,3 +1,9 @@
+/**
+ * Replacement selections live in localStorage so a choice made offline
+ * survives closing the app before the connection comes back. Older drafts in
+ * sessionStorage are still read once, then migrated.
+ */
+
 const STORAGE_PREFIX = 'winzor_order_replace_';
 
 function key(orderId) {
@@ -7,7 +13,7 @@ function key(orderId) {
 export function getReplacementDraft(orderId) {
   if (!orderId) return [];
   try {
-    const raw = sessionStorage.getItem(key(orderId));
+    const raw = localStorage.getItem(key(orderId)) ?? sessionStorage.getItem(key(orderId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -19,7 +25,8 @@ export function getReplacementDraft(orderId) {
 export function setReplacementDraft(orderId, items) {
   if (!orderId) return;
   try {
-    sessionStorage.setItem(key(orderId), JSON.stringify(items || []));
+    localStorage.setItem(key(orderId), JSON.stringify(items || []));
+    sessionStorage.removeItem(key(orderId));
   } catch {
     /* ignore */
   }
@@ -28,6 +35,7 @@ export function setReplacementDraft(orderId, items) {
 export function clearReplacementDraft(orderId) {
   if (!orderId) return;
   try {
+    localStorage.removeItem(key(orderId));
     sessionStorage.removeItem(key(orderId));
   } catch {
     /* ignore */

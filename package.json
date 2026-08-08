@@ -8,6 +8,7 @@
     "dev:restart": "npx --yes kill-port 5173 && vite",
     "dev:kill-port": "npx --yes kill-port 5173",
     "build": "vite build",
+    "test": "node --import ./tests/register.mjs --test tests/",
     "generate:brand": "node scripts/generate-brand-assets.mjs",
     "preview": "vite preview"
   },

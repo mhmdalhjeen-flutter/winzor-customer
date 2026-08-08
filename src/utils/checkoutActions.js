@@ -49,15 +49,23 @@ export function buildVerificationEntriesFromCheckout(data, containers) {
     }));
 }
 
-/** Submit a single-store order using the existing cart confirm API. */
-export async function submitStoreOrder(storeId, draft) {
+/**
+ * Submit a single-store order using the existing cart confirm API.
+ * `clientOperationId` makes the call replay-safe: the server returns the
+ * original order instead of creating a second one.
+ */
+export async function submitStoreOrder(storeId, draft, { clientOperationId } = {}) {
   const payload = buildOrderPayload(draft);
+  if (clientOperationId) payload.clientOperationId = clientOperationId;
   const { data } = await api.post(`/cart/containers/${storeId}/confirm`, payload);
   return data;
 }
 
 /** Submit all cart containers using the existing bulk checkout API. */
-export async function submitAllOrders() {
-  const { data } = await api.post('/cart/checkout');
+export async function submitAllOrders({ clientOperationId } = {}) {
+  const { data } = await api.post(
+    '/cart/checkout',
+    clientOperationId ? { clientOperationId } : {},
+  );
   return data;
 }

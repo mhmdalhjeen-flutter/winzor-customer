@@ -1,25 +1,20 @@
-import React, { useState, memo } from 'react';
-import { Tag, MapPin, ImageOff, ShoppingCart, Eye, Check, Loader2, Heart } from 'lucide-react';
+import React, { memo } from 'react';
+import { Tag, MapPin, ImageOff, Eye, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import OfferPriceDisplay, { getOfferBadge } from './OfferPriceDisplay';
 import { resolveOfferImage, cloudinarySrcSet } from '../utils/mediaUrl';
-import api from '../api/axios';
-import { useToast } from '../shared/Toast';
-import { useVerificationGate } from '../context/VerificationGateContext';
-import { useAuth } from '../context/AuthContext';
-import { queryClient, queryKeys } from '../lib/queryClient';
-import { CART_VERIFICATION } from '../utils/verificationGateConfig';
-import { addItemToCart } from '../utils/cartActions';
+import { findCartRow } from '../utils/cartHelpers';
+import { normalizePurchaseMode, getDefaultPurchaseMethod } from '../utils/purchaseMode';
+import useCartSummary from '../hooks/useCartSummary';
+import useCartMutations from '../hooks/useCartMutations';
+import ItemPurchaseControls from './purchase/ItemPurchaseControls';
 
 export { getOfferBadge };
 
 const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const { runWithVerification, handleApiVerificationError } = useVerificationGate();
-  const { isAuth } = useAuth();
-  const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState(false);
+  const { data: cartStats } = useCartSummary();
+  const { addToCart, updateLine } = useCartMutations();
 
   const goDetails = () => navigate(`/offer/${offer._id}`);
 
@@ -28,28 +23,22 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
     onToggleFavorite?.(offer);
   };
 
-  const performAdd = async () => {
-    setAdding(true);
-    try {
-      await addItemToCart({ item: offer, itemType: 'offer', quantity: 1, isAuth });
-      setAdded(true);
-      toast('تمت إضافة العنصر إلى السلة.', 'success');
-      setTimeout(() => setAdded(false), 1800);
-    } catch (err) {
-      handleApiVerificationError(err, performAdd, CART_VERIFICATION);
-    } finally {
-      setAdding(false);
-    }
+  const defaultMethod = getDefaultPurchaseMethod(normalizePurchaseMode(offer?.purchaseMode));
+  const qtyRow = findCartRow(cartStats, offer._id, 'offer', 'quantity');
+  const priceRow = findCartRow(cartStats, offer._id, 'offer', 'price');
+
+  const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
+    addToCart({ item: offer, itemType: 'offer', quantity, purchaseMethod, requestedAmount });
   };
 
-  const addToCart = (e) => {
-    e.stopPropagation();
-    if (adding || added) return;
-    if (!isAuth) {
-      performAdd();
-      return;
-    }
-    runWithVerification(performAdd, CART_VERIFICATION);
+  const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
+    updateLine({
+      itemId: offer._id,
+      itemType: 'offer',
+      quantity: quantity ?? 0,
+      purchaseMethod,
+      requestedAmount,
+    });
   };
 
   const imageSrc = resolveOfferImage(offer, { width: 300 });
@@ -113,19 +102,26 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
           badgeClassName="text-[10px] font-black px-2 py-0.5 rounded-full bg-white/10 text-white/80"
         />
 
-        <div className="flex gap-2 pt-1 mt-auto">
-          <button
-            onClick={addToCart}
-            className="flex-1 bg-primary/90 hover:bg-primary text-white text-[11px] font-black py-2 rounded-xl flex items-center justify-center gap-1 transition-all"
-          >
-            {adding ? <Loader2 size={14} className="animate-spin" /> : added ? <Check size={14} /> : <ShoppingCart size={14} />}
-            {added ? 'تمت الإضافة' : 'للسلة'}
-          </button>
+        <div className="flex items-center gap-2 pt-1 mt-auto">
+          <div className="flex-1 min-w-0">
+            <ItemPurchaseControls
+              item={offer}
+              itemType="offer"
+              currency={offer?.currency}
+              compact
+              currentQty={qtyRow?.quantity || 0}
+              currentAmount={priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0}
+              currentMethod={defaultMethod}
+              onAdd={handleAdd}
+              onUpdate={handleUpdate}
+            />
+          </div>
           <button
             onClick={(e) => { e.stopPropagation(); goDetails(); }}
-            className="flex-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-black py-2 rounded-xl flex items-center justify-center gap-1 transition-all"
+            aria-label="تفاصيل العرض"
+            className="bg-white/10 hover:bg-white/20 text-white text-[11px] font-black px-3 py-2 rounded-xl flex items-center justify-center gap-1 transition-all shrink-0"
           >
-            <Eye size={14} /> تفاصيل
+            <Eye size={14} />
           </button>
         </div>
       </div>

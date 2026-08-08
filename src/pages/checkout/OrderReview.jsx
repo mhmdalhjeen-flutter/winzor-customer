@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Truck, CreditCard, MessageSquare } from 'lucide-react';
 import useCartSummary from '../../hooks/useCartSummary';
 import { useCheckout } from '../../context/CheckoutContext';
@@ -21,17 +21,26 @@ import {
   buildVerificationEntriesFromConfirm,
   buildVerificationEntriesFromCheckout,
 } from '../../utils/checkoutActions';
-import { enqueuePendingOrder } from '../../offline/pendingOrdersQueue';
+import {
+  enqueuePendingOrder,
+  markCartLinesConsumed,
+  createClientOperationId,
+} from '../../offline/pendingOrdersQueue';
 import { isBrowserOnline } from '../../offline/networkStatus';
-import { rememberDeliveryPhone } from '../../utils/deliveryDefaultsStorage';
+import { dropStoresFromLocalCart, isNetworkError } from '../../utils/cartActions';
+import {
+  rememberDeliveryPhone,
+  rememberDefaultDeliveryCompanyId,
+  getDefaultDeliveryCompanyId,
+} from '../../utils/deliveryDefaultsStorage';
 import {
   isDigitalPaymentMethod,
   isSimplePaymentMethod,
-  getStoreEnabledPaymentMethods,
   validatePaymentDraft,
 } from '../../utils/storePaymentHelpers';
 import { queryKeys } from '../../lib/queryClient';
-import api from '../../api/axios';
+import { getDeliveryCompanyById } from '../../utils/deliveryCompanies';
+import useStorePaymentConfig from '../../hooks/useStorePaymentConfig';
 import CheckoutPageShell from '../../components/checkout/CheckoutPageShell';
 import CheckoutFixedBar from '../../components/checkout/CheckoutFixedBar';
 import CheckoutInvoiceCard from '../../components/checkout/CheckoutInvoiceCard';
@@ -47,12 +56,9 @@ import { useDeliverySession } from '../../context/DeliverySessionContext';
 import DigitalPaymentPanel from '../../components/checkout/DigitalPaymentPanel';
 import '../../styles/checkout.css';
 
-const ALL_PAYMENT_IDS = [
+const FLEXIBLE_PAYMENT_IDS = [
   PAYMENT_METHODS.CASH_ON_DELIVERY,
   PAYMENT_METHODS.SELLER_AGREEMENT,
-  PAYMENT_METHODS.BANK_PALESTINE,
-  PAYMENT_METHODS.PALPAY,
-  PAYMENT_METHODS.JAWWAL_PAY,
 ];
 
 export default function OrderReview() {
@@ -86,6 +92,7 @@ export default function OrderReview() {
   const [validationErrors, setValidationErrors] = useState({});
   const [orderConfirmOpen, setOrderConfirmOpen] = useState(false);
   const submitLockRef = useRef(false);
+  const submittedRef = useRef(false);
 
   const isAllMode = storeId === 'all' || checkoutMode === 'all';
 
@@ -107,40 +114,44 @@ export default function OrderReview() {
   const draft = getDraft(primaryStoreId, containers[0]?.customerNotes || '');
   const grandTotal = containers.reduce((sum, c) => sum + (c.total || 0), 0);
 
-  const { data: storeData } = useQuery({
-    queryKey: queryKeys.storeDetail(primaryStoreId),
-    queryFn: async () => {
-      const { data } = await api.get(`/stores/${primaryStoreId}`);
-      return data?.store || data;
-    },
+  // Cart containers already carry store delivery settings. Payment accounts come
+  // from the lightweight endpoint so checkout never waits on the full catalogue.
+  const cartStore = containers[0]?.store || null;
+  const {
+    config: paymentConfig,
+    enabledMethods: storeEnabledMethods,
+    isLoading: paymentMethodsLoading,
+  } = useStorePaymentConfig(primaryStoreId, {
+    store: cartStore,
     enabled: Boolean(primaryStoreId) && !isAllMode,
-    staleTime: 5 * 60 * 1000,
   });
 
-  const store = storeData || containers[0]?.store || null;
+  const store = useMemo(() => {
+    if (!paymentConfig && !cartStore) return null;
+    return {
+      ...(cartStore || {}),
+      paymentSettings: paymentConfig?.paymentSettings || cartStore?.paymentSettings || {},
+      enabledPaymentMethods: paymentConfig?.enabledPaymentMethods
+        || cartStore?.enabledPaymentMethods
+        || [],
+    };
+  }, [cartStore, paymentConfig]);
 
-  const unavailablePaymentMethods = useMemo(() => {
-    if (isAllMode) {
-      return ALL_PAYMENT_IDS.filter((id) => id !== PAYMENT_METHODS.CASH_ON_DELIVERY
-        && id !== PAYMENT_METHODS.SELLER_AGREEMENT);
-    }
-    if (!storeData) return ALL_PAYMENT_IDS;
-    const enabled = new Set(getStoreEnabledPaymentMethods(storeData));
-    return ALL_PAYMENT_IDS.filter((id) => !enabled.has(id));
-  }, [storeData, isAllMode]);
-
-  useEffect(() => {
-    if (!storeData || isAllMode) return;
-    const enabled = getStoreEnabledPaymentMethods(storeData);
-    if (!enabled.length) return;
-    if (!enabled.includes(draft.paymentMethod)) {
-      updateDraft(primaryStoreId, { paymentMethod: enabled[0] });
-    }
-  }, [storeData, isAllMode, draft.paymentMethod, primaryStoreId, updateDraft]);
+  const enabledPaymentMethods = useMemo(() => {
+    if (isAllMode) return FLEXIBLE_PAYMENT_IDS;
+    return storeEnabledMethods;
+  }, [isAllMode, storeEnabledMethods]);
 
   useEffect(() => {
-    if (!storeData || isAllMode) return;
-    const enabledIds = getEnabledDeliveryMethodIds(storeData);
+    if (!enabledPaymentMethods.length) return;
+    if (!enabledPaymentMethods.includes(draft.paymentMethod)) {
+      updateDraft(primaryStoreId, { paymentMethod: enabledPaymentMethods[0] });
+    }
+  }, [enabledPaymentMethods, draft.paymentMethod, primaryStoreId, updateDraft]);
+
+  useEffect(() => {
+    if (!store || isAllMode) return;
+    const enabledIds = getEnabledDeliveryMethodIds(store);
     if (!enabledIds.length) return;
     if (!enabledIds.includes(draft.deliveryMethod)) {
       updateDraft(primaryStoreId, {
@@ -148,7 +159,7 @@ export default function OrderReview() {
         ...(enabledIds[0] !== DELIVERY_METHODS.NEARBY ? { locationDetails: draft.locationDetails } : {}),
       });
     }
-  }, [storeData, isAllMode, draft.deliveryMethod, draft.locationDetails, primaryStoreId, updateDraft]);
+  }, [store, isAllMode, draft.deliveryMethod, draft.locationDetails, primaryStoreId, updateDraft]);
 
   const handleDraftChange = useCallback((patch) => {
     updateDraft(primaryStoreId, patch);
@@ -157,6 +168,9 @@ export default function OrderReview() {
   }, [primaryStoreId, updateDraft]);
 
   useEffect(() => {
+    // A confirmed order empties its baskets; that must not bounce the customer
+    // back to the cart while we are navigating to the result page.
+    if (submitLockRef.current || submittedRef.current) return;
     if (!isLoading && containers.length === 0) {
       navigate('/cart', { replace: true });
     }
@@ -184,6 +198,7 @@ export default function OrderReview() {
     } else {
       startSession(company);
     }
+    rememberDefaultDeliveryCompanyId(company.id);
     applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
     setCompanySheetOpen(false);
     setDeliveryError(null);
@@ -195,6 +210,16 @@ export default function OrderReview() {
       applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
       return;
     }
+
+    // Reuse the company the customer already chose once, so they are not asked
+    // to pick the same firm on every order.
+    const remembered = getDeliveryCompanyById(getDefaultDeliveryCompanyId());
+    if (remembered) {
+      startSession(remembered);
+      applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
+      return;
+    }
+
     if (shouldShowInfoDialog()) {
       setDeliveryInfoOpen(true);
       return;
@@ -213,6 +238,14 @@ export default function OrderReview() {
   const handleDeliveryInfoContinue = (dontShowAgain) => {
     dismissInfoDialog(dontShowAgain);
     setDeliveryInfoOpen(false);
+
+    const remembered = getDeliveryCompanyById(getDefaultDeliveryCompanyId());
+    if (remembered) {
+      startSession(remembered);
+      applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
+      return;
+    }
+
     openCompanyPicker('select');
   };
 
@@ -277,6 +310,48 @@ export default function OrderReview() {
           companyName: session.company?.nameAr || session.company?.name || '',
         }
       : null;
+    const addedToDelivery = !isAllMode
+      && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
+      && hasActiveSession;
+
+    // Shared by the online call and by any offline replay of it, so the server
+    // recognises a retry instead of creating a second order.
+    const clientOperationId = createClientOperationId();
+
+    const buildOfflineOrder = () => ({
+      type: 'store_order',
+      clientOperationId,
+      mode: isAllMode ? 'all' : 'single',
+      storeId: isAllMode ? null : String(storeId),
+      storeName: storeName || null,
+      draft: { ...draft },
+      draftsByStore: isAllMode
+        ? Object.fromEntries(
+          containers.map((c) => {
+            const sid = String(getStoreIdFromContainer(c));
+            return [sid, getDraft(sid, c.customerNotes || '')];
+          }),
+        )
+        : { [String(storeId)]: { ...draft } },
+      containers: containers.map((c) => ({
+        storeId: getStoreIdFromContainer(c),
+        storeName: c.storeName || c.store?.name || null,
+        total: c.total || 0,
+        items: (c.items || []).map((item) => ({
+          itemId: item.itemId || item._id || item.offer || item.product,
+          itemType: item.itemType,
+          name: item.name || item.title,
+          qty: item.qty,
+          price: item.price,
+          selectedOptions: item.selectedOptions || item.options || null,
+          notes: item.notes || null,
+        })),
+        customerNotes: c.customerNotes || '',
+      })),
+      deliverySession: deliverySnapshot,
+      attachToDelivery: addedToDelivery,
+      grandTotal,
+    });
 
     const finishSuccess = ({
       message,
@@ -284,7 +359,10 @@ export default function OrderReview() {
       addedToDelivery = false,
       queuedOffline = false,
       orderId = null,
+      pendingOpId = null,
     }) => {
+      submittedRef.current = true;
+
       if (draft.transferContactNumber?.trim()) {
         rememberDeliveryPhone(draft.transferContactNumber);
       }
@@ -301,9 +379,10 @@ export default function OrderReview() {
         queuedOffline,
       });
 
-      if (addedToDelivery && !queuedOffline) {
+      if (addedToDelivery) {
         attachConfirmedOrder({
           orderId,
+          pendingOpId,
           storeId,
           storeName: storeName || '',
         });
@@ -312,52 +391,27 @@ export default function OrderReview() {
       navigate('/checkout/pending', { replace: true });
     };
 
+    // Keep the order locally and empty the baskets it consumed, so the cart
+    // already matches what was ordered before the sync happens.
+    const queueOffline = async (message) => {
+      const queued = await enqueuePendingOrder(buildOfflineOrder());
+      const consumedStoreIds = isAllMode ? null : [String(storeId)];
+      await markCartLinesConsumed({ orderOpId: queued.id, storeIds: consumedStoreIds });
+      dropStoresFromLocalCart(consumedStoreIds);
+      finishSuccess({
+        message,
+        queuedOffline: true,
+        addedToDelivery,
+        pendingOpId: queued.id,
+      });
+    };
+
     try {
       // Offline: save the complete order locally and sync later.
       if (!isBrowserOnline()) {
-        await enqueuePendingOrder({
-          type: 'store_order',
-          mode: isAllMode ? 'all' : 'single',
-          storeId: isAllMode ? null : String(storeId),
-          storeName: storeName || null,
-          draft: { ...draft },
-          draftsByStore: isAllMode
-            ? Object.fromEntries(
-              containers.map((c) => {
-                const sid = String(getStoreIdFromContainer(c));
-                return [sid, getDraft(sid, c.customerNotes || '')];
-              }),
-            )
-            : { [String(storeId)]: { ...draft } },
-          containers: containers.map((c) => ({
-            storeId: getStoreIdFromContainer(c),
-            storeName: c.storeName || c.store?.name || null,
-            total: c.total || 0,
-            items: (c.items || []).map((item) => ({
-              itemId: item.itemId || item._id || item.offer || item.product,
-              itemType: item.itemType,
-              name: item.name || item.title,
-              qty: item.qty,
-              price: item.price,
-              selectedOptions: item.selectedOptions || item.options || null,
-              notes: item.notes || null,
-            })),
-            customerNotes: c.customerNotes || '',
-          })),
-          deliverySession: deliverySnapshot,
-          attachToDelivery: !isAllMode
-            && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
-            && hasActiveSession,
-          grandTotal,
-        });
-
-        finishSuccess({
-          message: 'تم حفظ طلبك محلياً. سيتم إرساله تلقائياً عند عودة الاتصال بالإنترنت.',
-          queuedOffline: true,
-          addedToDelivery: !isAllMode
-            && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
-            && hasActiveSession,
-        });
+        await queueOffline(
+          'تم حفظ طلبك محلياً. سيتم إرساله تلقائياً عند عودة الاتصال بالإنترنت.',
+        );
         return;
       }
 
@@ -365,16 +419,12 @@ export default function OrderReview() {
       let verificationCodes = [];
 
       if (isAllMode) {
-        data = await submitAllOrders();
+        data = await submitAllOrders({ clientOperationId });
         verificationCodes = buildVerificationEntriesFromCheckout(data, containers);
       } else {
-        data = await submitStoreOrder(storeId, draft);
+        data = await submitStoreOrder(storeId, draft, { clientOperationId });
         verificationCodes = buildVerificationEntriesFromConfirm(data, storeName);
       }
-
-      const addedToDelivery = !isAllMode
-        && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
-        && hasActiveSession;
 
       finishSuccess({
         message: 'سيتم مراجعة طلبك من المتجر وسيصلك إشعار عند تأكيده',
@@ -401,56 +451,14 @@ export default function OrderReview() {
         return;
       }
 
-      // Network error while "online" — still queue so nothing is lost.
-      const isNetworkFail = !err.response
-        || err.code === 'ERR_NETWORK'
-        || err.message === 'Network Error';
-
-      if (isNetworkFail) {
+      // Network error while "online" — still queue so nothing is lost. The
+      // shared clientOperationId keeps the replay safe even if the confirm
+      // actually reached the server before the connection dropped.
+      if (isNetworkError(err)) {
         try {
-          await enqueuePendingOrder({
-            type: 'store_order',
-            mode: isAllMode ? 'all' : 'single',
-            storeId: isAllMode ? null : String(storeId),
-            storeName: storeName || null,
-            draft: { ...draft },
-            draftsByStore: isAllMode
-              ? Object.fromEntries(
-                containers.map((c) => {
-                  const sid = String(getStoreIdFromContainer(c));
-                  return [sid, getDraft(sid, c.customerNotes || '')];
-                }),
-              )
-              : { [String(storeId)]: { ...draft } },
-            containers: containers.map((c) => ({
-              storeId: getStoreIdFromContainer(c),
-              storeName: c.storeName || c.store?.name || null,
-              total: c.total || 0,
-              items: (c.items || []).map((item) => ({
-                itemId: item.itemId || item._id || item.offer || item.product,
-                itemType: item.itemType,
-                name: item.name || item.title,
-                qty: item.qty,
-                price: item.price,
-                selectedOptions: item.selectedOptions || item.options || null,
-                notes: item.notes || null,
-              })),
-              customerNotes: c.customerNotes || '',
-            })),
-            deliverySession: deliverySnapshot,
-            attachToDelivery: !isAllMode
-              && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
-              && hasActiveSession,
-            grandTotal,
-          });
-
-          finishSuccess({
-            message: 'تعذّر الاتصال. تم حفظ طلبك وسيُرسل تلقائياً عند عودة الإنترنت.',
-            queuedOffline: true,
-            addedToDelivery: !isAllMode
-              && draft.deliveryMethod === DELIVERY_METHODS.DELIVERY
-              && hasActiveSession,
-          });
+          await queueOffline(
+            'تعذّر الاتصال. تم حفظ طلبك وسيُرسل تلقائياً عند عودة الإنترنت.',
+          );
           return;
         } catch {
           /* fall through to normal error */
@@ -489,6 +497,7 @@ export default function OrderReview() {
       subtitle="راجع طلبك واختر طريقة الاستلام والدفع"
       currentStep={1}
       backTo="/cart"
+      aboveBottomNav={false}
       loading={isLoading}
       error={emptyMessage}
       footer={!isLoading && containers.length > 0 && (
@@ -649,7 +658,7 @@ export default function OrderReview() {
         <DeliveryMethodPicker
           value={draft.deliveryMethod}
           onSelect={handleDeliverySelect}
-          store={isAllMode ? null : storeData}
+          store={isAllMode ? null : store}
         />
       </CheckoutBottomSheet>
 
@@ -662,7 +671,8 @@ export default function OrderReview() {
           value={draft.paymentMethod}
           onSelect={handlePaymentSelect}
           disableDigital={isAllMode}
-          unavailableMethods={unavailablePaymentMethods}
+          enabledMethods={enabledPaymentMethods}
+          loading={!isAllMode && paymentMethodsLoading && !enabledPaymentMethods.length}
         />
       </CheckoutBottomSheet>
 

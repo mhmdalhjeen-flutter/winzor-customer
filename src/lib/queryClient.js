@@ -44,6 +44,7 @@ export const queryKeys = {
   bazaarFavorites: ['bazaar', 'favorites'],
   storesBrowse: (params) => ['stores', 'browse', params],
   storeDetail: (id) => ['stores', 'detail', id],
+  storePaymentConfig: (id) => ['stores', 'paymentConfig', id],
   storesByRegions: (params) => ['stores', 'byRegions', params],
   pointsProgramStores: (params) => ['stores', 'points', params],
   pointsLeaderboard: ['pointsLeaderboard'],

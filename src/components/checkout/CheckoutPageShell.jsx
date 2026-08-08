@@ -12,6 +12,8 @@ export default function CheckoutPageShell({
   children,
   footer,
   footerInline = false,
+  /** When the app bottom nav is hidden, pin the bar just above the safe area. */
+  aboveBottomNav = true,
   loading = false,
   error = null,
 }) {
@@ -29,8 +31,14 @@ export default function CheckoutPageShell({
     navigate(-1);
   };
 
+  const pageClass = [
+    'checkout-page',
+    footerInline && 'checkout-page--footer-inline',
+    !aboveBottomNav && 'checkout-page--no-bottom-nav',
+  ].filter(Boolean).join(' ');
+
   return (
-    <div className={`checkout-page${footerInline ? ' checkout-page--footer-inline' : ''}`} dir="rtl">
+    <div className={pageClass} dir="rtl">
       <header className="checkout-page__head">
         <button
           type="button"

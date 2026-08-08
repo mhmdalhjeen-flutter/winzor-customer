@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight, CloudOff, Loader2 } from 'lucide-react';
 import { queryKeys } from '../lib/queryClient';
-import {
-  fetchOrderById,
-  previewOrderReplacement,
-  resolveOrderModification,
-} from '../services/orderService';
+import { fetchOrderById, previewOrderReplacement } from '../services/orderService';
 import {
   getReplacementDraft,
   clearReplacementDraft,
@@ -15,16 +11,19 @@ import {
 import { formatPrice } from '../utils/currency';
 import { createDefaultCheckoutDraft } from '../utils/checkoutConstants';
 import { isDigitalPaymentMethod } from '../utils/storePaymentHelpers';
+import { computeReplacementTotals, normalizeOrderPaymentMethod } from '../utils/replacementMath';
+import {
+  submitOrderModification,
+  markOrderModificationPendingLocally,
+} from '../utils/orderModificationActions';
+import { isNetworkError } from '../utils/cartActions';
+import { isBrowserOnline } from '../offline/networkStatus';
+import { useNetworkStatus } from '../hooks/useOfflineSupport';
 import DigitalPaymentPanel from '../components/checkout/DigitalPaymentPanel';
 import api from '../api/axios';
 import { useToast } from '../shared/Toast';
 import '../styles/orders.css';
 import '../styles/checkout.css';
-
-function toUiPaymentMethod(method) {
-  if (method === 'bank') return 'bank_palestine';
-  return method || '';
-}
 
 function draftToApiPayment(draft, paymentMethod) {
   return {
@@ -44,14 +43,25 @@ function draftToApiPayment(draft, paymentMethod) {
   };
 }
 
+function toApiItems(draftItems) {
+  return draftItems.map((row) => ({
+    itemId: row.itemId,
+    itemType: row.itemType,
+    quantity: row.quantity,
+    purchaseMethod: row.purchaseMethod,
+    requestedAmount: row.requestedAmount,
+  }));
+}
+
 export default function ReplaceOrderConfirm() {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { toast } = useToast();
+  const online = useNetworkStatus();
 
   const draftItems = useMemo(() => getReplacementDraft(orderId), [orderId]);
-  const [preview, setPreview] = useState(null);
+  const [serverPreview, setServerPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(true);
   const [previewError, setPreviewError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -74,48 +84,62 @@ export default function ReplaceOrderConfirm() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const uiPaymentMethod = toUiPaymentMethod(order?.paymentMethod);
-  const availableAmount = preview?.availableAmount ?? preview?.removedTotal ?? 0;
-  const selectedAmount = preview?.replacementTotal ?? 0;
-  const remainingAmount = preview?.remainingAfterReplacement
-    ?? Math.max(0, availableAmount - selectedAmount);
-  const additionalNeeded = preview?.additionalNeeded
-    ?? Math.max(0, selectedAmount - availableAmount);
-  const needsDiffPayment = Boolean(
-    preview?.requiresDifferencePayment
-    ?? (additionalNeeded > 0 && isDigitalPaymentMethod(uiPaymentMethod)),
+  const uiPaymentMethod = normalizeOrderPaymentMethod(order?.paymentMethod);
+
+  // Computed on the device from the same formula the server uses, then
+  // overridden by the server's own preview whenever it answers.
+  const local = useMemo(
+    () => computeReplacementTotals(order, draftItems),
+    [order, draftItems],
   );
 
+  const availableAmount = serverPreview?.availableAmount
+    ?? serverPreview?.removedTotal
+    ?? local.availableAmount;
+  const selectedAmount = serverPreview?.replacementTotal ?? local.replacementTotal;
+  const remainingAmount = serverPreview?.remainingAfterReplacement ?? local.remainingAmount;
+  const additionalNeeded = serverPreview?.additionalNeeded ?? local.additionalNeeded;
+  const newOrderTotal = serverPreview?.newOrderTotal ?? local.newOrderTotal;
+  const needsDiffPayment = Boolean(
+    serverPreview?.requiresDifferencePayment
+    ?? (additionalNeeded > 0 && isDigitalPaymentMethod(uiPaymentMethod)),
+  );
+  const usingLocalPreview = !serverPreview;
+
   useEffect(() => {
-    let cancelled = false;
-    async function loadPreview() {
-      if (!draftItems.length) {
-        setPreviewLoading(false);
-        setPreviewError('لم يتم اختيار بدائل بعد');
-        return;
-      }
-      setPreviewLoading(true);
+    if (!draftItems.length) {
+      setPreviewLoading(false);
+      setPreviewError('لم يتم اختيار بدائل بعد');
+      return undefined;
+    }
+
+    // Offline the local figures are the preview; no request is attempted.
+    if (!isBrowserOnline()) {
+      setPreviewLoading(false);
       setPreviewError('');
-      try {
-        const data = await previewOrderReplacement(orderId, {
-          replacementItems: draftItems.map((row) => ({
-            itemId: row.itemId,
-            itemType: row.itemType,
-            quantity: row.quantity,
-            purchaseMethod: row.purchaseMethod,
-            requestedAmount: row.requestedAmount,
-          })),
-        });
-        if (!cancelled) setPreview(data);
-      } catch (err) {
-        if (!cancelled) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    setPreviewLoading(true);
+    setPreviewError('');
+
+    previewOrderReplacement(orderId, { replacementItems: toApiItems(draftItems) })
+      .then((data) => {
+        if (!cancelled) setServerPreview(data);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        // Losing the connection must not block the screen — the local
+        // calculation already covers it.
+        if (!isNetworkError(err)) {
           setPreviewError(err.response?.data?.message || 'تعذّر حساب الفرق');
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setPreviewLoading(false);
-      }
-    }
-    loadPreview();
+      });
+
     return () => { cancelled = true; };
   }, [orderId, draftItems]);
 
@@ -124,40 +148,57 @@ export default function ReplaceOrderConfirm() {
       toast('اختر منتجات بديلة أولاً', 'error');
       return;
     }
-    if (needsDiffPayment) {
-      if (!paymentDraft.transferProofUrl && !paymentDraft.transferReferenceNumber) {
-        toast('أدخل بيانات دفع الفرق أو أرفق إثبات التحويل', 'error');
-        return;
-      }
+    if (needsDiffPayment
+      && !paymentDraft.transferProofUrl
+      && !paymentDraft.transferReferenceNumber) {
+      toast('أدخل بيانات دفع الفرق أو أرفق إثبات التحويل', 'error');
+      return;
     }
 
     setSubmitting(true);
     try {
-      const payload = {
+      const res = await submitOrderModification({
+        order,
         action: 'replace',
-        replacementItems: draftItems.map((row) => ({
-          itemId: row.itemId,
-          itemType: row.itemType,
-          quantity: row.quantity,
-          purchaseMethod: row.purchaseMethod,
-          requestedAmount: row.requestedAmount,
-        })),
-        ...(needsDiffPayment ? draftToApiPayment(paymentDraft, order.paymentMethod) : {}),
-      };
-      const res = await resolveOrderModification(orderId, payload);
+        payload: {
+          replacementItems: toApiItems(draftItems),
+          ...(needsDiffPayment ? draftToApiPayment(paymentDraft, order.paymentMethod) : {}),
+        },
+        summary: {
+          availableAmount,
+          replacementTotal: selectedAmount,
+          newOrderTotal,
+          additionalNeeded,
+          itemCount: draftItems.length,
+        },
+      });
+
       clearReplacementDraft(orderId);
-      toast(res.message || 'تم تحديث الطلب', 'success');
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: queryKeys.myOrders }),
-        qc.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) }),
-      ]);
+      toast(res.message, res.queuedOffline ? 'info' : 'success');
+
+      if (res.queuedOffline) {
+        markOrderModificationPendingLocally(qc, orderId);
+      } else {
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: queryKeys.myOrders }),
+          qc.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) }),
+        ]);
+      }
+
       navigate(`/orders/${orderId}`, { replace: true });
     } catch (err) {
-      toast(err.response?.data?.message || 'تعذّر إرسال البدائل', 'error');
+      toast(
+        err.alreadyQueued
+          ? err.message
+          : (err.response?.data?.message || 'تعذّر إرسال البدائل'),
+        'error',
+      );
     } finally {
       setSubmitting(false);
     }
   };
+
+  const showSummary = draftItems.length > 0 && !previewError;
 
   return (
     <div className="orders-page modify-order-page text-right" dir="rtl">
@@ -188,8 +229,18 @@ export default function ReplaceOrderConfirm() {
         </div>
       )}
 
-      {preview && !previewLoading && (
+      {showSummary && !previewLoading && (
         <>
+          {!online && (
+            <div className="modify-order-offline-note">
+              <CloudOff size={16} />
+              <p>
+                لا يوجد اتصال حالياً. تم حساب المبالغ على جهازك وسيتم تأكيدها من
+                المتجر بعد إرسال التعديل تلقائياً عند عودة الإنترنت.
+              </p>
+            </div>
+          )}
+
           <section className="modify-order-section">
             <h2 className="modify-order-section__title">ملخص المبالغ</h2>
             <div className="replace-summary">
@@ -207,30 +258,38 @@ export default function ReplaceOrderConfirm() {
               </div>
               <div className="replace-summary__row">
                 <span>إجمالي الطلب بعد التعديل</span>
-                <strong>{formatPrice(preview.newOrderTotal)}</strong>
+                <strong>{formatPrice(newOrderTotal)}</strong>
               </div>
               {additionalNeeded > 0 && (
                 <div className={`replace-summary__row replace-summary__row--diff${needsDiffPayment ? ' is-due' : ''}`}>
                   <span>
                     {needsDiffPayment
                       ? 'المبلغ الإضافي المطلوب'
-                      : 'زيادة على الفاتورة (تُحسب حسب طريقة الدفع)'}
+                      : 'زيادة على الفاتورة (تُحصّل مع الطلب)'}
                   </span>
                   <strong>{formatPrice(additionalNeeded)}</strong>
                 </div>
               )}
             </div>
+            {usingLocalPreview && (
+              <p className="modify-order-hint">
+                المبالغ محسوبة محلياً وسيؤكدها المتجر عند مراجعة التعديل.
+              </p>
+            )}
           </section>
 
           <section className="modify-order-section">
             <h2 className="modify-order-section__title">البدائل المختارة</h2>
             <ul className="modify-order-items">
-              {(preview.replacementItems || draftItems).map((item, idx) => (
-                <li key={`${item.item || item.itemId}-${idx}`} className="modify-order-items__row">
+              {(serverPreview?.replacementItems || local.lines).map((item, index) => (
+                <li key={`${item.item || item.itemId}-${index}`} className="modify-order-items__row">
                   <span>{item.name || 'منتج'}</span>
                   <span className="modify-order-items__meta">
-                    ×{item.quantity || 1}
-                    {item.subtotal != null && ` · ${formatPrice(item.subtotal)}`}
+                    {(item.purchaseMethod || 'quantity') === 'price'
+                      ? 'بالقيمة'
+                      : `×${item.quantity || 1}`}
+                    {' · '}
+                    {formatPrice(item.subtotal ?? item.lineTotal ?? 0)}
                   </span>
                 </li>
               ))}
@@ -241,9 +300,10 @@ export default function ReplaceOrderConfirm() {
             <section className="modify-order-section">
               <h2 className="modify-order-section__title">دفع الفرق</h2>
               <p className="modify-order-hint">
-                استخدم نفس طريقة الدفع السابقة وأدخل بيانات التحويل للفرق
+                استخدم نفس طريقة الدفع السابقة وأدخل بيانات تحويل الفرق
                 {' '}
-                ({formatPrice(additionalNeeded)}).
+                ({formatPrice(additionalNeeded)}). دفعتك الأصلية تبقى كما هي،
+                وهذه عملية دفع جديدة للفرق فقط يراجعها المتجر.
               </p>
               <DigitalPaymentPanel
                 store={storeData}
@@ -273,7 +333,7 @@ export default function ReplaceOrderConfirm() {
               {submitting
                 ? 'جارٍ الإرسال...'
                 : needsDiffPayment
-                  ? 'دفع الفرق وتأكيد الاستبدال'
+                  ? 'إرسال بيانات الدفع وتأكيد الاستبدال'
                   : 'تأكيد الاستبدال'}
             </button>
           </div>
