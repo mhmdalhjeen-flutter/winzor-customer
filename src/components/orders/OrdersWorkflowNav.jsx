@@ -8,12 +8,12 @@ const LINKS = {
     icon: ShoppingCart,
   },
   pending: {
-    path: '/orders',
-    label: 'الطلبات قيد الانتظار',
+    path: '/orders-delivery',
+    label: 'الطلبات والدلفري',
     icon: ClipboardList,
   },
   history: {
-    path: '/orders/history',
+    path: '/orders-delivery?tab=history',
     label: 'الطلبات السابقة',
     icon: History,
   },

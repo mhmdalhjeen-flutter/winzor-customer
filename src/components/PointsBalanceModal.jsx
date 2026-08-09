@@ -98,7 +98,7 @@ export default function PointsBalanceModal({ open, onClose, points = 0, user = n
 
               <button
                 type="button"
-                onClick={() => { onClose(); navigate('/orders/history'); }}
+                onClick={() => { onClose(); navigate('/orders-delivery?tab=history'); }}
                 className="points-balance-history-btn"
               >
                 <History size={18} />

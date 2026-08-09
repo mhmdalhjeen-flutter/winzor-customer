@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Store, ShoppingBag } from 'lucide-react';
+import { Home, Store, ShoppingBag, ClipboardList } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import usePlatformSettings from '../hooks/usePlatformSettings';
 import api from '../api/axios';
@@ -61,6 +61,7 @@ const BottomNav = () => {
   const navItems = [
     { to: '/', icon: Home, label: 'الرئيسية', show: true },
     { to: '/explore', icon: Store, label: 'المتاجر', show: true },
+    { to: '/orders-delivery', icon: ClipboardList, label: 'الطلبات والدلفري', show: true },
     { to: '/marketplace', icon: ShoppingBag, label: 'السوق العام', show: features.marketplace !== false },
     { to: '/center', label: 'نقاطي', customIcon: 'rewards', show: true },
   ].filter((item) => item.show);

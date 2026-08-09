@@ -35,6 +35,8 @@ import '../styles/orders.css';
 
 import '../styles/checkout.css';
 
+import '../styles/ordersAndDelivery.css';
+
 
 
 function toUiPaymentMethod(method) {
@@ -259,54 +261,55 @@ export default function ModifyOrder() {
 
 
 
-  const submitRemoveUnavailable = async () => {
-
-    if (!window.confirm('إزالة المنتجات غير المتوفرة من الطلب؟')) return;
+  const submitRemoveItem = async (itemIndex) => {
+    const target = unavailableItems.find((item) => Number(item.index) === Number(itemIndex));
+    const label = target?.name || target?.productName || 'المنتج';
+    if (!window.confirm(`إلغاء «${label}» من الطلب؟`)) return;
 
     setSubmitting(true);
-
     try {
-
       const res = await submitOrderModification({
-
         order,
-
         action: 'remove_unavailable',
-
-        summary: { removedCount: unavailableItems.length },
-
+        payload: { itemIndexes: [Number(itemIndex)] },
+        summary: { removedIndex: itemIndex },
       });
 
-      await afterSuccess({
+      toast(res.message, res.queuedOffline ? 'info' : 'success');
 
-        message: res.message,
+      const isPartial = res.data?.partial === true;
 
-        order: res.data?.order,
+      if (res.queuedOffline) {
+        if (!isPartial) {
+          markOrderModificationPendingLocally(qc, orderId);
+          navigate(`/orders/${orderId}`, { replace: true });
+        }
+      } else {
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: queryKeys.myOrders }),
+          qc.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) }),
+        ]);
 
-        queuedOffline: res.queuedOffline,
-
-      });
-
+        if (isPartial) {
+          await refetch();
+        } else {
+          await afterSuccess({
+            message: res.message,
+            order: res.data?.order,
+            queuedOffline: false,
+          });
+        }
+      }
     } catch (err) {
-
       toast(
-
         err.alreadyQueued
-
           ? err.message
-
           : (err.response?.data?.message || 'تعذّر تحديث الطلب'),
-
         'error',
-
       );
-
     } finally {
-
       setSubmitting(false);
-
     }
-
   };
 
 
@@ -529,8 +532,11 @@ export default function ModifyOrder() {
               const image = item.image || item.productImage || '';
               const unitPrice = item.price ?? 0;
               const lineSubtotal = getOrderItemSubtotal(item);
+              const itemIndex = item.index ?? idx;
               return (
-              <li key={`${item.item || item.index}-${idx}`} className="modify-order-items__row modify-order-items__row--detailed">
+              <li key={`${item.item || itemIndex}-${idx}`} className="modify-order-item-card">
+
+                <div className="modify-order-items__row modify-order-items__row--detailed">
 
                 {image ? (
                   <img src={image} alt="" className="modify-order-items__image" loading="lazy" />
@@ -547,63 +553,41 @@ export default function ModifyOrder() {
 
                 <strong className="modify-order-items__subtotal">{formatPrice(lineSubtotal)}</strong>
 
+                </div>
+
+                <div className="modify-order-item-actions">
+                  <button
+                    type="button"
+                    className="modify-order-item-actions__btn modify-order-item-actions__btn--replace"
+                    disabled={submitting || !storeId}
+                    onClick={startReplacement}
+                  >
+                    استبدال العنصر
+                  </button>
+                  {flexible && (
+                    <button
+                      type="button"
+                      className="modify-order-item-actions__btn modify-order-item-actions__btn--remove"
+                      disabled={submitting}
+                      onClick={() => submitRemoveItem(itemIndex)}
+                    >
+                      إلغاء العنصر
+                    </button>
+                  )}
+                </div>
+
               </li>
               );
             })}
 
           </ul>
 
-
-
-          <div className="modify-order-actions">
-
-            {flexible && (
-
-              <button
-
-                type="button"
-
-                className="modify-order-secondary"
-
-                disabled={submitting}
-
-                onClick={submitRemoveUnavailable}
-
-              >
-
-                إزالة غير المتوفر والمتابعة
-
-              </button>
-
-            )}
-
-            <button
-
-              type="button"
-
-              className="modify-order-primary"
-
-              disabled={submitting || !storeId}
-
-              onClick={startReplacement}
-
-            >
-
-              {digital ? 'استبدال غير المتوفر' : 'استبدال المنتجات'}
-
-            </button>
-
-            {digital && (
-
-              <p className="modify-order-hint">
-
-                تم الدفع مسبقاً — اختر بدائل للمنتجات غير المتوفرة. إن زاد المبلغ سيُطلب منك دفع الفرق.
-
-              </p>
-
-            )}
-
-          </div>
+          {digital && (
+            <p className="modify-order-digital-note">
+              الدفع الإلكتروني لا يسمح بإلغاء المنتجات — يرجى استبدال غير المتوفر فقط.
+              {` إن زاد المبلغ سيُطلب منك دفع الفرق.`}
+            </p>
+          )}
 
         </section>
 

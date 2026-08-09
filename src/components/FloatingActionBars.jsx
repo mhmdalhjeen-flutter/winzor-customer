@@ -23,6 +23,7 @@ export default function FloatingActionBars({ hidden = false }) {
   const onCheckoutPage = location.pathname.startsWith('/checkout');
   const onDeliveryPage = location.pathname.startsWith('/delivery');
   const onModifyPage = /\/orders\/[^/]+\/(modify|replace)$/.test(location.pathname);
+  const onModificationsListPage = location.pathname === '/orders/modifications';
 
   const { data: orders = [] } = useQuery({
     queryKey: queryKeys.myOrders,
@@ -44,6 +45,7 @@ export default function FloatingActionBars({ hidden = false }) {
 
   const modificationVisible = !hidden
     && !onModifyPage
+    && !onModificationsListPage
     && !onCheckoutPage
     && orders.some(needsModification);
 

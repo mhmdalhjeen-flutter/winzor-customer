@@ -57,6 +57,8 @@ const BazaarDetail = lazy(() => import('./pages/BazaarDetail'));
 const Chats = lazy(() => import('./pages/Chats'));
 const Favorites = lazy(() => import('./pages/Favorites'));
 const ActiveOrders = lazy(() => import('./pages/ActiveOrders'));
+const OrdersAndDelivery = lazy(() => import('./pages/OrdersAndDelivery'));
+const ModificationOrdersList = lazy(() => import('./pages/ModificationOrdersList'));
 const ShoppingCart = lazy(() => import('./pages/ShoppingCart'));
 const OrderReview = lazy(() => import('./pages/checkout/OrderReview'));
 const CheckoutPayment = lazy(() => import('./pages/checkout/CheckoutPayment'));
@@ -230,8 +232,10 @@ function AppShell() {
             <Route path="/wallet" element={<Navigate to="/center" replace />} />
             <Route path="/personalization" element={<Navigate to="/center" replace />} />
             <Route path="/favorites" element={<ProtectedRoute><LazyPage><Favorites /></LazyPage></ProtectedRoute>} />
-            <Route path="/orders" element={<ProtectedRoute><LazyPage><ActiveOrders /></LazyPage></ProtectedRoute>} />
-            <Route path="/orders/history" element={<ProtectedRoute><LazyPage><OrderHistory /></LazyPage></ProtectedRoute>} />
+            <Route path="/orders-delivery" element={<ProtectedRoute><LazyPage><OrdersAndDelivery /></LazyPage></ProtectedRoute>} />
+            <Route path="/orders/modifications" element={<ProtectedRoute><LazyPage><ModificationOrdersList /></LazyPage></ProtectedRoute>} />
+            <Route path="/orders" element={<ProtectedRoute><Navigate to="/orders-delivery" replace /></ProtectedRoute>} />
+            <Route path="/orders/history" element={<ProtectedRoute><Navigate to="/orders-delivery?tab=history" replace /></ProtectedRoute>} />
             <Route path="/orders/:orderId/modify" element={<ProtectedRoute><LazyPage><ModifyOrder /></LazyPage></ProtectedRoute>} />
             <Route path="/orders/:orderId/replace" element={<ProtectedRoute><LazyPage><ReplaceOrderConfirm /></LazyPage></ProtectedRoute>} />
             <Route path="/orders/:orderId" element={<ProtectedRoute><LazyPage><OrderDetails /></LazyPage></ProtectedRoute>} />

@@ -15,7 +15,6 @@ import { useToast } from '../shared/Toast';
 import { useAuthGate } from '../context/AuthGateContext';
 import { useCheckout } from '../context/CheckoutContext';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
-import OrdersWorkflowNav from '../components/orders/OrdersWorkflowNav';
 import '../styles/shoppingCart.css';
 
 function getStoreLogo(container) {
@@ -252,15 +251,12 @@ export default function ShoppingCart() {
 
   return (
     <div className="shopping-cart-page" dir="rtl">
-      <header className="orders-workflow-header">
-        <div className="orders-workflow-header__main">
-          <h1 className="orders-workflow-header__title">
-            <ShoppingCartIcon size={24} strokeWidth={2.2} />
-            سلة المشتريات
-          </h1>
-          <p className="orders-workflow-header__subtitle">كل متجر له سلة مستقلة</p>
-        </div>
-        <OrdersWorkflowNav current="cart" />
+      <header className="shopping-cart-page__header">
+        <h1 className="shopping-cart-page__title">
+          <ShoppingCartIcon size={24} strokeWidth={2.2} />
+          سلة المشتريات
+        </h1>
+        <p className="shopping-cart-page__subtitle">كل متجر له سلة مستقلة — للطلبات السابقة راجع «الطلبات والدلفري»</p>
       </header>
 
       {isLoading && (

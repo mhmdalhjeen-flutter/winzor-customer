@@ -48,4 +48,5 @@ export const queryKeys = {
   storesByRegions: (params) => ['stores', 'byRegions', params],
   pointsProgramStores: (params) => ['stores', 'points', params],
   pointsLeaderboard: ['pointsLeaderboard'],
+  activeDeliverySession: ['delivery', 'sessions', 'active'],
 };

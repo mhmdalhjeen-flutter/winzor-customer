@@ -2,7 +2,6 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { needsModification } from '../../utils/orderStatus';
-import { getOrderId } from '../../utils/orderHelpers';
 import '../../styles/modificationNeededBar.css';
 
 export default function ModificationNeededBar({ hidden = false, orders = [] }) {
@@ -10,12 +9,15 @@ export default function ModificationNeededBar({ hidden = false, orders = [] }) {
 
   const modificationOrders = orders.filter(needsModification);
   const count = modificationOrders.length;
-  const firstOrderId = count > 0 ? getOrderId(modificationOrders[0]) : null;
 
-  if (hidden || count === 0 || !firstOrderId) return null;
+  if (hidden || count === 0) return null;
+
+  const title = count === 1
+    ? 'طلبات تحتاج تعديل'
+    : `${count} طلبات تحتاج تعديل`;
 
   const handleClick = () => {
-    navigate(`/orders/${firstOrderId}/modify`);
+    navigate('/orders/modifications');
   };
 
   return (
@@ -23,18 +25,16 @@ export default function ModificationNeededBar({ hidden = false, orders = [] }) {
       type="button"
       className="modification-needed-bar"
       onClick={handleClick}
-      aria-label="طلبات تحتاج تعديل"
+      aria-label={title}
     >
       <span className="modification-needed-bar__icon-wrap">
         <AlertCircle size={20} strokeWidth={2.2} />
       </span>
       <span className="modification-needed-bar__text">
-        <strong className="modification-needed-bar__title">طلبات تحتاج تعديل</strong>
+        <strong className="modification-needed-bar__title">{title}</strong>
         <span className="modification-needed-bar__lines">
           <span className="modification-needed-bar__line">
-            {count > 1
-              ? <>لديك <strong>{count}</strong> طلبات تحتاج تعديلاً</>
-              : 'اضغط لتعديل الطلب والمتابعة'}
+            {count === 1 ? 'اضغط لعرض الطلب وتعديله' : 'اضغط لاختيار أي طلب وتعديله'}
           </span>
         </span>
       </span>

@@ -29,7 +29,7 @@ export default function CheckoutPending() {
 
   const handleViewHistory = () => {
     clearCheckout();
-    navigate('/orders/history');
+    navigate('/orders-delivery?tab=history');
   };
 
   return (

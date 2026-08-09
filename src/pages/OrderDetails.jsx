@@ -96,7 +96,7 @@ export default function OrderDetails() {
             onClick={() => {
               queryClient.invalidateQueries({ queryKey: queryKeys.myOrders });
               queryClient.invalidateQueries({ queryKey: queryKeys.myOrderHistory });
-              navigate('/orders/history');
+              navigate('/orders-delivery?tab=history');
             }}
           >
             كل الطلبات السابقة
