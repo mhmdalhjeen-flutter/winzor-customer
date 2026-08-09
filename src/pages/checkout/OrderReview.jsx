@@ -14,6 +14,7 @@ import {
   getDeliveryMethodLabel,
   getPaymentMethodLabel,
   getEnabledDeliveryMethodIds,
+  getReceivingMethodNote,
 } from '../../utils/checkoutConstants';
 import {
   submitStoreOrder,
@@ -37,6 +38,7 @@ import {
   isDigitalPaymentMethod,
   isSimplePaymentMethod,
   validatePaymentDraft,
+  getPaymentMethodStoreNote,
 } from '../../utils/storePaymentHelpers';
 import { queryKeys } from '../../lib/queryClient';
 import { getDeliveryCompanyById } from '../../utils/deliveryCompanies';
@@ -534,6 +536,11 @@ export default function OrderReview() {
           >
             {draft.deliveryMethod === DELIVERY_METHODS.NEARBY && (
               <div className="checkout-selector-card__expand">
+                {getReceivingMethodNote(store, 'freeNearbyDelivery') && (
+                  <p className="checkout-method-store-note">
+                    {getReceivingMethodNote(store, 'freeNearbyDelivery')}
+                  </p>
+                )}
                 <label htmlFor="checkout-location-details" className="checkout-notes-field">
                   <span>تفاصيل الموقع</span>
                   <textarea
@@ -543,13 +550,22 @@ export default function OrderReview() {
                       handleDraftChange({ locationDetails: e.target.value });
                       if (e.target.value.trim()) setLocationError(null);
                     }}
-                    placeholder="مثال: شارع الرئيسي، حي النزهة، بجانب مسجد..."
+                    placeholder="شمال غزة - آخر الجلاء - مقابل ماركت البشير"
                     rows={2}
                   />
                 </label>
+                <p className="checkout-location__hint">أدخل عنوانك بدقة ليصل الطلب إليك بسرعة</p>
                 {locationError && (
                   <p className="checkout-location__error">{locationError}</p>
                 )}
+              </div>
+            )}
+
+            {draft.deliveryMethod === DELIVERY_METHODS.PICKUP && getReceivingMethodNote(store, 'storePickup') && (
+              <div className="checkout-selector-card__expand">
+                <p className="checkout-method-store-note">
+                  {getReceivingMethodNote(store, 'storePickup')}
+                </p>
               </div>
             )}
 
@@ -591,6 +607,11 @@ export default function OrderReview() {
           >
             {isSimplePaymentMethod(draft.paymentMethod) && (
               <div className="checkout-selector-card__expand">
+                {getPaymentMethodStoreNote(store, draft.paymentMethod) && (
+                  <p className="checkout-method-store-note">
+                    {getPaymentMethodStoreNote(store, draft.paymentMethod)}
+                  </p>
+                )}
                 <label className="checkout-notes-field">
                   <span>ملاحظة (اختياري)</span>
                   <textarea
@@ -605,6 +626,11 @@ export default function OrderReview() {
 
             {isDigitalPaymentMethod(draft.paymentMethod) && (
               <div className="checkout-selector-card__expand checkout-selector-card__expand--payment checkout-selector-card__expand--instant">
+                {getPaymentMethodStoreNote(store, draft.paymentMethod) && (
+                  <p className="checkout-method-store-note">
+                    {getPaymentMethodStoreNote(store, draft.paymentMethod)}
+                  </p>
+                )}
                 <DigitalPaymentPanel
                   store={store}
                   activeMethod={draft.paymentMethod}
@@ -673,6 +699,7 @@ export default function OrderReview() {
           disableDigital={isAllMode}
           enabledMethods={enabledPaymentMethods}
           loading={!isAllMode && paymentMethodsLoading && !enabledPaymentMethods.length}
+          store={isAllMode ? null : store}
         />
       </CheckoutBottomSheet>
 

@@ -256,7 +256,7 @@ export default function ShoppingCart() {
           <ShoppingCartIcon size={24} strokeWidth={2.2} />
           سلة المشتريات
         </h1>
-        <p className="shopping-cart-page__subtitle">كل متجر له سلة مستقلة — للطلبات السابقة راجع «الطلبات والدلفري»</p>
+        <p className="shopping-cart-page__subtitle">كل متجر له سلة مستقلة — للطلبات السابقة راجع «الطلبات»</p>
       </header>
 
       {isLoading && (

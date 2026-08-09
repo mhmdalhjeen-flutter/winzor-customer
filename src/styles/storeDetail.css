@@ -720,7 +720,7 @@
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
-  z-index: 50;
+  z-index: 56;
   width: min(calc(100% - 1rem), 24rem);
   display: flex;
   align-items: center;

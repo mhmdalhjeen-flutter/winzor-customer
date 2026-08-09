@@ -24,6 +24,8 @@ export default function FloatingActionBars({ hidden = false }) {
   const onDeliveryPage = location.pathname.startsWith('/delivery');
   const onModifyPage = /\/orders\/[^/]+\/(modify|replace)$/.test(location.pathname);
   const onModificationsListPage = location.pathname === '/orders/modifications';
+  const onReplacementStorePage = /^\/(?:store|stores)\/[^/]+$/.test(location.pathname)
+    && new URLSearchParams(location.search).has('replaceFor');
 
   const { data: orders = [] } = useQuery({
     queryKey: queryKeys.myOrders,
@@ -34,6 +36,7 @@ export default function FloatingActionBars({ hidden = false }) {
   const cartVisible = !hidden
     && !onCartPage
     && !onCheckoutPage
+    && !onReplacementStorePage
     && cartStats
     && !cartStats.isEmpty
     && cartStats.itemCount > 0;
@@ -46,6 +49,7 @@ export default function FloatingActionBars({ hidden = false }) {
   const modificationVisible = !hidden
     && !onModifyPage
     && !onModificationsListPage
+    && !onReplacementStorePage
     && !onCheckoutPage
     && orders.some(needsModification);
 

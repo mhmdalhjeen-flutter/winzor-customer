@@ -57,7 +57,7 @@ export default function ModificationOrdersList() {
             className="orders-empty__cta"
             onClick={() => navigate('/orders-delivery')}
           >
-            الطلبات والدلفري
+            الطلبات
           </button>
         </div>
       )}

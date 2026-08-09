@@ -83,7 +83,7 @@ export default function OrdersAndDelivery() {
   return (
     <div className="orders-delivery-page text-right" dir="rtl">
       <header className="orders-delivery-page__header">
-        <h1 className="orders-delivery-page__title">الطلبات والدلفري</h1>
+        <h1 className="orders-delivery-page__title">الطلبات</h1>
       </header>
 
       {tab === 'active' && deliverySession && (

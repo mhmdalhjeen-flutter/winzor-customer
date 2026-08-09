@@ -52,6 +52,9 @@ export default function DeliveryMethodPicker({ value, onSelect, store = null }) 
               <span className="checkout-picker-item__text">
                 <span className="checkout-picker-item__label">{option.label}</span>
                 <span className="checkout-picker-item__desc">{option.description}</span>
+                {option.storeNote && (
+                  <span className="checkout-picker-item__store-note">{option.storeNote}</span>
+                )}
               </span>
               {selected && (
                 <span className="checkout-picker-item__check" aria-hidden>

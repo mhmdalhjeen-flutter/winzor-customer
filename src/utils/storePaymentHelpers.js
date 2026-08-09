@@ -100,6 +100,13 @@ export function getStoreEnabledPaymentMethods(store) {
   return enabled;
 }
 
+export function getPaymentMethodStoreNote(store, paymentMethodId) {
+  const settingsKey = PAYMENT_SETTING_KEYS[paymentMethodId];
+  if (!settingsKey || !store) return '';
+  const settings = store.paymentSettings || {};
+  return String(settings[settingsKey]?.note || '').trim();
+}
+
 export function validatePaymentDraft(draft) {
   const method = draft.paymentMethod;
 

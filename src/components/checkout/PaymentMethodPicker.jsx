@@ -3,6 +3,7 @@ import {
   Banknote, Users, Landmark, Smartphone, Wallet, Check,
 } from 'lucide-react';
 import { PAYMENT_METHOD_OPTIONS, PAYMENT_METHODS } from '../../utils/checkoutConstants';
+import { getPaymentMethodStoreNote } from '../../utils/storePaymentHelpers';
 
 const ICONS = {
   [PAYMENT_METHODS.CASH_ON_DELIVERY]: Banknote,
@@ -26,7 +27,7 @@ const ICON_TONES = {
  *
  * @param {{
  *   value: string, onSelect: Function, enabledMethods?: string[]|null,
- *   disableDigital?: boolean, loading?: boolean,
+ *   disableDigital?: boolean, loading?: boolean, store?: object|null,
  * }} props `enabledMethods` of null means the configuration is not known yet.
  */
 export default function PaymentMethodPicker({
@@ -35,6 +36,7 @@ export default function PaymentMethodPicker({
   enabledMethods = null,
   disableDigital = false,
   loading = false,
+  store = null,
 }) {
   const options = PAYMENT_METHOD_OPTIONS.filter((option) => {
     if (!option.available) return false;
@@ -65,6 +67,7 @@ export default function PaymentMethodPicker({
       {options.map((option) => {
         const Icon = ICONS[option.id] || Banknote;
         const selected = value === option.id;
+        const storeNote = getPaymentMethodStoreNote(store, option.id);
 
         return (
           <li key={option.id}>
@@ -84,6 +87,9 @@ export default function PaymentMethodPicker({
               <span className="checkout-picker-item__text">
                 <span className="checkout-picker-item__label">{option.label}</span>
                 <span className="checkout-picker-item__desc">{option.description}</span>
+                {storeNote && (
+                  <span className="checkout-picker-item__store-note">{storeNote}</span>
+                )}
               </span>
               {selected && (
                 <span className="checkout-picker-item__check" aria-hidden>

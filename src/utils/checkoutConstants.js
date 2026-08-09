@@ -50,6 +50,11 @@ export function getStoreReceivingMethods(store) {
   };
 }
 
+export function getReceivingMethodNote(store, receivingKey) {
+  if (!store || !receivingKey) return '';
+  return String(store?.receivingMethods?.[receivingKey]?.note || '').trim();
+}
+
 /**
  * Delivery options visible to the customer for a given store.
  * Company delivery is always available (not store-controlled).
@@ -64,7 +69,10 @@ export function getDeliveryMethodOptionsForStore(store) {
     if (opt.receivingKey === 'freeNearbyDelivery') return receiving.freeNearbyDelivery;
     if (opt.receivingKey === 'storePickup') return receiving.storePickup;
     return true;
-  });
+  }).map((opt) => ({
+    ...opt,
+    storeNote: opt.receivingKey ? getReceivingMethodNote(store, opt.receivingKey) : '',
+  }));
 }
 
 export function getEnabledDeliveryMethodIds(store) {

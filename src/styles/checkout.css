@@ -1708,11 +1708,22 @@
   line-height: 1.35;
 }
 
-.checkout-picker-item__hint {
-  font-size: 10px;
+.checkout-picker-item__store-note,
+.checkout-method-store-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
   font-weight: 800;
-  color: #94a3b8;
-  margin-top: 2px;
+  color: #dc2626;
+  line-height: 1.45;
+}
+
+.checkout-location__hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1.45;
 }
 
 .checkout-picker-item__check {

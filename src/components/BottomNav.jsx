@@ -61,7 +61,7 @@ const BottomNav = () => {
   const navItems = [
     { to: '/', icon: Home, label: 'الرئيسية', show: true },
     { to: '/explore', icon: Store, label: 'المتاجر', show: true },
-    { to: '/orders-delivery', icon: ClipboardList, label: 'الطلبات والدلفري', show: true },
+    { to: '/orders-delivery', icon: ClipboardList, label: 'الطلبات', show: true },
     { to: '/marketplace', icon: ShoppingBag, label: 'السوق العام', show: features.marketplace !== false },
     { to: '/center', label: 'نقاطي', customIcon: 'rewards', show: true },
   ].filter((item) => item.show);

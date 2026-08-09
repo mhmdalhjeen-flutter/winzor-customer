@@ -9,7 +9,7 @@ const LINKS = {
   },
   pending: {
     path: '/orders-delivery',
-    label: 'الطلبات والدلفري',
+    label: 'الطلبات',
     icon: ClipboardList,
   },
   history: {
