@@ -270,6 +270,19 @@ export default function OrderInvoiceDetails({ order, showTimeline = true }) {
               {formatPrice(getOrderTotal(order), order.currency)}
             </span>
           </div>
+          {order.hasPaymentSurplus && order.paymentSurplus > 0 && (
+            <div className="order-details__row order-details__row--surplus">
+              <span className="order-details__row-label">فرق المدفوع عن الفاتورة</span>
+              <span className="order-details__row-value">
+                {formatPrice(order.paymentSurplus, order.currency)}
+              </span>
+            </div>
+          )}
+          {order.hasPaymentSurplus && (
+            <p className="order-details__note mt-2">
+              لا يوجد استرداد تلقائي — يراجع المتجر المبلغ الزائد عند تأكيد الطلب.
+            </p>
+          )}
         </section>
       )}
 

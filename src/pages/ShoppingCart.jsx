@@ -65,7 +65,8 @@ function CartItemRow({ row, onUpdateQty, onRemove }) {
             <div className="cart-item-row__qty">
               <button
                 type="button"
-                className="cart-qty-btn"
+                className="cart-qty-btn"
+
                 onClick={() => onUpdateQty(row, row.quantity - 1)}
                 aria-label="تقليل"
               >
@@ -87,7 +88,8 @@ function CartItemRow({ row, onUpdateQty, onRemove }) {
           )}
           <button
             type="button"
-            className="cart-remove-btn"
+            className="cart-remove-btn"
+
             onClick={() => onRemove(row)}
             aria-label="حذف"
           >

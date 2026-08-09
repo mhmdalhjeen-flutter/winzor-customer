@@ -525,23 +525,31 @@ export default function ModifyOrder() {
 
           <ul className="modify-order-items">
 
-            {unavailableItems.map((item, idx) => (
+            {unavailableItems.map((item, idx) => {
+              const image = item.image || item.productImage || '';
+              const unitPrice = item.price ?? 0;
+              const lineSubtotal = getOrderItemSubtotal(item);
+              return (
+              <li key={`${item.item || item.index}-${idx}`} className="modify-order-items__row modify-order-items__row--detailed">
 
-              <li key={`${item.item || item.index}-${idx}`} className="modify-order-items__row">
+                {image ? (
+                  <img src={image} alt="" className="modify-order-items__image" loading="lazy" />
+                ) : (
+                  <span className="modify-order-items__image modify-order-items__image--placeholder" aria-hidden />
+                )}
 
-                <span>{item.name || item.productName || 'منتج'}</span>
+                <div className="modify-order-items__body">
+                  <span className="modify-order-items__name">{item.name || item.productName || 'منتج'}</span>
+                  <span className="modify-order-items__meta">
+                    {formatPrice(unitPrice)} × {item.quantity || 1}
+                  </span>
+                </div>
 
-                <span className="modify-order-items__meta">
-
-                  ×{item.quantity || 1}
-
-                  {` · ${formatPrice(getOrderItemSubtotal(item))}`}
-
-                </span>
+                <strong className="modify-order-items__subtotal">{formatPrice(lineSubtotal)}</strong>
 
               </li>
-
-            ))}
+              );
+            })}
 
           </ul>
 

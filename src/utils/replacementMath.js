@@ -70,16 +70,29 @@ export function computeReplacementTotals(order, draftItems = []) {
   const replacementTotal = roundMoney(lines.reduce((sum, row) => sum + row.lineTotal, 0));
   const availableAmount = getAvailableReplacementAmount(order);
 
+  const newOrderTotal = roundMoney(keptTotal + replacementTotal);
+  const totalPaidSoFar = order?.totalPaid
+    ?? roundMoney(
+      (order?.originalTotal != null ? Number(order.originalTotal) : Number(order?.total) || Number(order?.totalAmount) || 0)
+      + (Number(order?.additionalPaymentAmount) || 0),
+    );
+  const paymentSurplus = roundMoney(Math.max(0, totalPaidSoFar - newOrderTotal));
+  const digital = isDigitalPaymentMethod(normalizeOrderPaymentMethod(order?.paymentMethod));
+
   return {
     lines,
     availableAmount,
     replacementTotal,
     keptTotal,
-    newOrderTotal: roundMoney(keptTotal + replacementTotal),
+    newOrderTotal,
     remainingAmount: roundMoney(Math.max(0, availableAmount - replacementTotal)),
     additionalNeeded: roundMoney(Math.max(0, replacementTotal - availableAmount)),
-    requiresDifferencePayment: roundMoney(Math.max(0, replacementTotal - availableAmount)) > 0
-      && isDigitalPaymentMethod(normalizeOrderPaymentMethod(order?.paymentMethod)),
+    requiresDifferencePayment: roundMoney(Math.max(0, replacementTotal - availableAmount)) > 0 && digital,
+    originalTotal: order?.originalTotal ?? order?.total ?? order?.totalAmount ?? 0,
+    totalPaidSoFar,
+    paymentSurplus,
+    hasPaymentSurplus: paymentSurplus > 0 && digital,
+    refundAvailable: false,
   };
 }
 

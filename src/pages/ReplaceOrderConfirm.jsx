@@ -100,6 +100,9 @@ export default function ReplaceOrderConfirm() {
   const remainingAmount = serverPreview?.remainingAfterReplacement ?? local.remainingAmount;
   const additionalNeeded = serverPreview?.additionalNeeded ?? local.additionalNeeded;
   const newOrderTotal = serverPreview?.newOrderTotal ?? local.newOrderTotal;
+  const totalPaidSoFar = serverPreview?.totalPaidSoFar ?? local.totalPaidSoFar;
+  const paymentSurplus = serverPreview?.paymentSurplus ?? local.paymentSurplus;
+  const hasPaymentSurplus = Boolean(serverPreview?.hasPaymentSurplus ?? local.hasPaymentSurplus);
   const needsDiffPayment = Boolean(
     serverPreview?.requiresDifferencePayment
     ?? (additionalNeeded > 0 && isDigitalPaymentMethod(uiPaymentMethod)),
@@ -270,7 +273,20 @@ export default function ReplaceOrderConfirm() {
                   <strong>{formatPrice(additionalNeeded)}</strong>
                 </div>
               )}
+              {hasPaymentSurplus && (
+                <div className="replace-summary__row replace-summary__row--surplus">
+                  <span>المدفوع أعلى من الفاتورة الجديدة</span>
+                  <strong>{formatPrice(paymentSurplus)}</strong>
+                </div>
+              )}
             </div>
+            {hasPaymentSurplus && (
+              <p className="modify-order-hint modify-order-hint--warning">
+                دفعت {formatPrice(totalPaidSoFar)} والفاتورة الجديدة {formatPrice(newOrderTotal)}.
+                الفرق ({formatPrice(paymentSurplus)}) لا يُسترد تلقائياً — يراجعه المتجر عند
+                تأكيد الطلب.
+              </p>
+            )}
             {usingLocalPreview && (
               <p className="modify-order-hint">
                 المبالغ محسوبة محلياً وسيؤكدها المتجر عند مراجعة التعديل.

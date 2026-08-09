@@ -4,6 +4,7 @@ import { getPaymentMethodLabel, getDeliveryMethodLabel } from './checkoutConstan
 export function resolveOrderStatusGroup(status) {
   const s = String(status || '').toLowerCase();
   if (s === 'pending_review' || s === 'pending') return 'pending_review';
+  if (s === 'needs_modification' || s === 'modification_requested') return 'needs_modification';
   if (['store_accepted', 'confirmed', 'preparing', 'delivered_to_driver'].includes(s)) return 'confirmed';
   if (s === 'rejected') return 'rejected';
   if (['delivered_to_customer', 'delivered', 'completed', 'completed_off_platform'].includes(s)) return 'completed';

@@ -13,7 +13,14 @@ const OFFLINE_POLL_MS = 60000;
 
 const POINT_NOTIF_TYPES = new Set(['order_point_gift', 'referral_batch', 'reward', 'prize']);
 
-const ORDER_NOTIF_TYPES = new Set(['order_confirmed', 'order_rejected', 'order_status', 'order']);
+const ORDER_NOTIF_TYPES = new Set([
+  'order_confirmed',
+  'order_rejected',
+  'order_status',
+  'order',
+  'order_modification_requested',
+  'order_modification_resolved',
+]);
 
 function loadSeenIds() {
   try {
@@ -75,7 +82,11 @@ export default function NotificationListener() {
         hasNewPoint = true;
       } else if (ORDER_NOTIF_TYPES.has(n.type)) {
         hasOrderUpdate = true;
-        const tone = n.type === 'order_rejected' ? 'error' : 'success';
+        const tone = n.type === 'order_rejected'
+          ? 'error'
+          : n.type === 'order_modification_requested'
+            ? 'warning'
+            : 'success';
         toast(n.title || n.body, tone);
         if (n.type === 'order_rejected' && n.data?.rejectionReason) {
           window.setTimeout(() => {
@@ -169,9 +180,13 @@ export default function NotificationListener() {
 
 export function handleOrderNotificationClick(navigate, notification) {
   const orderId = notification?.data?.orderId;
-  if (orderId) {
-    navigateToOrder(navigate, orderId);
+  if (!orderId) return false;
+
+  if (notification?.type === 'order_modification_requested') {
+    navigate(`/orders/${orderId}/modify`);
     return true;
   }
-  return false;
+
+  navigateToOrder(navigate, orderId);
+  return true;
 }

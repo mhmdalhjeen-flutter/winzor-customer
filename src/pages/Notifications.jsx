@@ -16,6 +16,10 @@ function typeMeta(type) {
       return { Icon: AlertCircle, tone: 'danger' };
     case 'offer_renewed':
       return { Icon: RefreshCw, tone: 'info' };
+    case 'order_modification_requested':
+      return { Icon: AlertCircle, tone: 'warning' };
+    case 'order_modification_resolved':
+      return { Icon: CheckCircle2, tone: 'info' };
     case 'order_confirmed':
       return { Icon: CheckCircle2, tone: 'info' };
     case 'order_rejected':

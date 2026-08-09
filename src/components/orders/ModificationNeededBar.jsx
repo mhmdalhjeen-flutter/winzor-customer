@@ -23,13 +23,13 @@ export default function ModificationNeededBar({ hidden = false, orders = [] }) {
       type="button"
       className="modification-needed-bar"
       onClick={handleClick}
-      aria-label="طلب يحتاج إلى تعديل"
+      aria-label="طلبات تحتاج تعديل"
     >
       <span className="modification-needed-bar__icon-wrap">
         <AlertCircle size={20} strokeWidth={2.2} />
       </span>
       <span className="modification-needed-bar__text">
-        <strong className="modification-needed-bar__title">طلب يحتاج إلى تعديل</strong>
+        <strong className="modification-needed-bar__title">طلبات تحتاج تعديل</strong>
         <span className="modification-needed-bar__lines">
           <span className="modification-needed-bar__line">
             {count > 1
