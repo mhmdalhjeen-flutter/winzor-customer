@@ -44,6 +44,7 @@ export const CACHE_LIMITS = {
 
 /** Notification types worth surfacing immediately (no bulk offer preload). */
 export const IMPORTANT_NOTIFICATION_TYPES = new Set([
+  'store_new_product',
   'store_new_offer',
   'followed_store_offer',
   'new_offer',

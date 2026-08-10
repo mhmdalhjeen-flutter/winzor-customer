@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildDifferencePaymentPayload,
+  buildPaymentDraftFromOrder,
   hasDifferencePaymentProof,
 } from '../src/utils/modificationPayment.js';
 
@@ -35,4 +36,17 @@ test('hasDifferencePaymentProof accepts proof, reference, or manual details', ()
     true,
   );
   assert.equal(hasDifferencePaymentProof({}), false);
+});
+
+test('buildPaymentDraftFromOrder pre-fills transfer fields', () => {
+  const draft = buildPaymentDraftFromOrder({
+    transferInformation: {
+      senderName: 'محمد',
+      contactNumber: '0592090288',
+      referenceNumber: 'REF-1',
+    },
+  });
+  assert.equal(draft.transferSenderName, 'محمد');
+  assert.equal(draft.transferContactNumber, '0592090288');
+  assert.equal(draft.transferReferenceNumber, 'REF-1');
 });

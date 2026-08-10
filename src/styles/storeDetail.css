@@ -253,6 +253,41 @@
   box-shadow: 0 3px 10px rgba(245, 158, 11, 0.25);
 }
 
+.store-hero__follow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.store-hero__follow--active {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.store-hero__follow:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.store-hero__follow:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .store-hero__notify {
   flex: 1;
   min-width: 0;

@@ -31,6 +31,8 @@ import { getOrderTotal, getOrderItemSubtotal } from '../utils/orderHelpers';
 
 import { useToast } from '../shared/Toast';
 
+import ModifyOrderPaymentPanel from '../components/orders/ModifyOrderPaymentPanel';
+
 import '../styles/orders.css';
 
 import '../styles/checkout.css';
@@ -594,6 +596,20 @@ export default function ModifyOrder() {
 
         </section>
 
+      )}
+
+      {(reason === 'payment_method_change_suggested' || reason === 'payment_data_review') && (
+        <ModifyOrderPaymentPanel
+          order={order}
+          orderId={orderId}
+          mod={mod}
+          storeId={storeId}
+          submitting={submitting}
+          setSubmitting={setSubmitting}
+          qc={qc}
+          toast={toast}
+          afterSuccess={afterSuccess}
+        />
       )}
 
     </div>

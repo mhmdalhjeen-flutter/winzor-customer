@@ -35,6 +35,9 @@ function typeMeta(type) {
       return { Icon: Trophy, tone: 'warning' };
     case 'chat_message':
       return { Icon: MessageCircle, tone: 'info' };
+    case 'store_new_product':
+    case 'store_new_offer':
+      return { Icon: Tag, tone: 'info' };
     default:
       return { Icon: Tag, tone: 'default' };
   }
@@ -73,6 +76,19 @@ export default function Notifications() {
     const link = n.data?.drawLink || n.data?.url;
     if (n.type === 'competition_draw' && link) {
       window.open(link, '_blank', 'noopener,noreferrer');
+    }
+    if (link && typeof link === 'string' && link.startsWith('/') && (n.type === 'store_new_product' || n.type === 'store_new_offer')) {
+      navigate(link);
+      if (!n.read) {
+        try {
+          await markRead(n._id);
+          patchItems((prev) => prev.map((x) => (x._id === n._id ? { ...x, read: true } : x)));
+          qc.invalidateQueries({ queryKey: queryKeys.unreadNotifications });
+        } catch {
+          /* ignore */
+        }
+      }
+      return;
     }
     if (handleOrderNotificationClick(navigate, n)) {
       if (!n.read) {

@@ -614,6 +614,43 @@
   line-height: 1.45;
 }
 
+.modify-order-hint--note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.modify-order-section__subtitle {
+  margin: 12px 0 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.modify-order-payment-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.modify-order-payment-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.modify-order-actions--inline {
+  margin-top: 12px;
+}
+
 .modify-order-offline-note {
   display: flex;
   align-items: flex-start;

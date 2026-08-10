@@ -20,6 +20,8 @@ const ORDER_NOTIF_TYPES = new Set([
   'order',
   'order_modification_requested',
   'order_modification_resolved',
+  'payment_method_change_requested',
+  'payment_data_review_requested',
 ]);
 
 function loadSeenIds() {
@@ -84,7 +86,9 @@ export default function NotificationListener() {
         hasOrderUpdate = true;
         const tone = n.type === 'order_rejected'
           ? 'error'
-          : n.type === 'order_modification_requested'
+          : (n.type === 'order_modification_requested'
+            || n.type === 'payment_method_change_requested'
+            || n.type === 'payment_data_review_requested')
             ? 'warning'
             : 'success';
         toast(n.title || n.body, tone);
@@ -182,7 +186,11 @@ export function handleOrderNotificationClick(navigate, notification) {
   const orderId = notification?.data?.orderId;
   if (!orderId) return false;
 
-  if (notification?.type === 'order_modification_requested') {
+  if (
+    notification?.type === 'order_modification_requested'
+    || notification?.type === 'payment_method_change_requested'
+    || notification?.type === 'payment_data_review_requested'
+  ) {
     navigate(`/orders/${orderId}/modify`);
     return true;
   }

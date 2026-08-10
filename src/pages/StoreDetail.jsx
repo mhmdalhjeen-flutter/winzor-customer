@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ChevronRight, MapPin, Phone, MessageCircle, Bell,
+  ChevronRight, MapPin, Phone, MessageCircle, Bell, BellOff,
   Search, X,
 } from 'lucide-react';
 import api from '../api/axios';
@@ -18,7 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAuthGate } from '../context/AuthGateContext';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
 import { resolveStoreCover, resolveStoreLogo, storeLogoPlaceholder, resolveOfferImage, resolveProductImage, cloudinarySrcSet } from '../utils/mediaUrl';
-import { clearStoreNotifyOptOut, isStoreNotifyOptedOut } from '../utils/giftActivationFlow';
+import { clearStoreNotifyOptOut } from '../utils/giftActivationFlow';
 import { queryKeys } from '../lib/queryClient';
 import { recordVisitedStore } from '../utils/visitedStores';
 import { warmStoreDetailImages } from '../utils/cacheImages';
@@ -90,10 +90,10 @@ const StoreDetail = () => {
   const { toast } = useToast();
   const { isAuth, user } = useAuth();
   const { runWithAuth } = useAuthGate();
+  const queryClient = useQueryClient();
 
   const [joining, setJoining] = useState(false);
-  const [enablingNotify, setEnablingNotify] = useState(false);
-  const [notifyOptOut, setNotifyOptOut] = useState(() => isStoreNotifyOptedOut(id));
+  const [followLoading, setFollowLoading] = useState(false);
   const [loggedVisit, setLoggedVisit] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -139,7 +139,6 @@ const StoreDetail = () => {
   }, [data, id, loggedVisit]);
 
   useEffect(() => {
-    setNotifyOptOut(isStoreNotifyOptedOut(id));
     setLoggedVisit(false);
     setSearchQuery('');
     setSearchOpen(false);
@@ -151,18 +150,34 @@ const StoreDetail = () => {
     return () => window.clearTimeout(t);
   }, [searchOpen]);
 
-  const enableStoreNotifications = async () => {
+  const toggleStoreFollow = () => {
     runWithAuth(async () => {
-      setEnablingNotify(true);
+      const cached = queryClient.getQueryData(queryKeys.storeDetail(id));
+      const previousFollowing = Boolean(cached?.isFollowingNetwork);
+      setFollowLoading(true);
       try {
-        clearStoreNotifyOptOut(id);
         const { data: res } = await api.post(`/stores/${id}/follow`);
-        toast(res.message || 'تمت متابعة الإشعارات', 'success');
-        setNotifyOptOut(false);
-      } catch (err) {
-        toast(err.response?.data?.message || 'تعذّر تفعيل الإشعارات', 'error');
+        const nextFollowing = res.isFollowing === true;
+
+        queryClient.setQueryData(queryKeys.storeDetail(id), (prev) => {
+          if (!prev) return prev;
+          return { ...prev, isFollowingNetwork: nextFollowing };
+        });
+
+        if (nextFollowing) {
+          clearStoreNotifyOptOut(id);
+          toast('تمت متابعة المتجر', 'success');
+        } else {
+          toast('تم إلغاء متابعة المتجر', 'success');
+        }
+      } catch {
+        queryClient.setQueryData(queryKeys.storeDetail(id), (prev) => {
+          if (!prev) return prev;
+          return { ...prev, isFollowingNetwork: previousFollowing };
+        });
+        toast('تعذر تحديث المتابعة، حاول مرة أخرى.', 'error');
       } finally {
-        setEnablingNotify(false);
+        setFollowLoading(false);
       }
     }, AUTH_GATE_MESSAGES.generic);
   };
@@ -246,7 +261,7 @@ const StoreDetail = () => {
   if (error && !data?.store) return <ErrorState message={error || 'المتجر غير موجود'} onRetry={() => refetch()} />;
   if (!data?.store) return <ErrorState message="المتجر غير موجود" />;
 
-  const { store, membershipStatus } = data;
+  const { store, membershipStatus, isFollowingNetwork } = data;
   const coverSrc = resolveStoreCover(store, { width: 800 });
   const logoSrc = resolveStoreLogo(store, { width: 160 }) || storeLogoPlaceholder(store);
   const isMember = membershipStatus === 'member';
@@ -356,6 +371,30 @@ const StoreDetail = () => {
                     className="store-hero__rating"
                   />
                 </div>
+                {!isOwner && (
+                  <button
+                    type="button"
+                    className={`store-hero__follow${isFollowingNetwork ? ' store-hero__follow--active' : ''}`}
+                    onClick={toggleStoreFollow}
+                    disabled={followLoading}
+                    aria-pressed={Boolean(isFollowingNetwork)}
+                    aria-label={isFollowingNetwork ? 'إلغاء متابعة المتجر' : 'متابعة المتجر'}
+                  >
+                    {followLoading ? (
+                      '...'
+                    ) : isFollowingNetwork ? (
+                      <>
+                        <BellOff size={15} strokeWidth={2.2} aria-hidden />
+                        إلغاء المتابعة
+                      </>
+                    ) : (
+                      <>
+                        <Bell size={15} strokeWidth={2.2} aria-hidden />
+                        متابعة المتجر
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -368,22 +407,6 @@ const StoreDetail = () => {
                   className={`store-hero__join${isPending ? ' store-hero__join--pending' : ''}`}
                 >
                   {joining ? '...' : isPending ? 'قيد الانتظار' : 'انضم للمتجر'}
-                </button>
-              )}
-
-              {isMember && notifyOptOut && (
-                <button
-                  type="button"
-                  onClick={enableStoreNotifications}
-                  disabled={enablingNotify}
-                  className="store-hero__notify"
-                >
-                  {enablingNotify ? '...' : (
-                    <>
-                      <Bell size={14} />
-                      إشعارات
-                    </>
-                  )}
                 </button>
               )}
 

@@ -1,4 +1,17 @@
 import { toApiPaymentMethod } from './storePaymentHelpers';
+import { createDefaultCheckoutDraft } from './checkoutConstants';
+
+export function buildPaymentDraftFromOrder(order) {
+  const draft = createDefaultCheckoutDraft();
+  const transfer = order?.transferInformation || {};
+  return {
+    ...draft,
+    transferSenderName: transfer.senderName || order?.transferName || '',
+    transferContactNumber: transfer.contactNumber || order?.transferPhone || '',
+    transferReferenceNumber: transfer.referenceNumber || order?.transferNumber || '',
+    transferNote: transfer.note || order?.paymentNotes || '',
+  };
+}
 
 /**
  * Build the difference-payment payload expected by resolve-modification.

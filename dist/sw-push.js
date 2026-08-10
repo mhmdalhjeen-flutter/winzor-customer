@@ -60,6 +60,8 @@ function resolveCustomerDeepLink(data = {}) {
     competitionId,
     listingId,
     deliverySessionId,
+    productId,
+    storeId,
   } = data;
 
   switch (type) {
@@ -72,6 +74,8 @@ function resolveCustomerDeepLink(data = {}) {
     case 'order_point_gift':
       return '/orders';
     case 'order_modification_requested':
+    case 'payment_method_change_requested':
+    case 'payment_data_review_requested':
       if (orderId) return `/orders/${orderId}/modify`;
       return '/orders';
     case 'offer_expired':
@@ -90,6 +94,14 @@ function resolveCustomerDeepLink(data = {}) {
       return '/marketplace';
     case 'referral_batch':
       return '/center';
+    case 'store_new_product':
+      if (data.productId) return `/product/${data.productId}`;
+      if (data.storeId) return `/store/${data.storeId}`;
+      return '/notifications';
+    case 'store_new_offer':
+      if (data.offerId) return `/offer/${data.offerId}`;
+      if (data.storeId) return `/store/${data.storeId}`;
+      return '/notifications';
     case 'push_test':
       return '/notifications';
     case 'delivery_session_created':

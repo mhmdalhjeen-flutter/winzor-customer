@@ -26,6 +26,7 @@ import {
 import {
   buildDifferencePaymentPayload,
   hasDifferencePaymentProof,
+  buildPaymentDraftFromOrder,
 } from '../utils/modificationPayment';
 import { isNetworkError } from '../utils/cartActions';
 import { isBrowserOnline } from '../offline/networkStatus';
@@ -114,6 +115,12 @@ export default function ReplaceOrderConfirm() {
   const needsDiffPayment = additionalNeeded > 0 && isDigitalOrder;
   const paymentMethodAvailable = isOrderPaymentMethodAvailable(storeForPayment, order?.paymentMethod);
   const usingLocalPreview = !serverPreview;
+
+  useEffect(() => {
+    if (order && needsDiffPayment) {
+      setPaymentDraft(buildPaymentDraftFromOrder(order));
+    }
+  }, [order, needsDiffPayment]);
 
   useEffect(() => {
     if (!draftItems.length) {
