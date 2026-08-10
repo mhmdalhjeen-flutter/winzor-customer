@@ -12,6 +12,7 @@ import {
   computeReplacementTotals,
   getAvailableReplacementAmount,
   replacementLineTotal,
+  normalizeOrderPaymentMethod,
 } from '../src/utils/replacementMath.js';
 
 function order(overrides = {}) {
@@ -105,11 +106,27 @@ test('an electronic payment asks for the difference through the same method', ()
   }
 });
 
-test('an electronic payment within the credit needs no extra payment', () => {
-  const totals = computeReplacementTotals(order({ paymentMethod: 'bank' }), [qtyRow(20, 3)]);
+test('an electronic payment matching the credit needs no extra payment', () => {
+  const totals = computeReplacementTotals(order({ paymentMethod: 'bank' }), [qtyRow(50, 2)]);
 
+  assert.equal(totals.replacementTotal, 100);
   assert.equal(totals.additionalNeeded, 0);
   assert.equal(totals.requiresDifferencePayment, false);
+  assert.equal(totals.electronicUnderBudget, false);
+});
+
+test('an electronic payment below the credit is blocked', () => {
+  const totals = computeReplacementTotals(order({ paymentMethod: 'bank' }), [qtyRow(20, 2)]);
+
+  assert.equal(totals.replacementTotal, 40);
+  assert.equal(totals.remainingAmount, 60);
+  assert.equal(totals.additionalNeeded, 0);
+  assert.equal(totals.electronicUnderBudget, true);
+});
+
+test('normalizeOrderPaymentMethod maps bank to bank_palestine', () => {
+  assert.equal(normalizeOrderPaymentMethod('bank'), 'bank_palestine');
+  assert.equal(normalizeOrderPaymentMethod('palpay'), 'palpay');
 });
 
 test('each line carries its own price for the summary list', () => {

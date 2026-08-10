@@ -9,39 +9,32 @@ import {
   clearReplacementDraft,
 } from '../utils/replacementDraft';
 import { formatPrice } from '../utils/currency';
-import { createDefaultCheckoutDraft } from '../utils/checkoutConstants';
-import { isDigitalPaymentMethod } from '../utils/storePaymentHelpers';
-import { computeReplacementTotals, normalizeOrderPaymentMethod } from '../utils/replacementMath';
+import { createDefaultCheckoutDraft, getPaymentMethodLabel } from '../utils/checkoutConstants';
+import {
+  isDigitalPaymentMethod,
+  isOrderPaymentMethodAvailable,
+  normalizeOrderPaymentMethod,
+} from '../utils/storePaymentHelpers';
+import {
+  computeReplacementTotals,
+  ELECTRONIC_UNDER_BUDGET_MESSAGE,
+} from '../utils/replacementMath';
 import {
   submitOrderModification,
   markOrderModificationPendingLocally,
 } from '../utils/orderModificationActions';
+import {
+  buildDifferencePaymentPayload,
+  hasDifferencePaymentProof,
+} from '../utils/modificationPayment';
 import { isNetworkError } from '../utils/cartActions';
 import { isBrowserOnline } from '../offline/networkStatus';
 import { useNetworkStatus } from '../hooks/useOfflineSupport';
+import useStorePaymentConfig from '../hooks/useStorePaymentConfig';
 import DigitalPaymentPanel from '../components/checkout/DigitalPaymentPanel';
-import api from '../api/axios';
 import { useToast } from '../shared/Toast';
 import '../styles/orders.css';
 import '../styles/checkout.css';
-
-function draftToApiPayment(draft, paymentMethod) {
-  return {
-    paymentMethod,
-    paymentProof: draft.transferProofUrl || '',
-    paymentProofImage: draft.transferProofUrl || '',
-    transferName: draft.transferSenderName || '',
-    transferPhone: draft.transferContactNumber || '',
-    transferNumber: draft.transferReferenceNumber || '',
-    paymentNotes: draft.transferNote || draft.paymentNotes || '',
-    transferInformation: {
-      senderName: draft.transferSenderName || '',
-      contactNumber: draft.transferContactNumber || '',
-      referenceNumber: draft.transferReferenceNumber || '',
-      note: draft.transferNote || '',
-    },
-  };
-}
 
 function toApiItems(draftItems) {
   return draftItems.map((row) => ({
@@ -74,20 +67,29 @@ export default function ReplaceOrderConfirm() {
   });
 
   const storeId = order?.storeId || order?.store?._id || order?.store;
-  const { data: storeData } = useQuery({
-    queryKey: queryKeys.storeDetail(storeId),
-    queryFn: async () => {
-      const { data } = await api.get(`/stores/${storeId}`);
-      return data?.store || data;
-    },
+  const embeddedStore = order?.store && typeof order.store === 'object' ? order.store : null;
+  const {
+    config: paymentConfig,
+    isLoading: paymentConfigLoading,
+  } = useStorePaymentConfig(storeId, {
+    store: embeddedStore,
     enabled: Boolean(storeId),
-    staleTime: 5 * 60 * 1000,
   });
 
-  const uiPaymentMethod = normalizeOrderPaymentMethod(order?.paymentMethod);
+  const storeForPayment = useMemo(() => {
+    if (!paymentConfig && !embeddedStore) return null;
+    return {
+      ...(embeddedStore || {}),
+      paymentSettings: paymentConfig?.paymentSettings || embeddedStore?.paymentSettings || {},
+      enabledPaymentMethods: paymentConfig?.enabledPaymentMethods
+        || embeddedStore?.enabledPaymentMethods
+        || [],
+    };
+  }, [embeddedStore, paymentConfig]);
 
-  // Computed on the device from the same formula the server uses, then
-  // overridden by the server's own preview whenever it answers.
+  const uiPaymentMethod = normalizeOrderPaymentMethod(order?.paymentMethod);
+  const paymentMethodLabel = getPaymentMethodLabel(uiPaymentMethod);
+
   const local = useMemo(
     () => computeReplacementTotals(order, draftItems),
     [order, draftItems],
@@ -103,10 +105,14 @@ export default function ReplaceOrderConfirm() {
   const totalPaidSoFar = serverPreview?.totalPaidSoFar ?? local.totalPaidSoFar;
   const paymentSurplus = serverPreview?.paymentSurplus ?? local.paymentSurplus;
   const hasPaymentSurplus = Boolean(serverPreview?.hasPaymentSurplus ?? local.hasPaymentSurplus);
-  const needsDiffPayment = Boolean(
-    serverPreview?.requiresDifferencePayment
-    ?? (additionalNeeded > 0 && isDigitalPaymentMethod(uiPaymentMethod)),
+  const isDigitalOrder = Boolean(
+    serverPreview?.isDigitalPayment ?? isDigitalPaymentMethod(order?.paymentMethod),
   );
+  const electronicUnderBudget = Boolean(
+    serverPreview?.electronicUnderBudgetBlocked ?? local.electronicUnderBudget,
+  );
+  const needsDiffPayment = additionalNeeded > 0 && isDigitalOrder;
+  const paymentMethodAvailable = isOrderPaymentMethodAvailable(storeForPayment, order?.paymentMethod);
   const usingLocalPreview = !serverPreview;
 
   useEffect(() => {
@@ -116,7 +122,6 @@ export default function ReplaceOrderConfirm() {
       return undefined;
     }
 
-    // Offline the local figures are the preview; no request is attempted.
     if (!isBrowserOnline()) {
       setPreviewLoading(false);
       setPreviewError('');
@@ -133,8 +138,6 @@ export default function ReplaceOrderConfirm() {
       })
       .catch((err) => {
         if (cancelled) return;
-        // Losing the connection must not block the screen — the local
-        // calculation already covers it.
         if (!isNetworkError(err)) {
           setPreviewError(err.response?.data?.message || 'تعذّر حساب الفرق');
         }
@@ -151,9 +154,11 @@ export default function ReplaceOrderConfirm() {
       toast('اختر منتجات بديلة أولاً', 'error');
       return;
     }
-    if (needsDiffPayment
-      && !paymentDraft.transferProofUrl
-      && !paymentDraft.transferReferenceNumber) {
+    if (electronicUnderBudget) {
+      toast(ELECTRONIC_UNDER_BUDGET_MESSAGE, 'error');
+      return;
+    }
+    if (needsDiffPayment && !hasDifferencePaymentProof(paymentDraft)) {
       toast('أدخل بيانات دفع الفرق أو أرفق إثبات التحويل', 'error');
       return;
     }
@@ -165,7 +170,9 @@ export default function ReplaceOrderConfirm() {
         action: 'replace',
         payload: {
           replacementItems: toApiItems(draftItems),
-          ...(needsDiffPayment ? draftToApiPayment(paymentDraft, order.paymentMethod) : {}),
+          ...(needsDiffPayment
+            ? buildDifferencePaymentPayload(paymentDraft, order.paymentMethod)
+            : {}),
         },
         summary: {
           availableAmount,
@@ -202,6 +209,7 @@ export default function ReplaceOrderConfirm() {
   };
 
   const showSummary = draftItems.length > 0 && !previewError;
+  const canSubmit = !submitting && !electronicUnderBudget && !previewLoading;
 
   return (
     <div className="orders-page modify-order-page text-right" dir="rtl">
@@ -280,7 +288,12 @@ export default function ReplaceOrderConfirm() {
                 </div>
               )}
             </div>
-            {hasPaymentSurplus && (
+            {electronicUnderBudget && (
+              <p className="modify-order-hint modify-order-hint--warning">
+                {ELECTRONIC_UNDER_BUDGET_MESSAGE}
+              </p>
+            )}
+            {hasPaymentSurplus && !electronicUnderBudget && (
               <p className="modify-order-hint modify-order-hint--warning">
                 دفعت {formatPrice(totalPaidSoFar)} والفاتورة الجديدة {formatPrice(newOrderTotal)}.
                 الفرق ({formatPrice(paymentSurplus)}) لا يُسترد تلقائياً — يراجعه المتجر عند
@@ -316,17 +329,31 @@ export default function ReplaceOrderConfirm() {
             <section className="modify-order-section">
               <h2 className="modify-order-section__title">دفع الفرق</h2>
               <p className="modify-order-hint">
-                استخدم نفس طريقة الدفع السابقة وأدخل بيانات تحويل الفرق
+                طريقة الدفع الأصلية:
+                {' '}
+                <strong>{paymentMethodLabel}</strong>
+                {' '}
+                — أدخل بيانات تحويل الفرق
                 {' '}
                 ({formatPrice(additionalNeeded)}). دفعتك الأصلية تبقى كما هي،
                 وهذه عملية دفع جديدة للفرق فقط يراجعها المتجر.
               </p>
+              {!paymentConfigLoading && storeForPayment && !paymentMethodAvailable && (
+                <p className="modify-order-hint modify-order-hint--warning">
+                  تعذّر التحقق من إعدادات
+                  {' '}
+                  {paymentMethodLabel}
+                  {' '}
+                  لدى المتجر — إن استمرت المشكلة تواصل مع المتجر.
+                </p>
+              )}
               <DigitalPaymentPanel
-                store={storeData}
+                store={storeForPayment}
                 activeMethod={uiPaymentMethod}
                 draft={paymentDraft}
                 onChange={(patch) => setPaymentDraft((prev) => ({ ...prev, ...patch }))}
                 errors={{}}
+                loading={paymentConfigLoading}
               />
             </section>
           )}
@@ -344,7 +371,7 @@ export default function ReplaceOrderConfirm() {
               type="button"
               className="modify-order-primary"
               onClick={handleSubmit}
-              disabled={submitting}
+              disabled={!canSubmit}
             >
               {submitting
                 ? 'جارٍ الإرسال...'

@@ -1,30 +1,58 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { isPushSupported, subscribeToPush } from '../../pwa/pushNotifications';
+import {
+  isPushSupported,
+  subscribeToPush,
+  logPushDiagnostic,
+} from '../../pwa/pushNotifications';
+
+const RETRYABLE_REASONS = new Set([
+  'vapid_unavailable',
+  'service_worker_not_ready',
+  'backend_subscribe_failed',
+  'subscribe_failed',
+]);
 
 /**
  * Registers Web Push after authentication without blocking UI.
- * Skips when push is unsupported or notification permission is denied.
+ * Re-syncs existing browser subscriptions with the backend on each login.
  */
 export default function PushSubscriptionHost() {
   const { isAuth } = useAuth();
-  const attemptedForAuthRef = useRef(false);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     if (!isAuth) {
-      attemptedForAuthRef.current = false;
+      inFlightRef.current = false;
       return undefined;
     }
     if (!isPushSupported()) return undefined;
-    if (Notification.permission === 'denied') return undefined;
+    if (Notification.permission === 'denied') {
+      logPushDiagnostic('host_skipped_denied', { ok: false, level: 'error' });
+      return undefined;
+    }
 
-    const run = () => {
-      if (attemptedForAuthRef.current && Notification.permission !== 'default') return;
-      attemptedForAuthRef.current = true;
-      subscribeToPush().catch(() => {});
+    const run = async () => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      try {
+        const result = await subscribeToPush();
+        if (!result.ok && RETRYABLE_REASONS.has(result.reason)) {
+          inFlightRef.current = false;
+        }
+      } catch (err) {
+        logPushDiagnostic('host_unhandled_error', {
+          ok: false,
+          level: 'error',
+          message: err?.message || 'unknown',
+        });
+        inFlightRef.current = false;
+      }
     };
 
-    const onOnline = () => run();
+    const onOnline = () => {
+      run();
+    };
 
     if ('requestIdleCallback' in window) {
       const idleId = window.requestIdleCallback(run, { timeout: 4000 });

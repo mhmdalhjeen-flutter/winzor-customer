@@ -1,5 +1,21 @@
 import { PAYMENT_METHODS } from './checkoutConstants';
 
+/** Order API ids → store payment settings ids. */
+const ORDER_TO_STORE_PAYMENT_METHOD = {
+  bank: PAYMENT_METHODS.BANK_PALESTINE,
+  bank_palestine: PAYMENT_METHODS.BANK_PALESTINE,
+  transfer: PAYMENT_METHODS.BANK_PALESTINE,
+  palpay: PAYMENT_METHODS.PALPAY,
+  jawwal_pay: PAYMENT_METHODS.JAWWAL_PAY,
+};
+
+/** Store payment settings ids → order API ids. */
+const STORE_TO_ORDER_PAYMENT_METHOD = {
+  [PAYMENT_METHODS.BANK_PALESTINE]: 'bank',
+  [PAYMENT_METHODS.PALPAY]: 'palpay',
+  [PAYMENT_METHODS.JAWWAL_PAY]: 'jawwal_pay',
+};
+
 const PAYMENT_SETTING_KEYS = {
   [PAYMENT_METHODS.CASH_ON_DELIVERY]: 'cashOnDelivery',
   [PAYMENT_METHODS.SELLER_AGREEMENT]: 'agreementWithStore',
@@ -8,13 +24,26 @@ const PAYMENT_SETTING_KEYS = {
   [PAYMENT_METHODS.JAWWAL_PAY]: 'jawwalPay',
 };
 
+/** Map order paymentMethod (`bank`) to store UI id (`bank_palestine`). */
+export function normalizeOrderPaymentMethod(method) {
+  const key = String(method || '').trim().toLowerCase();
+  return ORDER_TO_STORE_PAYMENT_METHOD[key] || method || '';
+}
+
+/** Map store UI id to the value stored on orders / sent to resolve-modification. */
+export function toApiPaymentMethod(method) {
+  const storeId = normalizeOrderPaymentMethod(method);
+  return STORE_TO_ORDER_PAYMENT_METHOD[storeId] || storeId || method || '';
+}
+
 /** Whether the payment method requires digital transfer verification. */
 export function isDigitalPaymentMethod(methodId) {
+  const normalized = normalizeOrderPaymentMethod(methodId);
   return [
     PAYMENT_METHODS.BANK_PALESTINE,
     PAYMENT_METHODS.PALPAY,
     PAYMENT_METHODS.JAWWAL_PAY,
-  ].includes(methodId);
+  ].includes(normalized);
 }
 
 /** Whether the payment method uses optional notes only (no transfer proof). */
@@ -82,8 +111,8 @@ export function getStorePaymentInfo(store, paymentMethodId) {
 export function getStoreEnabledPaymentMethods(store) {
   if (!store) return [];
 
-  if (Array.isArray(store.enabledPaymentMethods)) {
-    return store.enabledPaymentMethods;
+  if (Array.isArray(store.enabledPaymentMethods) && store.enabledPaymentMethods.length) {
+    return store.enabledPaymentMethods.map((id) => normalizeOrderPaymentMethod(id) || id);
   }
 
   const settings = store.paymentSettings || {};
@@ -98,6 +127,36 @@ export function getStoreEnabledPaymentMethods(store) {
   });
 
   return enabled;
+}
+
+/** Whether the store has the order's original payment method enabled and configured. */
+export function isOrderPaymentMethodAvailable(store, orderPaymentMethod) {
+  const methodId = normalizeOrderPaymentMethod(orderPaymentMethod);
+  if (!methodId || !store) return false;
+
+  const enabled = getStoreEnabledPaymentMethods(store);
+  if (enabled.includes(methodId)) {
+    const info = getStorePaymentInfo(store, methodId);
+    return Boolean(info?.configured || info?.enabled);
+  }
+
+  const info = getStorePaymentInfo(store, methodId);
+  return Boolean(info?.enabled && info?.configured);
+}
+
+/** Payment account details for the method used on an order. */
+export function getOrderPaymentStoreInfo(store, orderPaymentMethod) {
+  const methodId = normalizeOrderPaymentMethod(orderPaymentMethod);
+  if (!methodId) return null;
+
+  const info = getStorePaymentInfo(store, methodId);
+  if (!info) return null;
+
+  return {
+    ...info,
+    methodId,
+    available: isOrderPaymentMethodAvailable(store, orderPaymentMethod),
+  };
 }
 
 export function getPaymentMethodStoreNote(store, paymentMethodId) {

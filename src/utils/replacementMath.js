@@ -8,8 +8,10 @@
  * offline screen from promising a different total than the one that lands.
  */
 
-import { isDigitalPaymentMethod } from './storePaymentHelpers';
+import { isDigitalPaymentMethod, normalizeOrderPaymentMethod } from './storePaymentHelpers';
 import { getOrderItemSubtotal } from './orderHelpers';
+
+export { normalizeOrderPaymentMethod };
 
 export function roundMoney(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
@@ -77,7 +79,11 @@ export function computeReplacementTotals(order, draftItems = []) {
       + (Number(order?.additionalPaymentAmount) || 0),
     );
   const paymentSurplus = roundMoney(Math.max(0, totalPaidSoFar - newOrderTotal));
-  const digital = isDigitalPaymentMethod(normalizeOrderPaymentMethod(order?.paymentMethod));
+  const digital = isDigitalPaymentMethod(order?.paymentMethod);
+  const additionalNeeded = roundMoney(Math.max(0, replacementTotal - availableAmount));
+  const electronicUnderBudget = digital
+    && replacementTotal > 0
+    && replacementTotal < availableAmount;
 
   return {
     lines,
@@ -86,8 +92,10 @@ export function computeReplacementTotals(order, draftItems = []) {
     keptTotal,
     newOrderTotal,
     remainingAmount: roundMoney(Math.max(0, availableAmount - replacementTotal)),
-    additionalNeeded: roundMoney(Math.max(0, replacementTotal - availableAmount)),
-    requiresDifferencePayment: roundMoney(Math.max(0, replacementTotal - availableAmount)) > 0 && digital,
+    additionalNeeded,
+    requiresDifferencePayment: additionalNeeded > 0 && digital,
+    electronicUnderBudget,
+    minimumReplacementTotal: digital ? availableAmount : 0,
     originalTotal: order?.originalTotal ?? order?.total ?? order?.totalAmount ?? 0,
     totalPaidSoFar,
     paymentSurplus,
@@ -96,8 +104,5 @@ export function computeReplacementTotals(order, draftItems = []) {
   };
 }
 
-/** The API stores `bank`; the payment helpers speak `bank_palestine`. */
-export function normalizeOrderPaymentMethod(method) {
-  if (method === 'bank') return 'bank_palestine';
-  return method || '';
-}
+export const ELECTRONIC_UNDER_BUDGET_MESSAGE =
+  'عند الدفع الإلكتروني يجب أن تكون قيمة البدائل مساوية أو أعلى من المبلغ المتاح للاستبدال — لا يُسترد الفرق تلقائياً.';

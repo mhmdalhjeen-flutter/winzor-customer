@@ -555,16 +555,8 @@ export default function ModifyOrder() {
 
                 </div>
 
-                <div className="modify-order-item-actions">
-                  <button
-                    type="button"
-                    className="modify-order-item-actions__btn modify-order-item-actions__btn--replace"
-                    disabled={submitting || !storeId}
-                    onClick={startReplacement}
-                  >
-                    استبدال العنصر
-                  </button>
-                  {flexible && (
+                {flexible && (
+                  <div className="modify-order-item-actions">
                     <button
                       type="button"
                       className="modify-order-item-actions__btn modify-order-item-actions__btn--remove"
@@ -573,14 +565,25 @@ export default function ModifyOrder() {
                     >
                       إلغاء العنصر
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
 
               </li>
               );
             })}
 
           </ul>
+
+          <div className="modify-order-actions modify-order-actions--inline">
+            <button
+              type="button"
+              className="modify-order-primary"
+              disabled={submitting || !storeId}
+              onClick={startReplacement}
+            >
+              استبدال المنتجات غير المتوفرة
+            </button>
+          </div>
 
           {digital && (
             <p className="modify-order-digital-note">

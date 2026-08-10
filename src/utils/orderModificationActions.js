@@ -10,6 +10,7 @@
 import { queryKeys } from '../lib/queryClient';
 import { resolveOrderModification } from '../services/orderService';
 import { isBrowserOnline } from '../offline/networkStatus';
+import { materializeUploadRefs } from '../offline/offlineUploads';
 import {
   createClientOperationId,
   enqueuePendingOrderModification,
@@ -68,8 +69,9 @@ export async function submitOrderModification({
   if (!isBrowserOnline()) return queueOffline();
 
   try {
+    const { payload: resolvedPayload } = await materializeUploadRefs(payload);
     const data = await resolveOrderModification(orderId, {
-      ...payload,
+      ...resolvedPayload,
       action,
       clientOperationId,
     });

@@ -32,8 +32,17 @@ function DigitalPaymentPanel({
   draft,
   onChange,
   errors,
+  loading = false,
 }) {
   usePreloadPaymentQrs(store);
+
+  if (loading) {
+    return (
+      <div className="store-payment-info store-payment-info--empty">
+        <p>جاري تحميل معلومات الدفع...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="checkout-digital-payment">

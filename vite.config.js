@@ -114,6 +114,7 @@ export default defineConfig({
         importScripts: ['sw-push.js'],
         globPatterns: ['**/*.{js,css,html,webp,png,svg,ico,woff,woff2,txt}'],
         cleanupOutdatedCaches: true,
+        // New SW waits for SKIP_WAITING (PwaUpdateBanner) unless this is a first install.
         skipWaiting: false,
         clientsClaim: true,
         navigateFallback: '/index.html',
@@ -199,7 +200,7 @@ export default defineConfig({
             urlPattern: ({ request }) => request.mode === 'navigate',
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'winzor-pages-v2',
+              cacheName: 'winzor-pages-v3',
               networkTimeoutSeconds: 4,
               expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 7 },
               cacheableResponse: { statuses: [0, 200] },

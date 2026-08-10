@@ -25,7 +25,7 @@ import { warmStoreDetailImages } from '../utils/cacheImages';
 import { formatPriceWithUnit, formatPrice } from '../utils/currency';
 import { getOfferPricing } from '../components/OfferPriceDisplay';
 import { getReplacementDraft, getReplacementDraftCount } from '../utils/replacementDraft';
-import { computeReplacementTotals } from '../utils/replacementMath';
+import { computeReplacementTotals, ELECTRONIC_UNDER_BUDGET_MESSAGE } from '../utils/replacementMath';
 import { fetchOrderById } from '../services/orderService';
 import useCategoryScrollSync from '../hooks/useCategoryScrollSync';
 import '../styles/storeDetail.css';
@@ -568,7 +568,13 @@ const StoreDetail = () => {
             </span>
             {replaceTotals && (
               <span className="store-replace-bar__amounts">
-                {replaceTotals.additionalNeeded > 0 ? (
+                {replaceTotals.electronicUnderBudget ? (
+                  <>
+                    <span className="store-replace-bar__label store-replace-bar__label--warning">
+                      {ELECTRONIC_UNDER_BUDGET_MESSAGE}
+                    </span>
+                  </>
+                ) : replaceTotals.additionalNeeded > 0 ? (
                   <>
                     <span className="store-replace-bar__label">مبلغ إضافي مطلوب</span>
                     <strong className="store-replace-bar__extra">
@@ -590,7 +596,7 @@ const StoreDetail = () => {
           <button
             type="button"
             className="store-replace-bar__btn"
-            disabled={replaceCount === 0}
+            disabled={replaceCount === 0 || Boolean(replaceTotals?.electronicUnderBudget)}
             onClick={() => navigate(`/orders/${replaceFor}/replace`)}
           >
             متابعة الاستبدال
