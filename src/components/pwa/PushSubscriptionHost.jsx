@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
   isPushSupported,
-  subscribeToPush,
+  ensurePushSubscriptionSynced,
   logPushDiagnostic,
 } from '../../pwa/pushNotifications';
 
@@ -11,19 +11,20 @@ const RETRYABLE_REASONS = new Set([
   'service_worker_not_ready',
   'backend_subscribe_failed',
   'subscribe_failed',
+  'not_authenticated',
 ]);
 
 /**
- * Registers Web Push after authentication without blocking UI.
- * Re-syncs existing browser subscriptions with the backend on each login.
+ * Keeps the browser PushSubscription synchronized with MongoDB on every
+ * authenticated session — independent of localStorage flags.
  */
 export default function PushSubscriptionHost() {
-  const { isAuth } = useAuth();
-  const inFlightRef = useRef(false);
+  const { isAuth, token } = useAuth();
+  const lastSyncedTokenRef = useRef(null);
 
   useEffect(() => {
-    if (!isAuth) {
-      inFlightRef.current = false;
+    if (!isAuth || !token) {
+      lastSyncedTokenRef.current = null;
       return undefined;
     }
     if (!isPushSupported()) return undefined;
@@ -32,44 +33,44 @@ export default function PushSubscriptionHost() {
       return undefined;
     }
 
+    let cancelled = false;
+
     const run = async () => {
-      if (inFlightRef.current) return;
-      inFlightRef.current = true;
-      try {
-        const result = await subscribeToPush();
-        if (!result.ok && RETRYABLE_REASONS.has(result.reason)) {
-          inFlightRef.current = false;
-        }
-      } catch (err) {
-        logPushDiagnostic('host_unhandled_error', {
-          ok: false,
-          level: 'error',
-          message: err?.message || 'unknown',
-        });
-        inFlightRef.current = false;
+      if (cancelled) return;
+
+      const result = await ensurePushSubscriptionSynced();
+      if (cancelled) return;
+
+      if (result.ok) {
+        lastSyncedTokenRef.current = token;
+        return;
+      }
+
+      logPushDiagnostic('host_sync_incomplete', {
+        ok: false,
+        level: 'error',
+        reason: result.reason,
+      });
+
+      if (!RETRYABLE_REASONS.has(result.reason)) {
+        lastSyncedTokenRef.current = token;
       }
     };
 
+    // Run soon after auth token is available — do not wait for deferChrome idle hooks.
+    const timeoutId = window.setTimeout(run, 0);
     const onOnline = () => {
       run();
     };
 
-    if ('requestIdleCallback' in window) {
-      const idleId = window.requestIdleCallback(run, { timeout: 4000 });
-      window.addEventListener('online', onOnline);
-      return () => {
-        window.cancelIdleCallback?.(idleId);
-        window.removeEventListener('online', onOnline);
-      };
-    }
-
-    const timeoutId = window.setTimeout(run, 1200);
     window.addEventListener('online', onOnline);
+
     return () => {
+      cancelled = true;
       window.clearTimeout(timeoutId);
       window.removeEventListener('online', onOnline);
     };
-  }, [isAuth]);
+  }, [isAuth, token]);
 
   return null;
 }

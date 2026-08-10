@@ -161,7 +161,7 @@ function AppShell() {
           <NotificationListener />
         </Suspense>
       )}
-      {isAuth && deferChrome && <PushSubscriptionHost />}
+      {isAuth && <PushSubscriptionHost />}
       {deferChrome && <BackgroundRefreshHost />}
       {deferChrome && <OfflineSyncHost />}
       {deferChrome && <OfflineInfoHost />}
