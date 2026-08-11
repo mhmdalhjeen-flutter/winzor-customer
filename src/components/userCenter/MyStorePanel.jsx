@@ -2,8 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Store } from 'lucide-react';
-import api from '../api/axios';
-import { queryKeys } from '../lib/queryClient';
+import api from '../../api/axios';
+import { queryKeys } from '../../lib/queryClient';
 
 export default function MyStorePanel() {
   const navigate = useNavigate();
