@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heart } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import OfferCard from '../components/OfferCard';
 import { getFavorites, toggleFavorite } from '../utils/activity';
@@ -31,7 +31,7 @@ const Favorites = () => {
 
   const offers = data?.favorites ?? [];
   const ids = favoriteIds ?? new Set(data?.favoriteIds ?? []);
-  const error = queryError?.response?.data?.message || (queryError ? 'تعذّر تحميل المفضّلة' : '');
+  const error = queryError?.response?.data?.message || (queryError ? 'تعذّر تحميل المحفوظات' : '');
 
   const handleToggleFavorite = async (offer) => {
     const id = String(offer._id);
@@ -59,11 +59,11 @@ const Favorites = () => {
   return (
     <div className="space-y-5 pb-24 text-right" dir="rtl">
       <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-        <Heart className="text-red-500" size={24} fill="currentColor" /> المفضّلة
+        <Bookmark className="text-emerald-600" size={24} fill="currentColor" /> المحفوظات
       </h1>
 
       {isLoading && offers.length === 0 && (
-        <LightLoadingHint label="جاري تحميل المفضّلة..." />
+        <LightLoadingHint label="جاري تحميل المحفوظات..." />
       )}
 
       {isError && !isLoading && (
@@ -72,7 +72,7 @@ const Favorites = () => {
 
       {!isLoading && !isError && offers.length === 0 && (
         <div className="text-center py-16 text-gray-400 font-bold">
-          لا توجد عروض في المفضّلة بعد
+          لا توجد عروض محفوظة بعد
         </div>
       )}
 

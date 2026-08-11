@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
   X, Heart, MessageCircle, ArrowUpRight, Eye,
-  ImageOff, ChevronUp, Plus, Minus, Info,
+  ImageOff, ChevronUp, Info,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
@@ -12,17 +12,19 @@ import { recordOfferView, recordOfferShare } from '../../utils/offerAnalytics';
 import { getOfferBadge } from '../OfferPriceDisplay';
 import OfferPriceDisplay from '../OfferPriceDisplay';
 import VerifiedBadge from './VerifiedBadge';
-import DirectOrderModal from './DirectOrderModal';
+import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
 import SwipeTutorial from './SwipeTutorial';
+import CategoryTransitionScreen from './CategoryTransitionScreen';
 import { resolveOfferImage, resolveProductImage, resolveStoreLogo, storeLogoPlaceholder } from '../../utils/mediaUrl';
 import { formatPriceWithUnit } from '../../utils/currency';
 import { getCategoryColors } from '../../utils/categoryColors';
 import { findCartRow } from '../../utils/cartHelpers';
-import { normalizePurchaseMode, supportsPrice } from '../../utils/purchaseMode';
+import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../../utils/purchaseMode';
+import '../../styles/itemPurchase.css';
 import useCartSummary from '../../hooks/useCartSummary';
 import useCartMutations from '../../hooks/useCartMutations';
 
-const CATEGORY_TRANSITION_MS = 1400;
+const CATEGORY_TRANSITION_MS = 2600;
 const RESUME_STORAGE_KEY = 'offerReelViewerResume';
 
 let resumeRoot = null;
@@ -245,13 +247,17 @@ function getCategoryKey(item) {
   return String(item.__categoryId || item.__categoryName || '');
 }
 
-function CategoryTransitionOverlay({ message, visible }) {
-  if (!visible || !message) return null;
-  return (
-    <div className="offer-reel-category-transition" role="status" aria-live="polite">
-      <div className="offer-reel-category-transition__pill">{message}</div>
-    </div>
+function resolveCategoryMeta(boundaries, item) {
+  if (!item) return null;
+  const key = String(item.__categoryId || item.__categoryName || '');
+  const boundary = (boundaries || []).find(
+    (entry) => String(entry.categoryId) === key || entry.categoryName === item.__categoryName,
   );
+  return {
+    id: item.__categoryId || boundary?.categoryId || key,
+    name: item.__categoryName || boundary?.categoryName || 'قسم جديد',
+    icon: boundary?.categoryIcon || null,
+  };
 }
 
 function ReelSlide({
@@ -262,7 +268,6 @@ function ReelSlide({
   onDetails,
   viewCount,
 }) {
-  const [orderOpen, setOrderOpen] = useState(false);
   const [liked, setLiked] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
@@ -318,26 +323,32 @@ function ReelSlide({
     }
   };
 
-  // Value-based items need the amount input, so they keep using the modal.
-  // Quantity-based items order straight from the reel and flip to − 1 +.
+  // Reuse the same purchase-mode controls as product/offer detail pages.
   const reelItemType = isProduct ? 'product' : 'offer';
-  const needsAmountInput = supportsPrice(normalizePurchaseMode(item?.purchaseMode));
-  const reelQty = findCartRow(cartStats, item._id, reelItemType, 'quantity')?.quantity || 0;
+  const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
+  const qtyRow = findCartRow(cartStats, item._id, reelItemType, 'quantity');
+  const priceRow = findCartRow(cartStats, item._id, reelItemType, 'price');
+  const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
+  const currentQty = qtyRow?.quantity || 0;
+  const currentAmount = priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0;
 
-  const handleOrderClick = () => {
-    if (needsAmountInput) {
-      setOrderOpen(true);
-      return;
-    }
-    addToCart({ item, itemType: reelItemType, quantity: 1, purchaseMethod: 'quantity' });
+  const handlePurchaseAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
+    addToCart({
+      item,
+      itemType: reelItemType,
+      quantity,
+      purchaseMethod,
+      requestedAmount,
+    });
   };
 
-  const changeReelQty = (nextQty) => {
+  const handlePurchaseUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
     updateLine({
       itemId: item._id,
       itemType: reelItemType,
-      quantity: nextQty,
-      purchaseMethod: 'quantity',
+      quantity: quantity ?? 0,
+      purchaseMethod,
+      requestedAmount,
     });
   };
 
@@ -376,37 +387,19 @@ function ReelSlide({
           )}
         </div>
 
-        {reelQty > 0 ? (
-          <div className="offer-reel-slide__qty" role="group" aria-label="تعديل الكمية">
-            <button
-              type="button"
-              className="offer-reel-slide__qty-btn"
-              aria-label="إنقاص الكمية"
-              onClick={() => changeReelQty(reelQty - 1)}
-            >
-              <Minus size={18} strokeWidth={2.6} />
-            </button>
-            <span className="offer-reel-slide__qty-value">{reelQty}</span>
-            <button
-              type="button"
-              className="offer-reel-slide__qty-btn"
-              aria-label="زيادة الكمية"
-              disabled={reelQty >= 99}
-              onClick={() => changeReelQty(reelQty + 1)}
-            >
-              <Plus size={18} strokeWidth={2.6} />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={handleOrderClick}
-            className="offer-reel-slide__order-btn"
-          >
-            <Plus size={18} strokeWidth={2.6} />
-            <span>أضف +</span>
-          </button>
-        )}
+        <div className="offer-reel-slide__purchase" onClick={(e) => e.stopPropagation()}>
+          <ItemPurchaseControls
+            item={item}
+            itemType={reelItemType}
+            currency={item?.currency}
+            compact
+            currentQty={currentQty}
+            currentAmount={currentAmount}
+            currentMethod={activeMethod}
+            onAdd={handlePurchaseAdd}
+            onUpdate={handlePurchaseUpdate}
+          />
+        </div>
       </div>
 
       <aside className="offer-reel-actions" aria-label={isProduct ? 'إجراءات المنتج' : 'إجراءات العرض'}>
@@ -431,13 +424,6 @@ function ReelSlide({
           <span>{formatCount(displayViews)}</span>
         </div>
       </aside>
-
-      <DirectOrderModal
-        offer={item}
-        itemType={isProduct ? 'product' : 'offer'}
-        open={orderOpen}
-        onClose={() => setOrderOpen(false)}
-      />
     </section>
   );
 }
@@ -629,15 +615,15 @@ export default function OfferReelViewer({
       && currKey !== prevKey
       && activeIndex !== initialIndex
     ) {
-      const name = curr.__categoryName || 'قسم جديد';
-      setCategoryTransition(name);
+      const meta = resolveCategoryMeta(boundaries, curr);
+      setCategoryTransition(meta);
       const timer = setTimeout(() => setCategoryTransition(null), CATEGORY_TRANSITION_MS);
       prevIndexRef.current = activeIndex;
       return () => clearTimeout(timer);
     }
 
     prevIndexRef.current = activeIndex;
-  }, [activeIndex, offers, multiCategory, initialIndex]);
+  }, [activeIndex, offers, multiCategory, initialIndex, boundaries]);
 
   useEffect(() => {
     const item = offers[activeIndex];
@@ -693,7 +679,11 @@ export default function OfferReelViewer({
 
       {showTutorial && <SwipeTutorial onComplete={() => setShowTutorial(false)} />}
 
-      <CategoryTransitionOverlay message={categoryTransition} visible={!!categoryTransition} />
+      <CategoryTransitionScreen
+        category={categoryTransition}
+        visible={Boolean(categoryTransition)}
+        onDismiss={() => setCategoryTransition(null)}
+      />
 
       <div ref={containerRef} className="offer-reel-viewer__scroll">
         {offers.map(renderSlide)}

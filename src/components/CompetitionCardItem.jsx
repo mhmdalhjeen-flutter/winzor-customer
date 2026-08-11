@@ -1,20 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
-  Trophy, Coins, Users,
-  X, Minus, Plus, PartyPopper, AlertTriangle, Loader2, CheckCircle2,
+  Trophy, Coins, AlertTriangle,
   Sparkles, ExternalLink,
 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../context/AuthContext';
-import {
-  OFFLINE_COMPETITION_MSG,
-  submitCompetitionJoin,
-} from '../utils/competitionActions';
 import { resolveImageUrl } from '../utils/mediaUrl';
-import { useToast } from '../shared/Toast';
 import { useSecondTick } from '../hooks/useSecondTick';
 import { formatCompetitionCountdown } from './CompetitionCountdownLabel';
+import CompetitionDetailDialog from './competition/CompetitionDetailDialog';
 
 const getRemaining = (endDate) => {
   if (!endDate) return null;
@@ -48,16 +41,13 @@ export default function CompetitionCardItem({
   embedded = false,
   onUpdate,
 }) {
-  const { updateUser } = useAuth();
-  const { toast } = useToast();
-  const qc = useQueryClient();
   const [competition, setCompetition] = useState(initialCompetition);
   const [userPoints, setUserPoints] = useState(initialUserPoints);
-  const [showModal, setShowModal] = useState(false);
-  const [entries, setEntries] = useState(1);
-  const [joining, setJoining] = useState(false);
-  const [joinError, setJoinError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialCompetition) setCompetition(initialCompetition);
+  }, [initialCompetition]);
 
   useEffect(() => {
     setUserPoints(initialUserPoints);
@@ -75,81 +65,22 @@ export default function CompetitionCardItem({
   const remaining = getRemaining(competition.endDate);
   const hasEnded = competition.hasEnded || remaining?.ended;
   const hasJoined = competition.joined || competition.hasJoined;
-  const myEntries = competition.myEntries || 0;
 
-  const eligible = userPoints >= competition.minPoints;
-  const missingPoints = Math.max(0, competition.minPoints - userPoints);
-  const maxEntries = Math.max(0, Math.floor(userPoints / competition.pointsPerEntry));
-  const cost = entries * competition.pointsPerEntry;
+  const eligible = userPoints >= (competition.minPoints || 0);
+  const missingPoints = Math.max(0, (competition.minPoints || 0) - userPoints);
 
   const prizeImage = competition.prizeImage || competition.image;
   const prizeImageSrc = resolveImageUrl(prizeImage, { width: 200 });
   const prizeName = competition.prizeName || competition.title;
 
-  const openModal = () => {
-    setEntries(1);
-    setJoinError('');
-    setSuccess(false);
-    setShowModal(true);
+  const openDialog = () => {
+    setDialogOpen(true);
   };
 
-  const handleJoin = async () => {
-    const joinCost = entries * (competition.pointsPerEntry || 1);
-    const prevCompetition = competition;
-    const prevPoints = userPoints;
-    const wasJoined = competition.joined || competition.hasJoined;
-
-    setJoining(true);
-    setJoinError('');
-
-    setUserPoints((p) => p - joinCost);
-    setCompetition((c) => ({
-      ...c,
-      joined: true,
-      hasJoined: true,
-      participantsCount: (c.participantsCount || 0) + entries,
-      myEntries: (c.myEntries || 0) + entries,
-    }));
-    updateUser({ points: Math.max(0, prevPoints - joinCost) });
-
-    try {
-      const result = await submitCompetitionJoin({
-        competitionId: competition._id,
-        entries,
-        competitionTitle: competition.title || competition.prizeName || null,
-        isChanceIncrease: wasJoined,
-        pointsCost: joinCost,
-        queryClient: qc,
-        updateUser,
-      });
-
-      if (result.queuedOffline) {
-        toast(OFFLINE_COMPETITION_MSG, 'info');
-        setSuccess(true);
-        setTimeout(() => {
-          setShowModal(false);
-          setSuccess(false);
-        }, 2200);
-        return;
-      }
-
-      const data = result.data || {};
-      if (data.competition) setCompetition(data.competition);
-      if (data.userPoints != null) setUserPoints(data.userPoints);
-      onUpdate?.(data.competition, data.userPoints);
-      setSuccess(true);
-      setTimeout(() => {
-        setShowModal(false);
-        setSuccess(false);
-      }, 2200);
-    } catch (err) {
-      setCompetition(prevCompetition);
-      setUserPoints(prevPoints);
-      updateUser({ points: prevPoints });
-      setJoinError(err.response?.data?.message || 'تعذّر إتمام المشاركة');
-    } finally {
-      setJoining(false);
-    }
+  const handleUpdate = (updated, pts) => {
+    if (updated) setCompetition(updated);
+    if (pts != null) setUserPoints(pts);
+    onUpdate?.(updated, pts);
   };
 
   if (hasEnded) {
@@ -250,10 +181,10 @@ export default function CompetitionCardItem({
           {eligible ? (
             <button
               type="button"
-              onClick={openModal}
+              onClick={openDialog}
               className="competition-enter-btn w-full px-3 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all active:scale-[0.98]"
             >
-              {hasJoined ? 'زيادة الفرصة' : 'الدخول للسحب'}
+              {hasJoined ? 'زيادة الفرصة' : 'المشاركة'}
             </button>
           ) : (
             <div className="flex items-center gap-1.5 text-amber-200 text-[10px] font-bold bg-amber-500/15 px-2.5 py-2 rounded-lg border border-amber-400/25">
@@ -264,117 +195,13 @@ export default function CompetitionCardItem({
         </div>
       </motion.div>
 
-      <AnimatePresence>
-        {showModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4"
-            onClick={() => !joining && setShowModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-gray-900 border border-white/10 rounded-[28px] w-full max-w-md p-6 text-white"
-              dir="rtl"
-            >
-              {success ? (
-                <div className="text-center py-8">
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1, rotate: [0, -10, 10, 0] }}
-                    transition={{ type: 'spring', stiffness: 200 }}
-                    className="inline-flex p-5 bg-green-500/20 text-green-400 rounded-full mb-4"
-                  >
-                    <PartyPopper size={48} />
-                  </motion.div>
-                  <h3 className="text-2xl font-black mb-2">تمت المشاركة بنجاح!</h3>
-                  <p className="text-white/60 font-bold text-sm">حظاً موفقاً في المسابقة</p>
-                </div>
-              ) : (
-                <>
-                  <div className="flex justify-between items-center mb-5">
-                    <h3 className="text-xl font-black">
-                      {hasJoined ? 'زيادة الفرص' : 'الانضمام للمسابقة'}
-                    </h3>
-                    <button type="button" onClick={() => setShowModal(false)} className="text-white/50 hover:text-white">
-                      <X size={22} />
-                    </button>
-                  </div>
-
-                  <div className="space-y-3 text-sm font-bold mb-5">
-                    <div className="flex justify-between bg-white/5 px-4 py-3 rounded-2xl">
-                      <span className="text-white/60">رصيدك من النقاط</span>
-                      <span>{userPoints} نقطة</span>
-                    </div>
-                    <div className="flex justify-between bg-white/5 px-4 py-3 rounded-2xl">
-                      <span className="text-white/60">كل فرصة تكلّف</span>
-                      <span>{competition.pointsPerEntry} نقطة</span>
-                    </div>
-                    <div className="flex justify-between bg-white/5 px-4 py-3 rounded-2xl">
-                      <span className="text-white/60 flex items-center gap-1">
-                        <Users size={14} />
-                        عدد المشاركات
-                      </span>
-                      <span>{competition.participantsCount ?? 0} إجمالي</span>
-                    </div>
-                    {hasJoined && myEntries > 0 && (
-                      <div className="flex justify-between bg-emerald-500/10 border border-emerald-400/20 px-4 py-3 rounded-2xl text-emerald-200">
-                        <span className="flex items-center gap-1">
-                          <CheckCircle2 size={14} />
-                          فرصك الحالية
-                        </span>
-                        <span>{myEntries}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-center gap-4 mb-5">
-                    <button
-                      type="button"
-                      onClick={() => setEntries((n) => Math.max(1, n - 1))}
-                      className="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center"
-                    >
-                      <Minus size={20} />
-                    </button>
-                    <span className="text-3xl font-black w-16 text-center">{entries}</span>
-                    <button
-                      type="button"
-                      onClick={() => setEntries((n) => Math.min(maxEntries || 1, n + 1))}
-                      className="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center"
-                    >
-                      <Plus size={20} />
-                    </button>
-                  </div>
-
-                  <div className="flex justify-between bg-primary/10 border border-primary/20 px-4 py-3 rounded-2xl text-sm font-black mb-4">
-                    <span>الإجمالي</span>
-                    <span className="text-primary-light">{cost} نقطة</span>
-                  </div>
-
-                  {joinError && (
-                    <div className="text-red-300 text-xs font-bold mb-3 flex items-center gap-1">
-                      <AlertTriangle size={14} /> {joinError}
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={handleJoin}
-                    disabled={joining || cost > userPoints || entries < 1}
-                    className="w-full py-3 bg-primary text-white rounded-2xl font-black shadow-lg shadow-primary/20 disabled:opacity-50 flex items-center justify-center gap-2"
-                  >
-                    {joining ? <Loader2 className="animate-spin" size={18} /> : 'تأكيد المشاركة'}
-                  </button>
-                </>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <CompetitionDetailDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        competition={competition}
+        userPoints={userPoints}
+        onUpdate={handleUpdate}
+      />
     </>
   );
 }

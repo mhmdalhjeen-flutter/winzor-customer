@@ -18,7 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAuthGate } from '../context/AuthGateContext';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
 import { resolveStoreCover, resolveStoreLogo, storeLogoPlaceholder, resolveOfferImage, resolveProductImage, cloudinarySrcSet } from '../utils/mediaUrl';
-import { clearStoreNotifyOptOut } from '../utils/giftActivationFlow';
+import { clearStoreNotifyOptOut, markStoreNotifyOptOut } from '../utils/giftActivationFlow';
 import { queryKeys } from '../lib/queryClient';
 import { recordVisitedStore } from '../utils/visitedStores';
 import { warmStoreDetailImages } from '../utils/cacheImages';
@@ -168,6 +168,7 @@ const StoreDetail = () => {
           clearStoreNotifyOptOut(id);
           toast('تمت متابعة المتجر', 'success');
         } else {
+          markStoreNotifyOptOut(id);
           toast('تم إلغاء متابعة المتجر', 'success');
         }
       } catch {

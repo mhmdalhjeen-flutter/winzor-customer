@@ -1,196 +1,23 @@
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { Medal, Users, Clock, Loader2, X, Trophy, MapPin, Coins, CheckCircle2, Minus, Plus } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Medal, Users, Clock, Loader2, CheckCircle2, Coins } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useVerificationGate } from '../context/VerificationGateContext';
 import { useCompetitionsList } from '../hooks/useCompetitionsList';
 import { useSecondTick } from '../hooks/useSecondTick';
-import {
-  OFFLINE_COMPETITION_MSG,
-  submitCompetitionJoin,
-} from '../utils/competitionActions';
 import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
-import { useToast } from '../shared/Toast';
 import CompetitionCountdownLabel, { formatCompetitionCountdown } from '../components/CompetitionCountdownLabel';
-
-const CompetitionModal = ({ competition, userPoints, onClose, onJoined }) => {
-  const [entries, setEntries] = useState(1);
-  const [joining, setJoining] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
-  const { updateUser } = useAuth();
-  const { toast } = useToast();
-  const { runWithVerification, handleApiVerificationError } = useVerificationGate();
-  const qc = useQueryClient();
-
-  if (!competition) return null;
-
-  const joined = competition.joined || competition.hasJoined;
-  const ended = competition.hasEnded || (competition.endDate && new Date(competition.endDate) <= Date.now());
-  const eligible = userPoints >= (competition.minPoints || 0);
-  const maxEntries = Math.max(0, Math.floor(userPoints / (competition.pointsPerEntry || 1)));
-  const cost = entries * (competition.pointsPerEntry || 1);
-
-  const handleJoin = async () => {
-    const joinCost = entries * (competition.pointsPerEntry || 1);
-    const prevPoints = userPoints;
-
-    setJoining(true);
-    setError('');
-
-    updateUser({ points: Math.max(0, prevPoints - joinCost) });
-
-    try {
-      const result = await submitCompetitionJoin({
-        competitionId: competition._id,
-        entries,
-        competitionTitle: competition.title || competition.prizeName || null,
-        isChanceIncrease: joined,
-        pointsCost: joinCost,
-        queryClient: qc,
-        updateUser,
-      });
-
-      if (result.queuedOffline) {
-        toast(OFFLINE_COMPETITION_MSG, 'info');
-        setSuccess(true);
-        onJoined?.(competition);
-        return;
-      }
-
-      setSuccess(true);
-      onJoined?.(result.data?.competition);
-    } catch (err) {
-      updateUser({ points: prevPoints });
-      if (handleApiVerificationError(err, handleJoin)) return;
-      setError(err.response?.data?.message || 'تعذّر الانضمام');
-    } finally {
-      setJoining(false);
-    }
-  };
-
-  const onJoinClick = () => runWithVerification(handleJoin);
-  const heroImageSrc = resolveImageUrl(competition.image, { width: 800 });
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="competition-detail-dialog fixed inset-0 z-[100] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ y: 40 }}
-        animate={{ y: 0 }}
-        exit={{ y: 40 }}
-        onClick={(e) => e.stopPropagation()}
-        className="competition-detail-dialog__panel bg-white w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] overflow-hidden shadow-2xl flex flex-col"
-        dir="rtl"
-      >
-        <div className="relative aspect-[16/10] bg-gradient-to-br from-purple-600 to-indigo-800 shrink-0">
-          {heroImageSrc ? (
-            <img
-              src={heroImageSrc}
-              srcSet={cloudinarySrcSet(competition.image, [600, 800])}
-              sizes="(max-width: 640px) 100vw, 512px"
-              alt=""
-              className="w-full h-full object-cover mix-blend-overlay opacity-80"
-              loading="lazy"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-6xl opacity-40">🏆</div>
-          )}
-          <button type="button" onClick={onClose} className="absolute top-4 left-4 bg-black/30 p-2 rounded-full text-white"><X size={20} /></button>
-          {joined && (
-            <span className="absolute top-4 right-4 bg-green-500 text-white text-xs font-black px-3 py-1 rounded-full flex items-center gap-1">
-              <CheckCircle2 size={14} /> تم الانضمام
-            </span>
-          )}
-        </div>
-        <div className="competition-detail-dialog__body p-5 space-y-4 text-right">
-          <h2 className="text-xl font-black text-gray-900">{competition.title}</h2>
-          <p className="text-sm text-gray-600 leading-relaxed">{competition.description}</p>
-          <div className="flex flex-wrap gap-2 text-[11px] font-bold text-gray-500">
-            <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1"><Coins size={12} /> {competition.minPoints}+ نقطة</span>
-            <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1"><Users size={12} /> {competition.participantsCount ?? 0}</span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-gradient-to-br from-amber-50 to-orange-50 px-3 py-1">
-              <Clock size={12} className="text-amber-600 shrink-0" />
-              <CompetitionCountdownLabel
-                time={formatCompetitionCountdown(competition.endDate)}
-                inline
-              />
-            </span>
-            {competition.location && <span className="bg-gray-100 px-3 py-1 rounded-full flex items-center gap-1"><MapPin size={12} /> {competition.location}</span>}
-          </div>
-
-          {success ? (
-            <div className="bg-green-50 border border-green-200 rounded-2xl p-4 text-green-700 font-bold text-center space-y-3">
-              <p>تمت إضافة {entries} مشاركة بنجاح!</p>
-              <button
-                type="button"
-                onClick={() => { setSuccess(false); setEntries(1); }}
-                className="text-sm text-green-800 underline font-black"
-              >
-                إضافة مشاركات أخرى
-              </button>
-            </div>
-          ) : ended ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-amber-800 font-bold text-center">
-              انتهت هذه المسابقة
-            </div>
-          ) : (
-            <div className="space-y-3 border-t border-gray-100 pt-4">
-              {joined && (
-                <div className="bg-green-50 border border-green-100 rounded-xl p-3 text-green-700 text-xs font-bold">
-                  أنت مشارك — لديك {competition.myEntries || 0} مشاركة. يمكنك شراء المزيد.
-                </div>
-              )}
-              <p className="text-sm font-bold">نقاطك: <span className="text-primary">{userPoints}</span></p>
-              {!eligible && <p className="text-xs text-amber-600 font-bold">تحتاج {competition.minPoints} نقطة على الأقل</p>}
-              {eligible && (
-                <>
-                  <div className="flex items-center justify-between bg-gray-50 rounded-2xl p-3">
-                    <span className="text-sm font-bold">{joined ? 'مشاركات إضافية' : 'عدد المشاركات'}</span>
-                    <div className="flex items-center gap-3">
-                      <button type="button" onClick={() => setEntries((n) => Math.max(1, n - 1))} className="w-8 h-8 rounded-full bg-white border flex items-center justify-center"><Minus size={14} /></button>
-                      <span className="font-black w-6 text-center">{entries}</span>
-                      <button type="button" onClick={() => setEntries((n) => Math.min(maxEntries, n + 1))} className="w-8 h-8 rounded-full bg-white border flex items-center justify-center"><Plus size={14} /></button>
-                    </div>
-                  </div>
-                  <p className="text-xs text-gray-400">التكلفة: {cost} نقطة</p>
-                </>
-              )}
-              {error && <p className="text-xs text-red-500 font-bold">{error}</p>}
-            </div>
-          )}
-        </div>
-
-        {!success && !ended && (
-          <div className="competition-detail-dialog__footer">
-            <button
-              type="button"
-              disabled={!eligible || joining}
-              onClick={onJoinClick}
-              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-black disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {joining ? <Loader2 className="animate-spin" size={20} /> : <Trophy size={18} />}
-              {joined ? 'شراء مشاركات إضافية' : 'انضم الآن'}
-            </button>
-          </div>
-        )}
-      </motion.div>
-    </motion.div>
-  );
-};
+import CompetitionDetailDialog from '../components/competition/CompetitionDetailDialog';
 
 const Competitions = () => {
   const [selected, setSelected] = useState(null);
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const { data: list = [], isLoading, isError, refetch } = useCompetitionsList();
   const userPoints = user?.points ?? 0;
   useSecondTick(list.some((c) => c?.endDate && !c?.hasEnded));
+
+  const handleUpdate = (updated, pts) => {
+    if (updated) setSelected(updated);
+    if (pts != null) updateUser({ points: pts });
+  };
 
   return (
     <div className="pb-24 space-y-5 text-right" dir="rtl">
@@ -253,7 +80,7 @@ const Competitions = () => {
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-xl bg-sky-50 px-2.5 py-1.5 text-[11px] font-black text-sky-700">
                       <Users size={12} className="shrink-0" />
-                      {c.participantsCount ?? 0} مشارك
+                      {c.totalEntries ?? 0} مشاركة
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-orange-50 px-2.5 py-1.5 text-[11px] font-black text-amber-800">
                       <Clock size={12} className="shrink-0 text-amber-600" />
@@ -292,20 +119,17 @@ const Competitions = () => {
         </div>
       )}
 
-      <AnimatePresence>
-        {selected && (
-          <CompetitionModal
-            competition={selected}
-            userPoints={userPoints}
-            onClose={() => setSelected(null)}
-            onJoined={(updated) => setSelected(updated || null)}
-          />
-        )}
-      </AnimatePresence>
+      <CompetitionDetailDialog
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        competition={selected}
+        userPoints={userPoints}
+        onUpdate={handleUpdate}
+      />
     </div>
   );
 };
 
-export { CompetitionModal, formatCompetitionCountdown as timeLeft };
+export { formatCompetitionCountdown as timeLeft };
 
 export default Competitions;

@@ -7,7 +7,7 @@ import { useCheckout } from '../../context/CheckoutContext';
 import { useAuthGate } from '../../context/AuthGateContext';
 import { useToast } from '../../shared/Toast';
 import { AUTH_GATE_MESSAGES } from '../../utils/authGateMessages';
-import { getStoreIdFromContainer } from '../../utils/cartHelpers';
+import { getStoreIdFromContainer, getCartRowName, getCartRowImage } from '../../utils/cartHelpers';
 import {
   DELIVERY_METHODS,
   PAYMENT_METHODS,
@@ -70,7 +70,7 @@ export default function OrderReview() {
   const { toast } = useToast();
   const { runWithAuth } = useAuthGate();
   const { data: cartStats, isLoading, isError, refetch } = useCartSummary();
-  const { getDraft, updateDraft, checkoutMode, activeStoreIds, setSubmitResult } = useCheckout();
+  const { getDraft, updateDraft, checkoutMode, activeStoreIds, setSubmitResult, clearCheckout } = useCheckout();
   const {
     session,
     hasActiveSession,
@@ -369,11 +369,32 @@ export default function OrderReview() {
         rememberDeliveryPhone(draft.transferContactNumber);
       }
 
+      const allCartContainers = cartStats?.containers || [];
+      const confirmedStoreIds = isAllMode
+        ? containers.map((c) => String(getStoreIdFromContainer(c)))
+        : [String(storeId)];
+      const remainingOrdersCount = allCartContainers.filter(
+        (c) => !confirmedStoreIds.includes(String(getStoreIdFromContainer(c))),
+      ).length;
+
+      const confirmedInvoices = containers.map((c) => ({
+        storeName: c.storeName || c.store?.name || 'متجر',
+        items: (c.items || []).map((row) => ({
+          name: getCartRowName(row),
+          image: getCartRowImage(row),
+        })),
+        total: c.total || 0,
+      }));
+
+      const confirmedGrandTotal = containers.reduce((sum, c) => sum + (c.total || 0), 0);
+
       setSubmitResult({
         message,
         verificationCodes,
         storeCount: containers.length,
-        grandTotal,
+        grandTotal: confirmedGrandTotal,
+        confirmedInvoices,
+        remainingOrdersCount,
         addedToDeliverySession: addedToDelivery,
         deliveryCompanyName: addedToDelivery
           ? (session?.company?.nameAr || session?.company?.name || '')
@@ -390,7 +411,13 @@ export default function OrderReview() {
         });
       }
 
-      navigate('/checkout/pending', { replace: true });
+      if (remainingOrdersCount > 0) {
+        navigate('/checkout/pending', { replace: true });
+        return;
+      }
+
+      clearCheckout();
+      navigate('/', { replace: true });
     };
 
     // Keep the order locally and empty the baskets it consumed, so the cart

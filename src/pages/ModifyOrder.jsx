@@ -179,6 +179,12 @@ export default function ModifyOrder() {
 
     }
 
+    const status = updatedOrder?.legacyStatus || updatedOrder?.status;
+    if (status === 'cancelled') {
+      navigate('/orders-delivery', { replace: true });
+      return;
+    }
+
     const method = updatedOrder?.deliveryMethod || deliveryMethod;
 
     if (method === DELIVERY_METHODS.DELIVERY || method === 'delivery') {
@@ -280,19 +286,28 @@ export default function ModifyOrder() {
       toast(res.message, res.queuedOffline ? 'info' : 'success');
 
       const isPartial = res.data?.partial === true;
+      const wasCancelled = res.data?.cancelled === true
+        || res.data?.order?.legacyStatus === 'cancelled'
+        || res.data?.order?.status === 'cancelled';
 
       if (res.queuedOffline) {
-        if (!isPartial) {
+        if (wasCancelled) {
+          navigate('/orders-delivery', { replace: true });
+        } else if (!isPartial) {
           markOrderModificationPendingLocally(qc, orderId);
           navigate(`/orders/${orderId}`, { replace: true });
         }
       } else {
         await Promise.all([
           qc.invalidateQueries({ queryKey: queryKeys.myOrders }),
+          qc.invalidateQueries({ queryKey: queryKeys.myOrderHistory }),
           qc.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) }),
         ]);
 
-        if (isPartial) {
+        if (wasCancelled) {
+          toast(res.message || 'تم إلغاء الطلب', 'success');
+          navigate('/orders-delivery', { replace: true });
+        } else if (isPartial) {
           await refetch();
         } else {
           await afterSuccess({

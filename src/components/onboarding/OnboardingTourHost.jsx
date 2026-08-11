@@ -40,7 +40,7 @@ export default function OnboardingTourHost({ enabled = true }) {
   }, []);
 
   const tryStart = useCallback(async () => {
-    if (!enabled || !isAuth || isMainTourComplete() || startingRef.current) return;
+    if (!enabled || !isAuth || location.pathname !== '/' || isMainTourComplete() || startingRef.current) return;
     if (getBlockedReason()) return;
 
     startingRef.current = true;
@@ -49,17 +49,23 @@ export default function OnboardingTourHost({ enabled = true }) {
         MAIN_ONBOARDING_STEPS.map((item) => item.target),
         { timeout: 6000 },
       );
-      if (!ready || getBlockedReason() || isMainTourComplete()) return;
+      if (!ready || getBlockedReason() || isMainTourComplete() || location.pathname !== '/') return;
 
       setStepIndex(0);
       setActive(true);
     } finally {
       startingRef.current = false;
     }
-  }, [enabled, isAuth]);
+  }, [enabled, isAuth, location.pathname]);
 
   useEffect(() => {
-    if (!isAuth || isMainTourComplete() || autoStartedRef.current) return undefined;
+    if (location.pathname !== '/') {
+      setActive(false);
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isAuth || location.pathname !== '/' || isMainTourComplete() || autoStartedRef.current) return undefined;
     if (getBlockedReason()) return undefined;
 
     const splashDone = sessionStorage.getItem('app-startup-splash-done') === '1';
@@ -71,7 +77,7 @@ export default function OnboardingTourHost({ enabled = true }) {
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [isAuth, tryStart]);
+  }, [isAuth, location.pathname, tryStart]);
 
   useEffect(() => {
     const onReset = () => {

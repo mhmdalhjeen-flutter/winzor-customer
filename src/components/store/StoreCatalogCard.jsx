@@ -5,7 +5,7 @@ import { useToast } from '../../shared/Toast';
 import useCartSummary from '../../hooks/useCartSummary';
 import useCartMutations from '../../hooks/useCartMutations';
 import { findCartRow } from '../../utils/cartHelpers';
-import { normalizePurchaseMode, getDefaultPurchaseMethod } from '../../utils/purchaseMode';
+import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../../utils/purchaseMode';
 import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
 import {
   addReplacementDraftItem,
@@ -32,17 +32,17 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   const { addToCart, updateLine } = useCartMutations();
 
   const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
-  const defaultMethod = getDefaultPurchaseMethod(purchaseMode);
   const normalizedType = itemType === 'offer' || itemType === 'Offer' ? 'Offer' : 'Product';
+  const qtyRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'quantity');
+  const priceRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'price');
+  const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
   const draftRow = replacementMode && replaceOrderId
     ? getReplacementDraft(replaceOrderId).find(
       (row) => String(row.itemId) === String(item._id)
         && row.itemType === normalizedType
-        && (row.purchaseMethod || 'quantity') === defaultMethod
+        && (row.purchaseMethod || 'quantity') === activeMethod
     )
     : null;
-  const qtyRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'quantity');
-  const priceRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'price');
   const currentQty = replacementMode
     ? (draftRow?.quantity || 0)
     : (qtyRow?.quantity || 0);
@@ -153,7 +153,7 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
             compact
             currentQty={currentQty}
             currentAmount={currentAmount}
-            currentMethod={defaultMethod}
+            currentMethod={activeMethod}
             onAdd={handleAdd}
             onUpdate={handleUpdate}
           />

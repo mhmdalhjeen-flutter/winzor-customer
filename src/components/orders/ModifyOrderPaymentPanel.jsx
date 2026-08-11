@@ -148,6 +148,43 @@ export default function ModifyOrderPaymentPanel({
     }
   };
 
+  if (reason === 'payment_method_change_suggested' && isDigitalPaymentMethod(order?.paymentMethod)) {
+    return (
+      <section className="modify-order-section">
+        <h2 className="modify-order-section__title">
+          <CreditCard size={16} />
+          مراجعة بيانات الدفع
+        </h2>
+        <p className="modify-order-hint">
+          يطلب متجر
+          {' '}
+          <strong>{storeName}</strong>
+          {' '}
+          مراجعة بيانات الدفع. لا يمكن تغيير طريقة الدفع الإلكترونية — يرجى إعادة إرسال
+          بيانات التحويل الصحيحة.
+        </p>
+        <DigitalPaymentPanel
+          store={storeForPayment}
+          activeMethod={currentMethod}
+          draft={paymentDraft}
+          onChange={(patch) => setPaymentDraft((prev) => ({ ...prev, ...patch }))}
+          errors={{}}
+          loading={paymentConfigLoading}
+        />
+        <div className="modify-order-actions">
+          <button
+            type="button"
+            className="modify-order-primary"
+            disabled={submitting}
+            onClick={submitPaymentDataReview}
+          >
+            {submitting ? 'جارٍ الإرسال...' : 'إرسال بيانات الدفع'}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   if (reason === 'payment_method_change_suggested') {
     return (
       <section className="modify-order-section">

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { MapPin, Tag, Heart, FolderOpen } from 'lucide-react';
+import { MapPin, Tag, Bookmark, FolderOpen } from 'lucide-react';
 import { formatListingPrice } from '../utils/currency';
 import { getCategoryLabel } from '../utils/bazaarCategories';
 import { CONDITION_LABELS, getConditionStyle } from '../utils/bazaarConditions';
@@ -86,14 +86,14 @@ const BazaarListingCard = ({
             <button
               type="button"
               onClick={handleFav}
-              aria-label={favorited ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+              aria-label={favorited ? 'إزالة من المحفوظات' : 'حفظ في المحفوظات'}
               className={`absolute bottom-1.5 left-1.5 w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-all duration-200 active:scale-90 ${
                 favorited
-                  ? 'bg-white text-rose-500 ring-1 ring-rose-200/60'
+                  ? 'bg-white text-emerald-600 ring-1 ring-emerald-200/60'
                   : 'bg-white/95 text-gray-300 hover:text-gray-400 ring-1 ring-gray-200/80'
               }`}
             >
-              <Heart size={16} fill={favorited ? 'currentColor' : 'none'} strokeWidth={favorited ? 2 : 1.75} />
+              <Bookmark size={16} fill={favorited ? 'currentColor' : 'none'} strokeWidth={favorited ? 2 : 1.75} />
             </button>
           )}
         </div>

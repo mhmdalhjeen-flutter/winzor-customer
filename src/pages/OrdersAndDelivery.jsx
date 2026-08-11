@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, History, Loader2, Package } from 'lucide-react';
+import { ArrowRight, Loader2, Package } from 'lucide-react';
 import { queryKeys } from '../lib/queryClient';
 import { fetchMyActiveOrders, fetchMyOrderHistory } from '../services/orderService';
 import { fetchActiveDeliverySession } from '../services/deliverySessionService';
@@ -13,8 +13,8 @@ import '../styles/orders.css';
 import '../styles/ordersAndDelivery.css';
 
 const TABS = {
-  active: { key: 'active', label: 'الطلبات قيد الانتظار', icon: ClipboardList },
-  history: { key: 'history', label: 'الطلبات السابقة', icon: History },
+  active: { key: 'active', label: 'الطلبات قيد الانتظار' },
+  history: { key: 'history', label: 'السجل' },
 };
 
 export default function OrdersAndDelivery() {
@@ -83,27 +83,24 @@ export default function OrdersAndDelivery() {
   return (
     <div className="orders-delivery-page text-right" dir="rtl">
       <header className="orders-delivery-page__header">
-        <h1 className="orders-delivery-page__title">الطلبات</h1>
+        {tab === 'history' ? (
+          <button
+            type="button"
+            className="orders-delivery-page__back-link"
+            onClick={() => setTab('active')}
+          >
+            <ArrowRight size={14} />
+            العودة للطلبات
+          </button>
+        ) : null}
+        <h1 className="orders-delivery-page__title">
+          {tab === 'history' ? TABS.history.label : 'الطلبات'}
+        </h1>
       </header>
 
       {tab === 'active' && deliverySession && (
         <DeliveryJourneyPanel session={deliverySession} />
       )}
-
-      <nav className="orders-delivery-tabs" aria-label="أقسام الطلبات">
-        {Object.values(TABS).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            className={`orders-delivery-tabs__btn${tab === key ? ' is-active' : ''}`}
-            onClick={() => setTab(key)}
-          >
-            <Icon size={16} strokeWidth={2.2} aria-hidden />
-            {label}
-          </button>
-        ))}
-      </nav>
-
       {isLoading && (
         <div className="orders-loading">
           <Loader2 className="animate-spin text-primary" size={28} />

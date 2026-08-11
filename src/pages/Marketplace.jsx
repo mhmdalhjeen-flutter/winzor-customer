@@ -856,8 +856,8 @@ const Marketplace = () => {
 
             {!favoritesLoading && visibleFavorites.length === 0 && (
               <EmptyState
-                title="لا مفضّلات بعد"
-                description="اضغط على القلب في أي إعلان لحفظه هنا"
+                title="لا محفوظات بعد"
+                description="اضغط على أيقونة الحفظ في أي إعلان لإضافته هنا"
               />
             )}
 

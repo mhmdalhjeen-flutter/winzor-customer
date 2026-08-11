@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronRight, MapPin, Clock, Tag, Store as StoreIcon,
-  MessageCircle, ImageOff, Heart
+  MessageCircle, ImageOff, Bookmark
 } from 'lucide-react';
 import axios from '../api/axios';
 import { logActivity, toggleFavorite } from '../utils/activity';
@@ -97,7 +97,7 @@ const OfferDetail = () => {
     enabled: isAuth,
   });
 
-  // معرفة حالة المفضّلة الحالية من cache React Query
+  // معرفة حالة الحفظ الحالية من cache React Query
   useEffect(() => {
     if (favoriteData) {
       setFavorited((favoriteData?.favoriteIds || []).map(String).includes(String(id)));
@@ -222,12 +222,12 @@ const OfferDetail = () => {
           <div className="flex items-center gap-2 self-start">
             <button
               onClick={handleFavorite}
-              aria-label="إضافة للمفضّلة"
+              aria-label={favorited ? 'إزالة من المحفوظات' : 'حفظ في المحفوظات'}
               className={`p-2 rounded-xl backdrop-blur-md transition-all ${
-                favorited ? 'bg-red-500 text-white' : 'bg-white/30 text-white'
+                favorited ? 'bg-emerald-600 text-white' : 'bg-white/30 text-white'
               }`}
             >
-              <Heart size={20} fill={favorited ? 'currentColor' : 'none'} />
+              <Bookmark size={20} fill={favorited ? 'currentColor' : 'none'} />
             </button>
             <span className="bg-primary text-white px-3 py-1 rounded-full text-xs font-black">
               {badge(offer)}

@@ -75,7 +75,8 @@ const CompetitionDetail = () => {
           ...competition,
           joined: true,
           hasJoined: true,
-          participantsCount: (competition.participantsCount || 0) + entries,
+          participantsCount: wasJoined ? competition.participantsCount : (competition.participantsCount || 0) + 1,
+          totalEntries: (competition.totalEntries ?? 0) + entries,
           myEntries: (competition.myEntries || 0) + entries,
         },
       });

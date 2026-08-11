@@ -91,6 +91,9 @@ export default function CompetitionDetailDialog({
   const maxEntries = Math.max(0, Math.floor(userPoints / (competition.pointsPerEntry || 1)));
   const cost = entries * (competition.pointsPerEntry || 1);
   const myEntries = competition.myEntries || 0;
+  const totalParticipations = competition.totalEntries ?? 0;
+  const missingPoints = Math.max(0, (competition.minPoints || 0) - userPoints);
+  const missingForCost = Math.max(0, cost - userPoints);
   const heroImageSrc = resolveImageUrl(competition.image || competition.prizeImage, { width: 800 });
 
   const handleJoin = async () => {
@@ -107,7 +110,8 @@ export default function CompetitionDetailDialog({
       ...c,
       joined: true,
       hasJoined: true,
-      participantsCount: (c.participantsCount || 0) + entries,
+      totalEntries: (c.totalEntries ?? 0) + entries,
+      participantsCount: wasJoined ? c.participantsCount : (c.participantsCount || 0) + 1,
       myEntries: (c.myEntries || 0) + entries,
     }));
     updateUser({ points: Math.max(0, prevPoints - joinCost) });
@@ -236,7 +240,7 @@ export default function CompetitionDetailDialog({
                   </p>
                   <p className="mt-0.5 text-xs font-black text-gray-800">
                     {joined ? `${myEntries} فرصة لك · ` : ''}
-                    {competition.participantsCount ?? 0} إجمالي
+                    {totalParticipations} إجمالي
                   </p>
                 </div>
               </div>
@@ -269,7 +273,13 @@ export default function CompetitionDetailDialog({
 
                   {!eligible && (
                     <p className="text-xs font-bold text-amber-600">
-                      تحتاج {(competition.minPoints || 0) - userPoints} نقطة إضافية للمشاركة
+                      تحتاج {missingPoints} نقطة إضافية للمشاركة
+                    </p>
+                  )}
+
+                  {eligible && cost > userPoints && (
+                    <p className="text-xs font-bold text-amber-600">
+                      تحتاج {missingForCost} نقطة إضافية لعدد الفرص المحدد
                     </p>
                   )}
 

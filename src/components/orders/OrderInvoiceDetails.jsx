@@ -31,9 +31,11 @@ import {
 import { orderStatusLabel } from '../../utils/orderStatus';
 import OrderStatusBadge from './OrderStatusBadge';
 import OrderVerificationBadge from './OrderVerificationBadge';
+import OrderContactButton from './OrderContactButton';
+import OrderCancelButton from './OrderCancelButton';
 import { useToast } from '../../shared/Toast';
 
-export default function OrderInvoiceDetails({ order, showTimeline = true }) {
+export default function OrderInvoiceDetails({ order, showTimeline = true, orderId, onOrderUpdated }) {
   const { toast } = useToast();
   if (!order) return null;
 
@@ -55,7 +57,8 @@ export default function OrderInvoiceDetails({ order, showTimeline = true }) {
   };
 
   return (
-    <div className="order-invoice">
+    <div className="order-invoice order-invoice--with-contact">
+      <OrderContactButton order={order} className="order-invoice__contact" />
       <div className="order-details__status-bar">
         <OrderStatusBadge status={order.status} />
         <p className="order-details__last-update">
@@ -286,24 +289,13 @@ export default function OrderInvoiceDetails({ order, showTimeline = true }) {
         </section>
       )}
 
-      {Array.isArray(order.orderChangeHistory) && order.orderChangeHistory.length > 0 && (
-        <section className="order-details__section">
-          <h3 className="order-details__section-title">
-            <Clock size={16} /> سجل التعديلات
-          </h3>
-          <ol className="space-y-2 border-r-2 border-gray-100 pr-3">
-            {[...order.orderChangeHistory].reverse().map((entry, idx) => (
-              <li key={`${entry.at}-${entry.type}-${idx}`} className="relative">
-                <span className="absolute -right-[calc(0.75rem+1px)] top-1.5 h-2.5 w-2.5 rounded-full bg-orange-500 ring-2 ring-white" />
-                <p className="text-sm font-bold text-gray-900">{entry.note || entry.type}</p>
-                {entry.at && (
-                  <p className="text-[11px] text-gray-500">{formatOrderDateTime(entry.at)}</p>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      <div className="order-invoice__actions">
+        <OrderCancelButton
+          order={order}
+          orderId={orderId}
+          onCancelled={onOrderUpdated}
+        />
+      </div>
 
       {getOrderCustomerNotes(order) && (
         <section className="order-details__section">

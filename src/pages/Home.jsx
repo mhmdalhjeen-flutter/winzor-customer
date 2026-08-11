@@ -20,6 +20,7 @@ import { pathToLabels } from '../utils/hierarchyTree';
 
 const FeaturedCompetitions = lazy(() => import('../components/home/FeaturedCompetitions'));
 const NearbyRegionModal = lazy(() => import('../components/home/NearbyRegionModal'));
+const WelcomeDialogHost = lazy(() => import('../components/welcome/WelcomeDialogHost'));
 
 async function fetchFavoritesPayload() {
   const { data } = await api.get('/activity/favorites');
@@ -250,6 +251,9 @@ const Home = () => {
       <div className="fixed inset-0 z-0 home-premium-bg" aria-hidden />
 
       <div className="relative z-10 home-page-stack pb-20">
+        <Suspense fallback={null}>
+          <WelcomeDialogHost />
+        </Suspense>
         <HomeHero />
 
         <Suspense fallback={competitionsPlaceholder}>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import WelcomeDialog from './WelcomeDialog';
 import {
@@ -12,11 +13,13 @@ import {
  */
 export default function WelcomeDialogHost() {
   const { user, isAuth } = useAuth();
+  const location = useLocation();
   const userId = user?._id || user?.id;
   const [open, setOpen] = useState(false);
+  const isHomePage = location.pathname === '/';
 
   useEffect(() => {
-    if (!isAuth || !userId) {
+    if (!isAuth || !userId || !isHomePage) {
       setOpen(false);
       return undefined;
     }
@@ -24,7 +27,7 @@ export default function WelcomeDialogHost() {
 
     const timer = window.setTimeout(() => setOpen(true), 700);
     return () => window.clearTimeout(timer);
-  }, [isAuth, userId]);
+  }, [isAuth, userId, isHomePage]);
 
   const handleUnderstood = () => {
     markWelcomeShown(userId);

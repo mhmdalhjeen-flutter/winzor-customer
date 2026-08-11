@@ -2,7 +2,7 @@ import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ChevronRight, Heart, MessageCircle, Phone, Loader2, Truck,
+  ChevronRight, Bookmark, MessageCircle, Phone, Loader2, Truck,
 } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
@@ -228,13 +228,13 @@ const BazaarDetail = () => {
               disabled={favLoading}
               onClick={toggleFavorite}
               className={`py-4 px-5 rounded-2xl font-black flex items-center justify-center gap-2 border ${
-                listing.isFavorited ? 'border-red-300 bg-red-50 text-red-500' : 'border-gray-200 text-gray-600'
+                listing.isFavorited ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-gray-200 text-gray-600'
               }`}
             >
               {favLoading ? <Loader2 className="animate-spin" size={20} /> : (
-                <Heart size={20} fill={listing.isFavorited ? 'currentColor' : 'none'} />
+                <Bookmark size={20} fill={listing.isFavorited ? 'currentColor' : 'none'} />
               )}
-              مفضلة
+              {listing.isFavorited ? 'محفوظ' : 'حفظ'}
             </button>
           )}
         </div>

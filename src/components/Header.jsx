@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
   MessageCircle, Medal, ShoppingCart,
-  BarChart3, Settings, LogOut, X, Heart, Store, Download, Gift,
+  BarChart3, Settings, LogOut, X, Bookmark, Download, Gift,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -200,10 +200,10 @@ const Header = () => {
 
   const moreItems = useMemo(() => [
     {
-      icon: Heart,
-      label: 'المفضلة',
-      iconBg: 'bg-rose-50',
-      iconColor: 'text-rose-500',
+      icon: Bookmark,
+      label: 'المحفوظات',
+      iconBg: 'bg-emerald-50',
+      iconColor: 'text-emerald-600',
       onClick: () => navigate('/favorites'),
     },
     {
@@ -226,13 +226,6 @@ const Header = () => {
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-600',
       onClick: () => navigate('/honor'),
-    },
-    {
-      icon: Store,
-      label: 'متاجر النقاط',
-      iconBg: 'bg-indigo-50',
-      iconColor: 'text-indigo-500',
-      onClick: () => navigate('/stores/points'),
     },
     {
       icon: Settings,

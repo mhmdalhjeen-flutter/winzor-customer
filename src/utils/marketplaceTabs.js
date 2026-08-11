@@ -1,4 +1,4 @@
-import { ShoppingCart, Home, Megaphone, Heart, ClipboardList } from 'lucide-react';
+import { ShoppingCart, Home, Megaphone, Bookmark, ClipboardList } from 'lucide-react';
 
 export const MARKETPLACE_TAB_CONFIG = {
   sellExchange: {
@@ -39,13 +39,13 @@ export const MARKETPLACE_TAB_CONFIG = {
   },
   favorites: {
     id: 'favorites',
-    icon: Heart,
-    label: 'المفضلة',
+    icon: Bookmark,
+    label: 'المحفوظات',
     types: null,
     color: {
-      active: 'bg-rose-50 text-rose-700 ring-rose-200/80',
-      icon: 'text-rose-500',
-      iconBg: 'bg-rose-100',
+      active: 'bg-emerald-50 text-emerald-700 ring-emerald-200/80',
+      icon: 'text-emerald-600',
+      iconBg: 'bg-emerald-100',
       iconBgActive: 'bg-white shadow-sm',
     },
   },

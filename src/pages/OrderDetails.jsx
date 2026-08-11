@@ -84,24 +84,22 @@ export default function OrderDetails() {
               </button>
             </div>
           )}
-          <OrderInvoiceDetails order={order} showTimeline />
-        </>
-      )}
-
-      {!isLoading && !isError && order && (
-        <div className="order-details__bottom-bar">
-          <button
-            type="button"
-            className="order-details__bottom-btn"
-            onClick={() => {
+          <OrderInvoiceDetails
+            order={order}
+            showTimeline
+            orderId={orderId}
+            onOrderUpdated={(updated) => {
+              if (updated) {
+                queryClient.setQueryData(queryKeys.orderDetail(orderId), updated);
+              }
               queryClient.invalidateQueries({ queryKey: queryKeys.myOrders });
               queryClient.invalidateQueries({ queryKey: queryKeys.myOrderHistory });
-              navigate('/orders-delivery?tab=history');
+              if ((updated?.legacyStatus || updated?.status) === 'cancelled') {
+                navigate('/orders-delivery', { replace: true });
+              }
             }}
-          >
-            كل الطلبات السابقة
-          </button>
-        </div>
+          />
+        </>
       )}
     </div>
   );

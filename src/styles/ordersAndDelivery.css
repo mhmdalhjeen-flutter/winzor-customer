@@ -204,6 +204,134 @@
   color: #cbd5e1;
 }
 
+.compact-order-card-wrap {
+  position: relative;
+}
+
+.compact-order-card-wrap__contact {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+}
+
+.orders-delivery-page__back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.order-contact {
+  position: relative;
+}
+
+.order-contact__fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: rgba(255, 255, 255, 0.96);
+  color: #2563eb;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.order-contact__fab:active {
+  transform: scale(0.96);
+}
+
+.order-contact__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 11.5rem;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+
+.order-contact__menu-title {
+  margin: 0 0 6px;
+  padding: 0 6px 4px;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  color: #64748b;
+}
+
+.order-contact__menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.order-contact__menu-item:hover {
+  background: #f8fafc;
+}
+
+.order-invoice--with-contact {
+  position: relative;
+}
+
+.order-invoice__contact {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+
+.order-invoice__actions {
+  padding: 0 0 12px;
+}
+
+.order-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.order-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Modification orders list page */
 .modification-orders-page .orders-page__title {
   font-size: 1.125rem;

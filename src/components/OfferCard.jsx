@@ -1,10 +1,10 @@
 import React, { memo } from 'react';
-import { Tag, MapPin, ImageOff, Eye, Heart } from 'lucide-react';
+import { Tag, MapPin, ImageOff, Eye, Bookmark } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import OfferPriceDisplay, { getOfferBadge } from './OfferPriceDisplay';
 import { resolveOfferImage, cloudinarySrcSet } from '../utils/mediaUrl';
 import { findCartRow } from '../utils/cartHelpers';
-import { normalizePurchaseMode, getDefaultPurchaseMethod } from '../utils/purchaseMode';
+import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../utils/purchaseMode';
 import useCartSummary from '../hooks/useCartSummary';
 import useCartMutations from '../hooks/useCartMutations';
 import ItemPurchaseControls from './purchase/ItemPurchaseControls';
@@ -23,9 +23,10 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
     onToggleFavorite?.(offer);
   };
 
-  const defaultMethod = getDefaultPurchaseMethod(normalizePurchaseMode(offer?.purchaseMode));
+  const purchaseMode = normalizePurchaseMode(offer?.purchaseMode);
   const qtyRow = findCartRow(cartStats, offer._id, 'offer', 'quantity');
   const priceRow = findCartRow(cartStats, offer._id, 'offer', 'price');
+  const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
 
   const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
     addToCart({ item: offer, itemType: 'offer', quantity, purchaseMethod, requestedAmount });
@@ -71,12 +72,12 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
         {onToggleFavorite && (
           <button
             onClick={handleFav}
-            aria-label="إضافة للمفضّلة"
+            aria-label={favorited ? 'إزالة من المحفوظات' : 'حفظ في المحفوظات'}
             className={`absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all ${
-              favorited ? 'bg-red-500/90 text-white' : 'bg-black/40 text-white/80 hover:bg-black/60'
+              favorited ? 'bg-emerald-600/90 text-white' : 'bg-black/40 text-white/80 hover:bg-black/60'
             }`}
           >
-            <Heart size={15} fill={favorited ? 'currentColor' : 'none'} />
+            <Bookmark size={15} fill={favorited ? 'currentColor' : 'none'} />
           </button>
         )}
       </div>
@@ -111,7 +112,7 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
               compact
               currentQty={qtyRow?.quantity || 0}
               currentAmount={priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0}
-              currentMethod={defaultMethod}
+              currentMethod={activeMethod}
               onAdd={handleAdd}
               onUpdate={handleUpdate}
             />
