@@ -5,8 +5,8 @@
  * Must work with zero open clients (closed PWA / closed tab).
  */
 
-const DEFAULT_ICON = '/brand/logo-192.webp';
-const DEFAULT_BADGE = '/brand/logo-64.webp';
+const DEFAULT_ICON = '/brand/logo-64.png';
+const DEFAULT_BADGE = '/brand/logo-64.png';
 const DEFAULT_TITLE = 'Win Gold';
 const DEFAULT_URL = '/notifications';
 
