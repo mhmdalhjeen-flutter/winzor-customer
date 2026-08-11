@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Bookmark } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import OfferCard from '../components/OfferCard';
-import { getFavorites, toggleFavorite } from '../utils/activity';
+import SavedItemCard from '../components/saved/SavedItemCard';
+import { getFavorites, toggleSaved } from '../utils/activity';
+import { normalizeSavedPayload, resolveSavedItemType, savedItemKey } from '../utils/savedItems';
 import { queryKeys } from '../lib/queryClient';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import ErrorState from '../shared/ErrorState';
 
 const Favorites = () => {
   const qc = useQueryClient();
-  const [favoriteIds, setFavoriteIds] = useState(null);
 
   const {
     data,
@@ -21,37 +21,31 @@ const Favorites = () => {
     queryKey: queryKeys.favorites,
     queryFn: async () => {
       const { data: response } = await getFavorites();
-      return {
-        favorites: response?.favorites || [],
-        favoriteIds: (response?.favoriteIds || []).map(String),
-      };
+      return normalizeSavedPayload(response);
     },
     staleTime: 60 * 1000,
   });
 
-  const offers = data?.favorites ?? [];
-  const ids = favoriteIds ?? new Set(data?.favoriteIds ?? []);
+  const items = data?.items ?? [];
   const error = queryError?.response?.data?.message || (queryError ? 'تعذّر تحميل المحفوظات' : '');
 
-  const handleToggleFavorite = async (offer) => {
-    const id = String(offer._id);
-    setFavoriteIds((prev) => {
-      const base = prev ?? new Set(data?.favoriteIds ?? []);
-      const next = new Set(base);
-      next.delete(id);
-      return next;
-    });
+  const handleUnsave = async (item) => {
+    const itemType = resolveSavedItemType(item);
+    const key = savedItemKey(itemType, item._id);
+    const targetType = itemType === 'product' ? 'Product' : 'Offer';
+
     qc.setQueryData(queryKeys.favorites, (prev) => {
       if (!prev) return prev;
       return {
-        favorites: (prev.favorites || []).filter((o) => String(o._id) !== id),
-        favoriteIds: (prev.favoriteIds || []).filter((fid) => String(fid) !== id),
+        ...prev,
+        items: (prev.items || []).filter((row) => savedItemKey(resolveSavedItemType(row), row._id) !== key),
+        savedKeys: (prev.savedKeys || []).filter((rowKey) => rowKey !== key),
       };
     });
+
     try {
-      await toggleFavorite(offer._id);
+      await toggleSaved(targetType, item._id);
     } catch {
-      setFavoriteIds(null);
       refetch();
     }
   };
@@ -62,7 +56,7 @@ const Favorites = () => {
         <Bookmark className="text-emerald-600" size={24} fill="currentColor" /> المحفوظات
       </h1>
 
-      {isLoading && offers.length === 0 && (
+      {isLoading && items.length === 0 && (
         <LightLoadingHint label="جاري تحميل المحفوظات..." />
       )}
 
@@ -70,21 +64,26 @@ const Favorites = () => {
         <ErrorState message={error} onRetry={refetch} />
       )}
 
-      {!isLoading && !isError && offers.length === 0 && (
+      {!isLoading && !isError && items.length === 0 && (
         <div className="text-center py-16 text-gray-400 font-bold">
-          لا توجد عروض محفوظة بعد
+          لا توجد عناصر محفوظة بعد
         </div>
       )}
 
-      {!isError && offers.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {offers.map((offer) => (
-            <OfferCard
-              key={offer._id}
-              offer={offer}
-              favorited={ids.has(String(offer._id))}
-              onToggleFavorite={handleToggleFavorite}
-            />
+      {!isError && items.length > 0 && (
+        <div className="saved-items-grid">
+          {items.map((item) => (
+            <div key={savedItemKey(resolveSavedItemType(item), item._id)} className="relative">
+              <button
+                type="button"
+                className="saved-item-card__unsave"
+                aria-label="إزالة من المحفوظات"
+                onClick={() => handleUnsave(item)}
+              >
+                <Bookmark size={14} fill="currentColor" />
+              </button>
+              <SavedItemCard item={item} />
+            </div>
           ))}
         </div>
       )}

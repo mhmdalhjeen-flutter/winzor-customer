@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
-  X, Heart, MessageCircle, ArrowUpRight, Eye,
+  X, Bookmark, MessageCircle, ArrowUpRight, Eye,
   ImageOff, ChevronUp, Info,
 } from 'lucide-react';
+import { toggleSaved } from '../../utils/activity';
+import { resolveSavedItemType, savedItemKey } from '../../utils/savedItems';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { logActivity } from '../../utils/activity';
@@ -267,8 +269,10 @@ function ReelSlide({
   onChat,
   onDetails,
   viewCount,
+  savedKeys,
+  onToggleSaved,
 }) {
-  const [liked, setLiked] = useState(false);
+  const [savedBusy, setSavedBusy] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
   const { data: cartStats } = useCartSummary();
@@ -277,6 +281,8 @@ function ReelSlide({
   const isProduct = isProductItem(item);
   const store = item?.store;
   const title = getItemTitle(item);
+  const itemKey = savedItemKey(resolveSavedItemType(item), item._id);
+  const isSaved = savedKeys?.has?.(itemKey) ?? false;
   const displayViews = viewCount ?? item?.views ?? 0;
   const categoryColors = getCategoryColors(item.__categoryName, item.__categoryId);
   const accentStyle = {
@@ -285,12 +291,19 @@ function ReelSlide({
     '--reel-accent-text': categoryColors.text,
   };
 
-  const handleLike = () => {
-    setLiked((v) => !v);
-    logActivity(isProduct ? 'like_product' : 'like_offer', {
-      targetType: isProduct ? 'Product' : 'Offer',
-      targetId: item._id,
-    });
+  const handleSave = async () => {
+    if (savedBusy) return;
+    setSavedBusy(true);
+    try {
+      if (onToggleSaved) {
+        await onToggleSaved(item);
+      } else {
+        const itemType = resolveSavedItemType(item);
+        await toggleSaved(itemType === 'product' ? 'Product' : 'Offer', item._id);
+      }
+    } finally {
+      setSavedBusy(false);
+    }
   };
 
   const handleChat = async () => {
@@ -404,11 +417,12 @@ function ReelSlide({
 
       <aside className="offer-reel-actions" aria-label={isProduct ? 'إجراءات المنتج' : 'إجراءات العرض'}>
         <ActionBtn
-          icon={Heart}
-          label="إعجاب"
-          active={liked}
-          onClick={handleLike}
-          fill={liked}
+          icon={Bookmark}
+          label="حفظ"
+          active={isSaved}
+          onClick={handleSave}
+          busy={savedBusy}
+          fill={isSaved}
         />
         <ActionBtn icon={MessageCircle} label="محادثة" onClick={handleChat} busy={chatBusy} />
         <ActionBtn icon={ArrowUpRight} label="مشاركة" onClick={handleShare} busy={shareBusy} />
@@ -434,9 +448,15 @@ export default function OfferReelViewer({
   initialIndex = 0,
   multiCategory = false,
   onClose,
-  favoriteIds: _favoriteIds,
-  onToggleFavorite: _onToggleFavorite,
+  savedKeys = new Set(),
+  onToggleSaved,
+  favoriteIds: legacyFavoriteIds,
+  onToggleFavorite: legacyOnToggleFavorite,
 }) {
+  const effectiveSavedKeys = savedKeys?.size != null
+    ? savedKeys
+    : new Set((legacyFavoriteIds || []).map((id) => savedItemKey('offer', id)));
+  const effectiveToggleSaved = onToggleSaved || legacyOnToggleFavorite;
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
@@ -662,6 +682,8 @@ export default function OfferReelViewer({
       onChat={resolveOwnerAndOpenChat}
       onDetails={handleOpenDetails}
       viewCount={viewCounts[String(item._id)] ?? item.views}
+      savedKeys={effectiveSavedKeys}
+      onToggleSaved={effectiveToggleSaved}
     />
   );
 

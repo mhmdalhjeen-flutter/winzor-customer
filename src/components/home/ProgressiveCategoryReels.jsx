@@ -5,10 +5,14 @@ const OfferReelViewer = lazy(() => import('../marketplace/OfferReelViewer'));
 
 function ProgressiveCategoryReels({
   reels = [],
-  favoriteIds = new Set(),
+  savedKeys,
+  onToggleSaved,
+  favoriteIds,
   onToggleFavorite,
   onRegisterSection,
 }) {
+  const effectiveSavedKeys = savedKeys ?? favoriteIds ?? new Set();
+  const effectiveToggleSaved = onToggleSaved ?? onToggleFavorite;
   const [viewer, setViewer] = useState(null);
 
   const openOfferViewer = useCallback((reel, offerIndex) => {
@@ -89,8 +93,8 @@ function ProgressiveCategoryReels({
             initialIndex={viewer.initialIndex}
             boundaries={viewer.boundaries}
             multiCategory={viewer.multiCategory}
-            favoriteIds={favoriteIds}
-            onToggleFavorite={onToggleFavorite}
+            savedKeys={effectiveSavedKeys}
+            onToggleSaved={effectiveToggleSaved}
             onClose={closeViewer}
           />
         </Suspense>

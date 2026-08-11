@@ -3,13 +3,14 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronRight, MapPin, Phone, MessageCircle, Bell, BellOff,
-  Search, X,
+  Search, X, Info,
 } from 'lucide-react';
 import api from '../api/axios';
 import { logActivity } from '../utils/activity';
 import StarRating from '../components/StarRating';
 import VerifiedBadge from '../components/marketplace/VerifiedBadge';
 import StoreCatalogCard from '../components/store/StoreCatalogCard';
+import StoreInfoNotesSheet from '../components/store/StoreInfoNotesSheet';
 import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import ErrorState from '../shared/ErrorState';
@@ -98,6 +99,7 @@ const StoreDetail = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [replaceTick, setReplaceTick] = useState(0);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   // Needed only to price the running replacement balance in the bottom bar.
   const { data: replacedOrder } = useQuery({
@@ -373,28 +375,39 @@ const StoreDetail = () => {
                   />
                 </div>
                 {!isOwner && (
-                  <button
-                    type="button"
-                    className={`store-hero__follow${isFollowingNetwork ? ' store-hero__follow--active' : ''}`}
-                    onClick={toggleStoreFollow}
-                    disabled={followLoading}
-                    aria-pressed={Boolean(isFollowingNetwork)}
-                    aria-label={isFollowingNetwork ? 'إلغاء متابعة المتجر' : 'متابعة المتجر'}
-                  >
-                    {followLoading ? (
-                      '...'
-                    ) : isFollowingNetwork ? (
-                      <>
-                        <BellOff size={15} strokeWidth={2.2} aria-hidden />
-                        إلغاء المتابعة
-                      </>
-                    ) : (
-                      <>
-                        <Bell size={15} strokeWidth={2.2} aria-hidden />
-                        متابعة المتجر
-                      </>
-                    )}
-                  </button>
+                  <div className="store-hero__follow-row">
+                    <button
+                      type="button"
+                      className={`store-hero__follow${isFollowingNetwork ? ' store-hero__follow--active' : ''}`}
+                      onClick={toggleStoreFollow}
+                      disabled={followLoading}
+                      aria-pressed={Boolean(isFollowingNetwork)}
+                      aria-label={isFollowingNetwork ? 'إلغاء متابعة المتجر' : 'متابعة المتجر'}
+                    >
+                      {followLoading ? (
+                        '...'
+                      ) : isFollowingNetwork ? (
+                        <>
+                          <BellOff size={15} strokeWidth={2.2} aria-hidden />
+                          إلغاء المتابعة
+                        </>
+                      ) : (
+                        <>
+                          <Bell size={15} strokeWidth={2.2} aria-hidden />
+                          متابعة المتجر
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="store-hero__notes-btn"
+                      onClick={() => setInfoOpen(true)}
+                      aria-label="معلومات المتجر وملاحظات"
+                      title="معلومات المتجر"
+                    >
+                      <Info size={15} strokeWidth={2.2} aria-hidden />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -453,6 +466,12 @@ const StoreDetail = () => {
           )}
         </div>
       </header>
+
+      <StoreInfoNotesSheet
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        store={store}
+      />
 
       <div className="store-detail-page__inner" id="store-catalog-top">
         {!isSearching && categoryRoots.length > 0 && (

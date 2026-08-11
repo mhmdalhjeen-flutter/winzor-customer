@@ -12,6 +12,9 @@ export const logActivity = (type, payload = {}) => {
 export const toggleFavorite = (offerId) =>
   api.post(`/activity/favorites/${offerId}/toggle`);
 
+export const toggleSaved = (targetType, targetId) =>
+  api.post('/activity/saved/toggle', { targetType, targetId });
+
 export const getFavorites = () => api.get('/activity/favorites');
 
 export const getRecommendations = () => api.get('/activity/recommendations');

@@ -1,9 +1,10 @@
-import { Bell, Clock, AlertCircle, RefreshCw, Tag, Gift, UserPlus, Trophy, MessageCircle, CheckCircle2, Package } from 'lucide-react';
+import { Bell, Clock, AlertCircle, RefreshCw, Tag, CheckCircle2, Package } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getNotifications, markRead, markAllRead } from '../services/notificationService';
 import { queryKeys } from '../lib/queryClient';
 import { cleanupNotifications } from '../utils/notificationCleanup';
+import { isCustomerNotificationType } from '../utils/customerPushConfig';
 import { handleOrderNotificationClick } from '../components/NotificationListener';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import '../styles/Notifications.css';
@@ -17,24 +18,15 @@ function typeMeta(type) {
     case 'offer_renewed':
       return { Icon: RefreshCw, tone: 'info' };
     case 'order_modification_requested':
+    case 'payment_method_change_requested':
+    case 'payment_data_review_requested':
       return { Icon: AlertCircle, tone: 'warning' };
-    case 'order_modification_resolved':
-      return { Icon: CheckCircle2, tone: 'info' };
     case 'order_confirmed':
+    case 'order_delivered':
+    case 'delivery_completed':
       return { Icon: CheckCircle2, tone: 'info' };
-    case 'order_rejected':
-      return { Icon: AlertCircle, tone: 'danger' };
-    case 'order_status':
-    case 'order':
+    case 'delivery_on_the_way':
       return { Icon: Package, tone: 'info' };
-    case 'order_point_gift':
-      return { Icon: Gift, tone: 'info' };
-    case 'referral_batch':
-      return { Icon: UserPlus, tone: 'info' };
-    case 'competition_draw':
-      return { Icon: Trophy, tone: 'warning' };
-    case 'chat_message':
-      return { Icon: MessageCircle, tone: 'info' };
     case 'store_new_product':
     case 'store_new_offer':
       return { Icon: Tag, tone: 'info' };
@@ -51,7 +43,8 @@ export default function Notifications() {
     queryKey: queryKeys.notifications,
     queryFn: async () => {
       const { data } = await getNotifications();
-      return cleanupNotifications(data.notifications || []);
+      const cleaned = cleanupNotifications(data.notifications || []);
+      return cleaned.filter((n) => isCustomerNotificationType(n.type));
     },
     staleTime: 30 * 1000,
   });

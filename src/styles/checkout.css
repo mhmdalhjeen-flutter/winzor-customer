@@ -2321,6 +2321,72 @@
   color: #94a3b8;
 }
 
+.delivery-company-card__regions {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.delivery-company-card__regions-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.delivery-company-card__regions-toggle svg {
+  transition: transform 0.15s ease;
+}
+
+.delivery-company-card__regions-toggle.is-open svg {
+  transform: rotate(180deg);
+}
+
+.delivery-company-card__regions-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.delivery-company-card__regions-list li {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.delivery-company-card__regions-all {
+  margin: 8px 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.delivery-company-card__regions-match {
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #059669;
+}
+
+.delivery-company-card__regions-match.is-out {
+  color: #b45309;
+}
+
 .delivery-session-panel {
   padding: 14px;
   border-radius: 16px;

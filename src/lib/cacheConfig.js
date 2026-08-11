@@ -42,25 +42,18 @@ export const CACHE_LIMITS = {
   competitions: { maxItems: 20, maxAgeMs: 7 * 24 * 60 * 60 * 1000 },
 };
 
-/** Notification types worth surfacing immediately (no bulk offer preload). */
+/** Notification types worth surfacing immediately (customer allowlist only). */
 export const IMPORTANT_NOTIFICATION_TYPES = new Set([
   'store_new_product',
   'store_new_offer',
-  'followed_store_offer',
-  'new_offer',
-  'chat_message',
-  'message',
-  'order',
   'order_confirmed',
-  'order_rejected',
-  'order_point_gift',
-  'order_status',
-  'competition_draw',
-  'competition_win',
-  'reward',
-  'referral_batch',
-  'prize',
-  'membership_approved',
+  'order_modification_requested',
+  'payment_method_change_requested',
+  'payment_data_review_requested',
+  'delivery_on_the_way',
+  'delivery_completed',
+  'order_delivered',
+  'chat_message',
 ]);
 
 const PERSIST_ROOTS = new Set([

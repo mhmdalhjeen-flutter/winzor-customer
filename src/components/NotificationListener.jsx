@@ -5,23 +5,21 @@ import { useToast } from '../shared/Toast';
 import api from '../api/axios';
 import { queryKeys } from '../lib/queryClient';
 import { IMPORTANT_NOTIFICATION_TYPES } from '../lib/cacheConfig';
+import { isCustomerNotificationType } from '../utils/customerPushConfig';
 import { navigateToOrder } from '../utils/orderHelpers';
 
 const STORAGE_KEY = 'seenImportantNotifIds';
 const ONLINE_POLL_MS = 20000;
 const OFFLINE_POLL_MS = 60000;
 
-const POINT_NOTIF_TYPES = new Set(['order_point_gift', 'referral_batch', 'reward', 'prize']);
-
 const ORDER_NOTIF_TYPES = new Set([
   'order_confirmed',
-  'order_rejected',
-  'order_status',
-  'order',
   'order_modification_requested',
-  'order_modification_resolved',
   'payment_method_change_requested',
   'payment_data_review_requested',
+  'order_delivered',
+  'delivery_on_the_way',
+  'delivery_completed',
 ]);
 
 function loadSeenIds() {
@@ -42,12 +40,8 @@ function saveSeenIds(set) {
 
 function isImportantNotification(notification) {
   if (!notification?.type) return false;
-  if (IMPORTANT_NOTIFICATION_TYPES.has(notification.type)) return true;
-
-  const haystack = `${notification.type} ${notification.title || ''} ${notification.body || ''}`.toLowerCase();
-  if (/message|chat|order|competition|reward|prize|membership/.test(haystack)) return true;
-  if (/offer/.test(haystack) && /(store|follow|member|متجر)/.test(haystack)) return true;
-  return false;
+  return isCustomerNotificationType(notification.type)
+    || IMPORTANT_NOTIFICATION_TYPES.has(notification.type);
 }
 
 function toNotificationRecord(raw) {
@@ -70,7 +64,6 @@ export default function NotificationListener() {
   const pollingRef = useRef(null);
 
   const processNotifications = useCallback((list) => {
-    let hasNewPoint = false;
     let hasImportant = false;
     let hasOrderUpdate = false;
 
@@ -79,24 +72,14 @@ export default function NotificationListener() {
       seenRef.current.add(n._id);
       hasImportant = true;
 
-      if (POINT_NOTIF_TYPES.has(n.type)) {
-        toast(n.body || n.title, 'success');
-        hasNewPoint = true;
-      } else if (ORDER_NOTIF_TYPES.has(n.type)) {
+      if (ORDER_NOTIF_TYPES.has(n.type)) {
         hasOrderUpdate = true;
-        const tone = n.type === 'order_rejected'
-          ? 'error'
-          : (n.type === 'order_modification_requested'
-            || n.type === 'payment_method_change_requested'
-            || n.type === 'payment_data_review_requested')
-            ? 'warning'
-            : 'success';
+        const tone = (n.type === 'order_modification_requested'
+          || n.type === 'payment_method_change_requested'
+          || n.type === 'payment_data_review_requested')
+          ? 'warning'
+          : 'success';
         toast(n.title || n.body, tone);
-        if (n.type === 'order_rejected' && n.data?.rejectionReason) {
-          window.setTimeout(() => {
-            toast(n.data.rejectionReason, 'info');
-          }, 400);
-        }
       } else {
         toast(n.title || n.body, 'info');
       }
@@ -112,12 +95,6 @@ export default function NotificationListener() {
       queryClient.invalidateQueries({ queryKey: queryKeys.myOrders });
       queryClient.invalidateQueries({ queryKey: queryKeys.myOrderHistory });
       queryClient.invalidateQueries({ queryKey: ['orders', 'detail'] });
-    }
-
-    if (hasNewPoint) {
-      queryClient.invalidateQueries({ queryKey: queryKeys.me });
-      queryClient.invalidateQueries({ queryKey: queryKeys.userCenter });
-      queryClient.invalidateQueries({ queryKey: ['pointSources'] });
     }
   }, [queryClient, toast]);
 

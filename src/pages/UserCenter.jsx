@@ -17,6 +17,7 @@ import { flattenCategoryTree } from '../utils/categoryTree';
 
 const ReferralCardsModal = lazy(() => import('../components/ReferralCardsModal'));
 const SettingsSheet = lazy(() => import('../components/userCenter/SettingsSheet'));
+const MyStorePanel = lazy(() => import('../components/userCenter/MyStorePanel'));
 const PointsHelpDialog = lazy(() => import('../components/points/PointsHelpDialog'));
 const CompactCompetitionCard = lazy(() => import('../components/competition/CompactCompetitionCard'));
 const WelcomeDialog = lazy(() => import('../components/welcome/WelcomeDialog'));
@@ -366,6 +367,12 @@ const UserCenter = () => {
     <div className="space-y-4 pb-28 text-right" dir="rtl">
       <input ref={cameraRef} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={(e) => handleAvatarFile(e.target.files?.[0])} />
       <input ref={galleryRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => handleAvatarFile(e.target.files?.[0])} />
+
+      {(user?.role === 'store' || user?.role === 'supplier') && (
+        <Suspense fallback={null}>
+          <MyStorePanel />
+        </Suspense>
+      )}
 
       {/* Premium profile + points header */}
       <div className="relative overflow-hidden rounded-[1.75rem] border border-emerald-100/80 shadow-[0_12px_40px_-12px_rgba(16,185,129,0.25)]">

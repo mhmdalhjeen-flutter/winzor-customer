@@ -1,6 +1,7 @@
 import api from '../api/axios';
 import { unwrapList } from '../utils/unwrapList';
 import { getFavorites } from '../utils/activity';
+import { normalizeSavedPayload } from '../utils/savedItems';
 import { queryKeys } from './queryClient';
 import {
   DEFAULT_BAZAAR_BROWSE_KEY,
@@ -110,10 +111,7 @@ export function scheduleBackgroundRefresh(queryClient, { isAuth } = {}) {
           queryKey: queryKeys.favorites,
           queryFn: async () => {
             const { data: response } = await getFavorites();
-            return {
-              favorites: response?.favorites || [],
-              favoriteIds: (response?.favoriteIds || []).map(String),
-            };
+            return normalizeSavedPayload(response);
           },
           staleTime: 60 * 1000,
         }),

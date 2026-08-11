@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Phone, Star, Check, Truck } from 'lucide-react';
+import { Phone, Star, Check, Truck, ChevronDown, MapPin } from 'lucide-react';
 import { formatPrice } from '../../utils/currency';
 import {
   getDeliveryCompanies,
@@ -20,8 +20,55 @@ function CompanyLogo({ company }) {
   );
 }
 
+function DeliveryRegionsPanel({ company, userRegionId, expanded, onToggle }) {
+  const regionNames = company.servedRegionNames?.length
+    ? company.servedRegionNames
+    : (company.servedRegionIds || []);
+
+  const coversUser = isBestCompanyForRegion(company, userRegionId);
+
+  return (
+    <div className="delivery-company-card__regions">
+      <button
+        type="button"
+        className={`delivery-company-card__regions-toggle${expanded ? ' is-open' : ''}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggle();
+        }}
+        aria-expanded={expanded}
+      >
+        <span>مناطق التوصيل</span>
+        <ChevronDown size={14} strokeWidth={2.4} aria-hidden />
+      </button>
+
+      {expanded && (
+        company.servesAllRegions ? (
+          <p className="delivery-company-card__regions-all">تغطي جميع المناطق</p>
+        ) : regionNames.length ? (
+          <ul className="delivery-company-card__regions-list">
+            {regionNames.map((name) => (
+              <li key={String(name)}>{name}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="delivery-company-card__regions-all">لم تُحدَّد مناطق بعد</p>
+        )
+      )}
+
+      {userRegionId && (
+        <p className={`delivery-company-card__regions-match${coversUser ? '' : ' is-out'}`}>
+          <MapPin size={11} strokeWidth={2.2} aria-hidden />
+          {coversUser ? 'منطقتك ضمن التغطية' : 'قد لا تغطي منطقتك'}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function DeliveryCompanyPicker({ value, onSelect, companies: companiesProp }) {
   const [companies, setCompanies] = useState(companiesProp ?? getDeliveryCompanies());
+  const [expandedRegions, setExpandedRegions] = useState({});
 
   useEffect(() => {
     if (companiesProp) {
@@ -51,6 +98,13 @@ export default function DeliveryCompanyPicker({ value, onSelect, companies: comp
   const userRegionId = getUserRegionId();
   const selectedValue = value || defaultCompanyId || '';
 
+  const toggleRegions = (companyId) => {
+    setExpandedRegions((prev) => ({
+      ...prev,
+      [companyId]: !prev[companyId],
+    }));
+  };
+
   return (
     <ul className="delivery-company-list" role="listbox" aria-label="شركات التوصيل">
       {list.map((company) => {
@@ -58,6 +112,7 @@ export default function DeliveryCompanyPicker({ value, onSelect, companies: comp
         const isBest = isBestCompanyForRegion(company, userRegionId);
         const isDefault = String(defaultCompanyId) === String(company.id);
         const displayName = company.nameAr || company.name;
+        const companyKey = String(company.id || company._id);
 
         return (
           <li key={company.id}>
@@ -106,6 +161,13 @@ export default function DeliveryCompanyPicker({ value, onSelect, companies: comp
                   <small>لكل طلب إضافي</small>
                 </span>
               </div>
+
+              <DeliveryRegionsPanel
+                company={company}
+                userRegionId={userRegionId}
+                expanded={Boolean(expandedRegions[companyKey])}
+                onToggle={() => toggleRegions(companyKey)}
+              />
             </button>
           </li>
         );

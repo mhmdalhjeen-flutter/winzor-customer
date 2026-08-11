@@ -4,9 +4,13 @@ import OfferReelViewer from './OfferReelViewer';
 
 export default function CategoryReels({
   reels = [],
-  favoriteIds = new Set(),
+  savedKeys,
+  onToggleSaved,
+  favoriteIds,
   onToggleFavorite,
 }) {
+  const effectiveSavedKeys = savedKeys ?? favoriteIds ?? new Set();
+  const effectiveToggleSaved = onToggleSaved ?? onToggleFavorite;
   const [viewer, setViewer] = useState(null);
 
   const openViewer = (reel, offerIndex) => {
@@ -40,8 +44,8 @@ export default function CategoryReels({
           initialIndex={viewer.initialIndex}
           multiCategory={viewer.multiCategory}
           onClose={() => setViewer(null)}
-          favoriteIds={favoriteIds}
-          onToggleFavorite={onToggleFavorite}
+          savedKeys={effectiveSavedKeys}
+          onToggleSaved={effectiveToggleSaved}
         />
       )}
     </>

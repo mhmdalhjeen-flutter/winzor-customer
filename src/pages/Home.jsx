@@ -1,7 +1,8 @@
 import React, { useState, useEffect, Suspense, lazy, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/axios';
-import { toggleFavorite } from '../utils/activity';
+import { toggleSaved } from '../utils/activity';
+import { normalizeSavedPayload, resolveSavedItemType, savedItemKey } from '../utils/savedItems';
 import { pathStillValid } from '../utils/regionTree';
 import { queryClient, queryKeys } from '../lib/queryClient';
 import LightLoadingHint from '../shared/LightLoadingHint';
@@ -24,10 +25,7 @@ const WelcomeDialogHost = lazy(() => import('../components/welcome/WelcomeDialog
 
 async function fetchFavoritesPayload() {
   const { data } = await api.get('/activity/favorites');
-  return {
-    favorites: data?.favorites || [],
-    favoriteIds: (data?.favoriteIds || []).map(String),
-  };
+  return normalizeSavedPayload(data);
 }
 
 function itemMatchesQuery(item, q) {
@@ -163,7 +161,7 @@ const Home = () => {
     enabled: deferSecondary,
   });
 
-  const favoriteIds = favoriteIdsOverride ?? new Set(favoritesData?.favoriteIds ?? []);
+  const savedKeys = favoriteIdsOverride ?? new Set(favoritesData?.savedKeys ?? []);
 
   const { data: reelsData, isLoading: reelsLoading } = useQuery({
     queryKey: queryKeys.offersReels(feedKey),
@@ -190,21 +188,24 @@ const Home = () => {
     return next;
   }, [normalizedReels, debouncedSearch]);
 
-  const handleToggleFavorite = useCallback(async (offer) => {
-    const id = String(offer._id);
+  const handleToggleFavorite = useCallback(async (item) => {
+    const itemType = resolveSavedItemType(item);
+    const key = savedItemKey(itemType, item._id);
+    const targetType = itemType === 'product' ? 'Product' : 'Offer';
+
     setFavoriteIdsOverride((prev) => {
-      const base = prev ?? new Set(favoritesData?.favoriteIds ?? []);
+      const base = prev ?? new Set(favoritesData?.savedKeys ?? []);
       const next = new Set(base);
-      next.has(id) ? next.delete(id) : next.add(id);
+      next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
     try {
-      await toggleFavorite(offer._id);
+      await toggleSaved(targetType, item._id);
       queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
     } catch {
       setFavoriteIdsOverride(null);
     }
-  }, [favoritesData?.favoriteIds]);
+  }, [favoritesData?.savedKeys]);
 
   const regionLabels = useMemo(
     () => pathToLabels(regionTree, preferredPath),
@@ -312,8 +313,8 @@ const Home = () => {
             <div data-onboarding="reel-viewer" className="page-shell page-shell--flush-x">
               <ProgressiveCategoryReels
                 reels={displayReels}
-                favoriteIds={favoriteIds}
-                onToggleFavorite={handleToggleFavorite}
+                savedKeys={savedKeys}
+                onToggleSaved={handleToggleFavorite}
                 onRegisterSection={registerSection}
               />
             </div>
