@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Phone, Star, Check, Truck, ChevronDown, MapPin } from 'lucide-react';
 import { formatPrice } from '../../utils/currency';
 import {
-  getDeliveryCompanies,
   fetchDeliveryCompanies,
   getUserRegionId,
   isBestCompanyForRegion,
@@ -67,18 +66,25 @@ function DeliveryRegionsPanel({ company, userRegionId, expanded, onToggle }) {
 }
 
 export default function DeliveryCompanyPicker({ value, onSelect, companies: companiesProp }) {
-  const [companies, setCompanies] = useState(companiesProp ?? getDeliveryCompanies());
+  const [companies, setCompanies] = useState(companiesProp ?? []);
+  const [loading, setLoading] = useState(!companiesProp);
   const [expandedRegions, setExpandedRegions] = useState({});
 
   useEffect(() => {
     if (companiesProp) {
       setCompanies(companiesProp);
+      setLoading(false);
       return;
     }
     let mounted = true;
-    fetchDeliveryCompanies().then((list) => {
-      if (mounted) setCompanies(list);
-    });
+    setLoading(true);
+    fetchDeliveryCompanies({ force: true })
+      .then((list) => {
+        if (mounted) setCompanies(Array.isArray(list) ? list : []);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
     return () => { mounted = false; };
   }, [companiesProp]);
 
@@ -107,7 +113,15 @@ export default function DeliveryCompanyPicker({ value, onSelect, companies: comp
 
   return (
     <ul className="delivery-company-list" role="listbox" aria-label="شركات التوصيل">
-      {list.map((company) => {
+      {loading && (
+        <li className="delivery-company-list__state">جاري تحميل شركات التوصيل...</li>
+      )}
+      {!loading && list.length === 0 && (
+        <li className="delivery-company-list__state delivery-company-list__state--empty">
+          لا توجد شركات توصيل متاحة حالياً. حاول لاحقاً أو تواصل مع الدعم.
+        </li>
+      )}
+      {!loading && list.map((company) => {
         const selected = String(selectedValue) === String(company.id);
         const isBest = isBestCompanyForRegion(company, userRegionId);
         const isDefault = String(defaultCompanyId) === String(company.id);
