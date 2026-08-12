@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Medal, Users, Clock, Loader2, CheckCircle2, Coins } from 'lucide-react';
+import { Medal, Users, Clock, Loader2, CheckCircle2, Coins, Radio, ExternalLink } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompetitionsList } from '../hooks/useCompetitionsList';
 import { useSecondTick } from '../hooks/useSecondTick';
 import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
 import CompetitionCountdownLabel, { formatCompetitionCountdown } from '../components/CompetitionCountdownLabel';
 import CompetitionDetailDialog from '../components/competition/CompetitionDetailDialog';
+import { shouldShowDrawDayCard } from '../utils/competitionDraw';
 
 const Competitions = () => {
   const [selected, setSelected] = useState(null);
@@ -49,7 +50,50 @@ const Competitions = () => {
 
       {!isLoading && !isError && list.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
-          {list.map((c) => (
+          {list.map((c) => {
+            const isDrawDay = shouldShowDrawDayCard(c);
+
+            if (isDrawDay) {
+              return (
+                <div
+                  key={c._id}
+                  className="competition-draw-day-card competition-draw-day-card--list"
+                >
+                  <div className="competition-draw-day-card__glow" aria-hidden />
+                  <div className="competition-draw-day-card__content">
+                    <div className="competition-draw-day-card__icon-wrap">
+                      <Radio size={24} strokeWidth={2.4} />
+                    </div>
+                    <h3 className="competition-draw-day-card__title">{c.title}</h3>
+                    <p className="competition-draw-day-card__headline">اليوم السحب على الجوائز</p>
+                    <p className="competition-draw-day-card__subtitle">شاهد مباشر</p>
+                    {c.drawLink ? (
+                      <a
+                        href={c.drawLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="competition-draw-day-card__btn"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <ExternalLink size={16} strokeWidth={2.4} />
+                        الانتقال للمشاهدة
+                      </a>
+                    ) : (
+                      <p className="competition-draw-day-card__no-link">سيتم إعلان رابط البث قريباً</p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSelected(c)}
+                      className="competition-draw-day-card__details-link"
+                    >
+                      تفاصيل المسابقة
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
             <button
               key={c._id}
               type="button"
@@ -115,7 +159,8 @@ const Competitions = () => {
                 </div>
               </div>
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
 

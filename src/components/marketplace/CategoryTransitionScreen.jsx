@@ -5,7 +5,7 @@ import { getCategoryColors } from '../../utils/categoryColors';
 
 const DISMISS_MS = 2600;
 
-function buildWelcomeMessage(categoryName) {
+export function buildWelcomeMessage(categoryName) {
   const name = (categoryName || '').trim();
   if (!name) return 'قسم جديد';
 

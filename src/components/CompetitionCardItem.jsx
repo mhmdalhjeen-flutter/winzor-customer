@@ -8,6 +8,8 @@ import { resolveImageUrl } from '../utils/mediaUrl';
 import { useSecondTick } from '../hooks/useSecondTick';
 import { formatCompetitionCountdown } from './CompetitionCountdownLabel';
 import CompetitionDetailDialog from './competition/CompetitionDetailDialog';
+import CompetitionDrawDayCard from './competition/CompetitionDrawDayCard';
+import { shouldShowDrawDayCard } from '../utils/competitionDraw';
 
 const getRemaining = (endDate) => {
   if (!endDate) return null;
@@ -82,6 +84,15 @@ export default function CompetitionCardItem({
     if (pts != null) setUserPoints(pts);
     onUpdate?.(updated, pts);
   };
+
+  if (shouldShowDrawDayCard(competition)) {
+    return (
+      <CompetitionDrawDayCard
+        drawLink={competition.drawLink}
+        embedded={embedded}
+      />
+    );
+  }
 
   if (hasEnded) {
     return (

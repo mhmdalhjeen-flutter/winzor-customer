@@ -1007,7 +1007,11 @@ body.offer-viewer-open {
 }
 
 .offer-reel-slide__media--category {
-  background: transparent;
+  background: linear-gradient(160deg, var(--cat-bg, rgba(30, 30, 30, 0.95)) 0%, rgba(0, 0, 0, 0.88) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
 }
 
 .offer-reel-slide__bg-darken--category {
@@ -1038,6 +1042,26 @@ body.offer-viewer-open {
   color: #fff;
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
   line-height: 1.3;
+}
+
+.offer-reel-category-intro__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.72);
+  letter-spacing: 0.04em;
+}
+
+.offer-reel-category-intro__subtitle {
+  font-size: 1rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.offer-reel-category-intro__icon-img {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.45));
 }
 
 .offer-reel-viewer__topbar--category-only {
@@ -1271,6 +1295,15 @@ body.offer-viewer-open {
 
 .offer-reel-actions__btn--active {
   color: #fecaca;
+}
+
+.offer-reel-actions__btn--saved .offer-reel-actions__icon-wrap {
+  background: rgba(22, 163, 74, 0.82);
+  border-color: rgba(74, 222, 128, 0.5);
+}
+
+.offer-reel-actions__btn--saved {
+  color: #bbf7d0;
 }
 
 .offer-reel-actions__stat {
@@ -2536,6 +2569,118 @@ body.offer-viewer-open {
   box-shadow:
     0 6px 22px rgba(245, 158, 11, 0.6),
     0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+}
+
+/* Competition draw day — highlighted live-stream card */
+.competition-draw-day-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 2px solid rgba(251, 191, 36, 0.85);
+  background: linear-gradient(145deg, #fef3c7 0%, #fde68a 35%, #fbbf24 70%, #f97316 100%);
+  padding: 1.25rem 1rem;
+  animation: competition-draw-day-shimmer 3s ease-in-out infinite;
+}
+
+.competition-draw-day-card--list {
+  grid-column: 1 / -1;
+}
+
+.competition-draw-day-card__glow {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.55) 0%, transparent 55%);
+  pointer-events: none;
+  animation: competition-draw-day-glow 2.8s ease-in-out infinite;
+}
+
+.competition-draw-day-card__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+}
+
+.competition-draw-day-card__icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.35);
+  color: #b45309;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  margin-bottom: 0.25rem;
+}
+
+.competition-draw-day-card__title {
+  font-size: 1.125rem;
+  font-weight: 900;
+  color: #78350f;
+  line-height: 1.35;
+}
+
+.competition-draw-day-card__headline {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #92400e;
+}
+
+.competition-draw-day-card__subtitle {
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #b45309;
+}
+
+.competition-draw-day-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 900;
+  box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+  transition: transform 0.2s, filter 0.2s;
+}
+
+.competition-draw-day-card__btn:hover {
+  filter: brightness(1.06);
+  transform: scale(1.02);
+}
+
+.competition-draw-day-card__no-link {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #92400e;
+  margin-top: 0.25rem;
+}
+
+.competition-draw-day-card__details-link {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #78350f;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@keyframes competition-draw-day-shimmer {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.008); }
+}
+
+@keyframes competition-draw-day-glow {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
 }
 
 /* Home progressive reels — full-width horizontal rails */

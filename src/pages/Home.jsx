@@ -196,14 +196,40 @@ const Home = () => {
     setFavoriteIdsOverride((prev) => {
       const base = prev ?? new Set(favoritesData?.savedKeys ?? []);
       const next = new Set(base);
-      next.has(key) ? next.delete(key) : next.add(key);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
       return next;
     });
+
+    queryClient.setQueryData(queryKeys.favorites, (prev) => {
+      if (!prev) return prev;
+      const savedKeys = [...(prev.savedKeys || [])];
+      const items = [...(prev.items || [])];
+      const existingIdx = savedKeys.indexOf(key);
+
+      if (existingIdx >= 0) {
+        savedKeys.splice(existingIdx, 1);
+        const itemIdx = items.findIndex(
+          (row) => savedItemKey(resolveSavedItemType(row), row._id) === key,
+        );
+        if (itemIdx >= 0) items.splice(itemIdx, 1);
+      } else {
+        savedKeys.unshift(key);
+        items.unshift({ ...item, __itemType: itemType });
+      }
+
+      return { ...prev, savedKeys, items };
+    });
+
     try {
       await toggleSaved(targetType, item._id);
       queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
     } catch {
       setFavoriteIdsOverride(null);
+      queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
     }
   }, [favoritesData?.savedKeys]);
 

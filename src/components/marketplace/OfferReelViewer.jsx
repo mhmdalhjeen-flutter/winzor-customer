@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
   X, Bookmark, MessageCircle, ArrowUpRight, Eye,
-  ImageOff, ChevronUp, Info,
+  ImageOff, ChevronUp, Info, Sparkles,
 } from 'lucide-react';
 import { toggleSaved } from '../../utils/activity';
 import { resolveSavedItemType, savedItemKey } from '../../utils/savedItems';
@@ -16,7 +16,7 @@ import OfferPriceDisplay from '../OfferPriceDisplay';
 import VerifiedBadge from './VerifiedBadge';
 import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
 import SwipeTutorial from './SwipeTutorial';
-import CategoryTransitionScreen from './CategoryTransitionScreen';
+import { buildWelcomeMessage } from './CategoryTransitionScreen';
 import { resolveOfferImage, resolveProductImage, resolveStoreLogo, storeLogoPlaceholder } from '../../utils/mediaUrl';
 import { formatPriceWithUnit } from '../../utils/currency';
 import { getCategoryColors } from '../../utils/categoryColors';
@@ -26,7 +26,6 @@ import '../../styles/itemPurchase.css';
 import useCartSummary from '../../hooks/useCartSummary';
 import useCartMutations from '../../hooks/useCartMutations';
 
-const CATEGORY_TRANSITION_MS = 2600;
 const RESUME_STORAGE_KEY = 'offerReelViewerResume';
 
 let resumeRoot = null;
@@ -138,13 +137,17 @@ function formatCount(n) {
   return String(v);
 }
 
-function ActionBtn({ icon: Icon, label, onClick, active, fill, busy }) {
+function ActionBtn({ icon: Icon, label, onClick, active, fill, busy, variant = 'default' }) {
+  const variantClass = variant === 'saved'
+    ? 'offer-reel-actions__btn--saved'
+    : (active ? 'offer-reel-actions__btn--active' : '');
+
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={busy}
-      className={`offer-reel-actions__btn ${active ? 'offer-reel-actions__btn--active' : ''}`}
+      className={`offer-reel-actions__btn ${variantClass}`.trim()}
       aria-label={label}
     >
       <span className="offer-reel-actions__icon-wrap">
@@ -244,25 +247,52 @@ function ViewerTopbar({ item, onClose, onStoreClick }) {
   );
 }
 
-function getCategoryKey(item) {
-  if (!item) return '';
-  return String(item.__categoryId || item.__categoryName || '');
-}
-
-function resolveCategoryMeta(boundaries, item) {
-  if (!item) return null;
-  const key = String(item.__categoryId || item.__categoryName || '');
-  const boundary = (boundaries || []).find(
-    (entry) => String(entry.categoryId) === key || entry.categoryName === item.__categoryName,
-  );
-  return {
-    id: item.__categoryId || boundary?.categoryId || key,
-    name: item.__categoryName || boundary?.categoryName || 'قسم جديد',
-    icon: boundary?.categoryIcon || null,
+function CategoryIntroSlide({ item, isActive }) {
+  const categoryColors = getCategoryColors(item.__categoryName, item.__categoryId);
+  const welcome = buildWelcomeMessage(item.__categoryName);
+  const accentStyle = {
+    '--reel-accent': categoryColors.accent,
+    '--reel-accent-soft': categoryColors.bg,
+    '--reel-accent-text': categoryColors.text,
+    '--cat-bg': categoryColors.bg,
+    '--cat-text': categoryColors.text,
+    '--cat-border': categoryColors.border,
+    '--cat-accent': categoryColors.accent,
   };
+
+  return (
+    <section
+      className="offer-reel-slide offer-reel-slide--category"
+      data-reel-item-id={item._id}
+      aria-hidden={!isActive}
+      style={accentStyle}
+    >
+      <div className="offer-reel-slide__media offer-reel-slide__media--category">
+        <div className="offer-reel-slide__bg-darken offer-reel-slide__bg-darken--category" aria-hidden />
+        <div className="offer-reel-category-intro">
+          {item.__categoryIcon ? (
+            <img
+              src={item.__categoryIcon}
+              alt=""
+              className="offer-reel-category-intro__icon offer-reel-category-intro__icon-img"
+            />
+          ) : (
+            <span className="offer-reel-category-intro__icon" aria-hidden>
+              <Sparkles size={40} strokeWidth={2.2} />
+            </span>
+          )}
+          <p className="offer-reel-category-intro__eyebrow">انتقال إلى قسم جديد</p>
+          <h2 className="offer-reel-category-intro__title">{welcome}</h2>
+          {item.__categoryName && (
+            <p className="offer-reel-category-intro__subtitle">{item.__categoryName}</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }
 
-function ReelSlide({
+function ReelSlideContent({
   item,
   isActive,
   onShare,
@@ -423,6 +453,7 @@ function ReelSlide({
           onClick={handleSave}
           busy={savedBusy}
           fill={isSaved}
+          variant={isSaved ? 'saved' : 'default'}
         />
         <ActionBtn icon={MessageCircle} label="محادثة" onClick={handleChat} busy={chatBusy} />
         <ActionBtn icon={ArrowUpRight} label="مشاركة" onClick={handleShare} busy={shareBusy} />
@@ -440,6 +471,13 @@ function ReelSlide({
       </aside>
     </section>
   );
+}
+
+function ReelSlide(props) {
+  if (isCategoryItem(props.item)) {
+    return <CategoryIntroSlide item={props.item} isActive={props.isActive} />;
+  }
+  return <ReelSlideContent {...props} />;
 }
 
 export default function OfferReelViewer({
@@ -462,9 +500,7 @@ export default function OfferReelViewer({
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [viewCounts, setViewCounts] = useState({});
   const [showTutorial, setShowTutorial] = useState(true);
-  const [categoryTransition, setCategoryTransition] = useState(null);
   const viewedRef = useRef(new Set());
-  const prevIndexRef = useRef(initialIndex);
   const historyPushedRef = useRef(false);
   const closingRef = useRef(false);
   const scrollLockYRef = useRef(0);
@@ -618,34 +654,6 @@ export default function OfferReelViewer({
   }, [activeIndex, preloadRange]);
 
   useEffect(() => {
-    if (!multiCategory || offers.length < 2) return;
-
-    const prev = prevIndexRef.current;
-    if (prev === activeIndex) return;
-
-    const curr = offers[activeIndex];
-    const prevItem = offers[prev];
-    const currKey = getCategoryKey(curr);
-    const prevKey = getCategoryKey(prevItem);
-
-    if (
-      activeIndex > prev
-      && currKey
-      && prevKey
-      && currKey !== prevKey
-      && activeIndex !== initialIndex
-    ) {
-      const meta = resolveCategoryMeta(boundaries, curr);
-      setCategoryTransition(meta);
-      const timer = setTimeout(() => setCategoryTransition(null), CATEGORY_TRANSITION_MS);
-      prevIndexRef.current = activeIndex;
-      return () => clearTimeout(timer);
-    }
-
-    prevIndexRef.current = activeIndex;
-  }, [activeIndex, offers, multiCategory, initialIndex, boundaries]);
-
-  useEffect(() => {
     const item = offers[activeIndex];
     if (!item || isProductItem(item) || isCategoryItem(item)) return;
 
@@ -691,7 +699,7 @@ export default function OfferReelViewer({
     <div className="offer-reel-viewer" role="dialog" aria-modal="true" aria-label="عارض العروض">
       <ViewerBackdrop src={backdropSrc} />
 
-      {activeItem && (
+      {activeItem && !isCategoryItem(activeItem) && (
         <ViewerTopbar
           item={activeItem}
           onClose={handleCloseClick}
@@ -699,13 +707,20 @@ export default function OfferReelViewer({
         />
       )}
 
-      {showTutorial && <SwipeTutorial onComplete={() => setShowTutorial(false)} />}
+      {activeItem && isCategoryItem(activeItem) && (
+        <header className="offer-reel-viewer__topbar offer-reel-viewer__topbar--category-only">
+          <button
+            type="button"
+            onClick={handleCloseClick}
+            className="offer-reel-viewer__close"
+            aria-label="إغلاق"
+          >
+            <X size={24} />
+          </button>
+        </header>
+      )}
 
-      <CategoryTransitionScreen
-        category={categoryTransition}
-        visible={Boolean(categoryTransition)}
-        onDismiss={() => setCategoryTransition(null)}
-      />
+      {showTutorial && <SwipeTutorial onComplete={() => setShowTutorial(false)} />}
 
       <div ref={containerRef} className="offer-reel-viewer__scroll">
         {offers.map(renderSlide)}

@@ -6,6 +6,8 @@ import { useSecondTick } from '../../hooks/useSecondTick';
 import { resolveImageUrl } from '../../utils/mediaUrl';
 import { formatCompetitionCountdown } from '../CompetitionCountdownLabel';
 import CompetitionDetailDialog from './CompetitionDetailDialog';
+import CompetitionDrawDayCard from './CompetitionDrawDayCard';
+import { shouldShowDrawDayCard } from '../../utils/competitionDraw';
 
 export default function CompactCompetitionCard() {
   const { user, updateUser } = useAuth();
@@ -41,6 +43,21 @@ export default function CompactCompetitionCard() {
     setCompetition(updated);
     if (pts != null) updateUser({ points: pts });
   };
+
+  if (shouldShowDrawDayCard(active)) {
+    return (
+      <>
+        <CompetitionDrawDayCard drawLink={active.drawLink} embedded />
+        <CompetitionDetailDialog
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          competition={competition || active}
+          userPoints={userPoints}
+          onUpdate={handleUpdate}
+        />
+      </>
+    );
+  }
 
   return (
     <>
