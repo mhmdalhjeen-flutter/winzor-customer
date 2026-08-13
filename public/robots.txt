@@ -2,14 +2,21 @@ User-agent: *
 Allow: /
 
 # Auth / private app surfaces — no indexing value
+Disallow: /login
+Disallow: /register
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /change-password
 Disallow: /center
 Disallow: /chat
 Disallow: /notifications
 Disallow: /favorites
 Disallow: /cart
-Disallow: /change-password
-Disallow: /verify-email
-Disallow: /forgot-password
+Disallow: /checkout/
+Disallow: /orders
+Disallow: /orders-delivery
+Disallow: /delivery/
+Disallow: /inventory
 Disallow: /maintenance
 
 Sitemap: https://wingolgmoll.com/sitemap.xml

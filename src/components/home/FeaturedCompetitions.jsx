@@ -56,7 +56,8 @@ export default function FeaturedCompetitions() {
   const userPoints = user?.points ?? 0;
 
   return (
-    <section className="home-competitions">
+    <section className="home-competitions" aria-labelledby="home-competitions-heading">
+      <h2 id="home-competitions-heading" className="sr-only">المسابقات</h2>
       <div className={`home-competitions__grid ${competitions.length > 1 ? 'home-competitions__grid--dual' : 'home-competitions__grid--single'}`}>
         {competitions.map((comp) => (
           <CompetitionCardItem

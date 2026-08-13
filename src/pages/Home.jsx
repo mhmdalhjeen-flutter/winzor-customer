@@ -278,6 +278,7 @@ const Home = () => {
       <div className="fixed inset-0 z-0 home-premium-bg" aria-hidden />
 
       <div className="relative z-10 home-page-stack pb-20">
+        <h1 className="sr-only">Win Gold | عالم التسوق في غزة</h1>
         <Suspense fallback={null}>
           <WelcomeDialogHost />
         </Suspense>
@@ -289,7 +290,8 @@ const Home = () => {
           </div>
         </Suspense>
 
-        <div id="home-offers" data-onboarding="home" className="home-offers-section scroll-mt-4">
+        <section id="home-offers" data-onboarding="home" className="home-offers-section scroll-mt-4" aria-labelledby="home-offers-heading">
+          <h2 id="home-offers-heading" className="sr-only">العروض</h2>
           <div className="page-shell home-offers-toolbar">
             <BrowseControlsRow
               mode={offersMode}
@@ -345,7 +347,7 @@ const Home = () => {
               />
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <Suspense fallback={null}>

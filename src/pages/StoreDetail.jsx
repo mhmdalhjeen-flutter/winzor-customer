@@ -28,6 +28,9 @@ import { getOfferPricing } from '../components/OfferPriceDisplay';
 import { getReplacementDraft, getReplacementDraftCount } from '../utils/replacementDraft';
 import { computeReplacementTotals, ELECTRONIC_UNDER_BUDGET_MESSAGE } from '../utils/replacementMath';
 import { fetchOrderById } from '../services/orderService';
+import usePageSeo from '../hooks/usePageSeo';
+import { absoluteUrl, brandTitle, truncateDescription } from '../config/seo';
+import { toAbsoluteSeoImage } from '../utils/applyPageSeo';
 import useCategoryScrollSync from '../hooks/useCategoryScrollSync';
 import '../styles/storeDetail.css';
 
@@ -257,6 +260,27 @@ const StoreDetail = () => {
   const bindSection = useCallback((section) => (el) => {
     registerSection(section, el);
   }, [registerSection]);
+
+  const storeSeo = useMemo(() => {
+    const store = data?.store;
+    if (!store || !id) return null;
+    const locationParts = [store.region, store.subRegion].filter(Boolean).join(' · ');
+    const fallbackDescription = locationParts
+      ? `${store.name} — متجر في ${locationParts} على Win Gold | عالم التسوق في غزة.`
+      : `${store.name} — متجر على Win Gold | عالم التسوق في غزة.`;
+    return {
+      title: brandTitle(store.name),
+      description: truncateDescription(store.description || fallbackDescription),
+      canonical: absoluteUrl(`/store/${id}`),
+      robots: 'index, follow',
+      image: toAbsoluteSeoImage(
+        resolveStoreLogo(store, { width: 512 }) || resolveStoreCover(store, { width: 512 }),
+      ),
+      imageAlt: store.name,
+    };
+  }, [data?.store, id]);
+
+  usePageSeo(storeSeo, Boolean(storeSeo));
 
   if (isLoading && !data) return <LightLoadingHint label="جاري تحميل المتجر..." />;
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -19,6 +19,9 @@ import { getPhoneCarrier } from '../utils/phoneValidation';
 import { queryClient, queryKeys } from '../lib/queryClient';
 import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
+import usePageSeo from '../hooks/usePageSeo';
+import { absoluteUrl, brandTitle, truncateDescription } from '../config/seo';
+import { toAbsoluteSeoImage } from '../utils/applyPageSeo';
 
 const BazaarDetail = () => {
   const { id } = useParams();
@@ -59,6 +62,25 @@ const BazaarDetail = () => {
       price: formatListingPrice(listing),
     });
   }, [listing?._id, listing?.title, listing?.mainImage, listing?.images]);
+
+  const listingSeo = useMemo(() => {
+    if (!listing || !id) return null;
+    const region = regionLabel(listing);
+    const fallbackDescription = region
+      ? `${listing.title} — إعلان في ${region} على سوق Win Gold في غزة.`
+      : `${listing.title} — إعلان في السوق العام على Win Gold في غزة.`;
+    const imageSrc = listing.mainImage || listing.images?.[0] || '';
+    return {
+      title: brandTitle(listing.title),
+      description: truncateDescription(listing.description || fallbackDescription),
+      canonical: absoluteUrl(`/marketplace/${id}`),
+      robots: 'index, follow',
+      image: toAbsoluteSeoImage(resolveImageUrl(imageSrc, { width: 512 })),
+      imageAlt: listing.title,
+    };
+  }, [listing, id]);
+
+  usePageSeo(listingSeo, Boolean(listingSeo));
 
   const error = queryError?.response?.data?.message || (queryError ? 'تعذّر التحميل' : '');
 

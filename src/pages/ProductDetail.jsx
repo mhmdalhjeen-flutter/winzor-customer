@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, MessageCircle, Loader2 } from 'lucide-react';
@@ -19,6 +19,9 @@ import ItemPurchaseControls from '../components/purchase/ItemPurchaseControls';
 import { resolveProductImage } from '../utils/mediaUrl';
 import { formatPriceWithUnit } from '../utils/currency';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
+import usePageSeo from '../hooks/usePageSeo';
+import { absoluteUrl, brandTitle, truncateDescription } from '../config/seo';
+import { toAbsoluteSeoImage } from '../utils/applyPageSeo';
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -123,6 +126,24 @@ const ProductDetail = () => {
     }));
     navigate('/chat');
   };
+
+  const productSeo = useMemo(() => {
+    if (!product || !id) return null;
+    const storeName = product.store?.name;
+    const fallbackDescription = storeName
+      ? `${product.name} — منتج من ${storeName} على Win Gold في غزة.`
+      : `${product.name} — منتج على Win Gold في غزة.`;
+    return {
+      title: brandTitle(product.name),
+      description: truncateDescription(product.description || fallbackDescription),
+      canonical: absoluteUrl(`/product/${id}`),
+      robots: 'index, follow',
+      image: toAbsoluteSeoImage(resolveProductImage(product, { width: 512 })),
+      imageAlt: product.name,
+    };
+  }, [product, id]);
+
+  usePageSeo(productSeo, Boolean(productSeo));
 
   if (loading) return <LoadingSpinner />;
   if (error || !product) {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -19,6 +19,9 @@ import { resolveImageUrl, cloudinarySrcSet } from '../utils/mediaUrl';
 import { useToast } from '../shared/Toast';
 import { useSecondTick } from '../hooks/useSecondTick';
 import CompetitionCountdownLabel, { formatCompetitionCountdown } from '../components/CompetitionCountdownLabel';
+import usePageSeo from '../hooks/usePageSeo';
+import { absoluteUrl, brandTitle, truncateDescription } from '../config/seo';
+import { toAbsoluteSeoImage } from '../utils/applyPageSeo';
 
 const getRemaining = (endDate) => {
   if (!endDate) return null;
@@ -124,6 +127,23 @@ const CompetitionDetail = () => {
     () => runWithVerification(handleJoin),
     AUTH_GATE_MESSAGES.pointsDraw,
   );
+
+  const competitionSeo = useMemo(() => {
+    if (!competition || !id) return null;
+    const title = competition.title || competition.prizeName;
+    if (!title) return null;
+    const fallbackDescription = `${title} — مسابقة على Win Gold | عالم التسوق في غزة. شارك بالنقاط في السحوبات.`;
+    return {
+      title: brandTitle(title),
+      description: truncateDescription(competition.description || fallbackDescription),
+      canonical: absoluteUrl(`/competitions/${id}`),
+      robots: 'index, follow',
+      image: toAbsoluteSeoImage(resolveImageUrl(competition.image, { width: 512 })),
+      imageAlt: title,
+    };
+  }, [competition, id]);
+
+  usePageSeo(competitionSeo, Boolean(competitionSeo));
 
   if (isLoading) {
     return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary" size={32} /></div>;

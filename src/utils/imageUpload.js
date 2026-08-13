@@ -1,6 +1,17 @@
 import { API_URL } from '../lib/apiUrl';
+import { getDeviceId } from './deviceId';
 
 const getUploadImageUrl = () => `${API_URL}/upload/image`;
+
+function getUploadAuthHeaders() {
+  const headers = {};
+  const token = localStorage.getItem('token');
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  headers['x-device-id'] = getDeviceId();
+  return headers;
+}
 
 /**
  * Canonical upload path (React + Flutter share this contract):
@@ -19,6 +30,7 @@ export async function uploadImage(file) {
 
   const response = await fetch(getUploadImageUrl(), {
     method: 'POST',
+    headers: getUploadAuthHeaders(),
     body: formData,
   });
 

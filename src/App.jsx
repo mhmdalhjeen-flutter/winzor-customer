@@ -26,6 +26,7 @@ import OfflineInfoHost from './components/offline/OfflineInfoHost';
 import OfflineSyncHost from './components/offline/OfflineSyncHost';
 import PendingRequestsCard from './components/offline/PendingRequestsCard';
 import StickyOffsetSync from './components/offline/StickyOffsetSync';
+import RouteSeoManager from './components/seo/RouteSeoManager';
 
 // Deferred — must not land in the initial Home JS graph
 const NotificationListener = lazy(() => import('./components/NotificationListener'));
@@ -274,6 +275,7 @@ function AppShell() {
         </Suspense>
       )}
       <PwaHost />
+      <RouteSeoManager />
     </>
   );
 }

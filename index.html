@@ -41,13 +41,24 @@
     />
     <meta name="twitter:image" content="https://wingolgmoll.com/brand/logo-512.webp" />
 
-    <script type="application/ld+json">
+    <script type="application/ld+json" id="seo-json-ld">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "Win Gold | عالم التسوق",
-        "alternateName": "Win Gold",
-        "url": "https://wingolgmoll.com/"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Win Gold | عالم التسوق",
+            "alternateName": ["Win Gold", "WG", "وين جولد"],
+            "url": "https://wingolgmoll.com/",
+            "inLanguage": "ar"
+          },
+          {
+            "@type": "Organization",
+            "name": "Win Gold",
+            "url": "https://wingolgmoll.com/",
+            "logo": "https://wingolgmoll.com/brand/logo-512.webp"
+          }
+        ]
       }
     </script>
 

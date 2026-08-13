@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -24,6 +24,9 @@ import { resolveOfferImage, resolveStoreLogo, storeLogoPlaceholder } from '../ut
 import { formatPrice } from '../utils/currency';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
 import { useToast } from '../shared/Toast';
+import usePageSeo from '../hooks/usePageSeo';
+import { absoluteUrl, brandTitle, truncateDescription } from '../config/seo';
+import { toAbsoluteSeoImage } from '../utils/applyPageSeo';
 
 const badge = (offer) => {
   switch (offer?.offerType) {
@@ -183,6 +186,24 @@ const OfferDetail = () => {
     }));
     navigate('/chat');
   };
+
+  const offerSeo = useMemo(() => {
+    if (!offer || !id) return null;
+    const storeName = offer.store?.name;
+    const fallbackDescription = storeName
+      ? `${offer.title} — عرض من ${storeName} على Win Gold في غزة.`
+      : `${offer.title} — عرض تسوق على Win Gold في غزة.`;
+    return {
+      title: brandTitle(offer.title),
+      description: truncateDescription(offer.description || fallbackDescription),
+      canonical: absoluteUrl(`/offer/${id}`),
+      robots: 'index, follow',
+      image: toAbsoluteSeoImage(resolveOfferImage(offer, { width: 512 })),
+      imageAlt: offer.title,
+    };
+  }, [offer, id]);
+
+  usePageSeo(offerSeo, Boolean(offerSeo));
 
   if (loading) {
     return <div className="p-10 text-center font-black text-gray-500">جاري تحميل التفاصيل...</div>;
