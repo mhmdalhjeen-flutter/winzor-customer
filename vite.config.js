@@ -18,10 +18,10 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'WG | عالم التسوق والسحوبات',
-        short_name: 'WG',
+        name: 'Win Gold | عالم التسوق',
+        short_name: 'Win Gold',
         description:
-          'كل ما تحبه في مكان واحد! أكثر من 20 نوعًا من المتاجر، عروض مميزة، نقاط، سحوبات وخدمة توصيل سهلة.',
+          'Win Gold | عالم التسوق في غزة — أكثر من 20 نوعًا من المتاجر، عروض مميزة، سحوبات، نقاط وخدمة توصيل.',
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
