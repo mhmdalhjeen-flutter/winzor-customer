@@ -12,7 +12,7 @@ Disallow: /verify-email
 Disallow: /forgot-password
 Disallow: /maintenance
 
-Sitemap: https://winzor-customer.mhmdalhjeen.workers.dev/sitemap.xml
+Sitemap: https://wingolgmoll.com/sitemap.xml
 
 # LLM context
-# https://winzor-customer.mhmdalhjeen.workers.dev/llms.txt
+# https://wingolgmoll.com/llms.txt

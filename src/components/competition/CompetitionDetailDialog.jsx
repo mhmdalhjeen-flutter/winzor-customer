@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Trophy, Users, Clock, Coins, CheckCircle2,
@@ -156,7 +157,7 @@ export default function CompetitionDetailDialog({
 
   const joinButtonLabel = joined ? 'زيادة الفرصة' : 'دخول السحب';
 
-  return (
+  const dialog = (
     <AnimatePresence>
       {open && (
         <motion.div
@@ -164,7 +165,8 @@ export default function CompetitionDetailDialog({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="competition-detail-dialog fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
+          className="competition-detail-dialog fixed inset-0 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4"
+          style={{ zIndex: 10000 }}
           onClick={() => !joining && onClose()}
         >
           <motion.div
@@ -342,4 +344,6 @@ export default function CompetitionDetailDialog({
       )}
     </AnimatePresence>
   );
+
+  return createPortal(dialog, document.body);
 }

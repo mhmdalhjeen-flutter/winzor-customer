@@ -1,14 +1,19 @@
-# WinZor
+# WG | عالم التسوق والسحوبات
 
-WinZor is a marketplace platform for discovering store offers, shopping from trusted merchants, earning rewards points, and joining competitions for real prizes.
+WG is an Arabic shopping platform for discovering store offers, shopping from trusted merchants, earning rewards points, joining sweepstakes, and using delivery services.
 
-## What WinZor offers
+## What WG offers
 
 - Marketplace: buy, sell, and browse community listings
 - Offers: daily deals and promotions from partner stores
-- Stores: browse and visit merchant pages
+- Stores: browse and visit merchant pages (20+ store types)
 - Rewards: earn and spend points across the app
-- Competitions: enter prize competitions and related win experiences
+- Sweepstakes: enter prize draws and related win experiences
+- Delivery: order delivery through partner delivery companies
+
+## Site
+
+https://wingolgmoll.com/
 
 ## API
 

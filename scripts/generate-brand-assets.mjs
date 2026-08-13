@@ -90,6 +90,7 @@ async function writeOgImages() {
 
   await ogBase.clone().webp({ quality: 88 }).toFile(path.join(publicDir, 'og-image.webp'));
   await ogBase.clone().png({ compressionLevel: 9 }).toFile(path.join(publicDir, 'og-image.png'));
+  await ogBase.clone().jpeg({ quality: 90, mozjpeg: true }).toFile(path.join(publicDir, 'og-image.jpg'));
 
   const shareSize = 512;
   const shareLogo = await sharp(sourceLogo)
@@ -134,7 +135,7 @@ async function main() {
   console.log('  Maskable:', MASKABLE_SIZES.map((s) => `logo-${s}-maskable.webp`).join(', '));
   console.log('  PNG: logo-64.png');
   console.log('  Favicon: favicon.ico, favicon.png');
-  console.log('  Social: og-image.webp, og-image.png, og-share.webp');
+  console.log('  Social: og-image.jpg, og-image.webp, og-image.png, og-share.webp');
 }
 
 main().catch((err) => {

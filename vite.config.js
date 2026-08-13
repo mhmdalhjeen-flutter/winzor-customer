@@ -13,14 +13,15 @@ export default defineConfig({
         'brand/**/*',
         'fonts/**/*',
         'robots.txt',
+        'og-image.jpg',
         'og-image.webp',
       ],
       manifest: {
         id: '/',
-        name: 'Win Gold | عروض، نقاط وجوائز',
-        short_name: 'Win Gold',
+        name: 'WG | عالم التسوق والسحوبات',
+        short_name: 'WG',
         description:
-          'تسوّق من متاجر موثوقة، اجمع نقاطاً، شارك في المسابقات واكتشف عروض يومية وجوائز حقيقية.',
+          'كل ما تحبه في مكان واحد! أكثر من 20 نوعًا من المتاجر، عروض مميزة، نقاط، سحوبات وخدمة توصيل سهلة.',
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
@@ -112,7 +113,7 @@ export default defineConfig({
       },
       workbox: {
         importScripts: ['sw-push.js'],
-        globPatterns: ['**/*.{js,css,html,webp,png,svg,ico,woff,woff2,txt}'],
+        globPatterns: ['**/*.{js,css,html,webp,png,jpg,jpeg,svg,ico,woff,woff2,txt}'],
         cleanupOutdatedCaches: true,
         // New SW waits for SKIP_WAITING (PwaUpdateBanner) unless this is a first install.
         skipWaiting: false,
