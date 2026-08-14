@@ -34,9 +34,11 @@ export default function ItemPurchaseControls({
   const isQtyOnly = purchaseMode === 'quantity';
   const isPriceOnly = purchaseMode === 'price';
 
-  const [method, setMethod] = useState(
-    () => currentMethod || getDefaultPurchaseMethod(purchaseMode),
-  );
+  const [method, setMethod] = useState(() => {
+    if (currentMethod != null) return currentMethod;
+    if (compact && purchaseMode === 'both') return null;
+    return getDefaultPurchaseMethod(purchaseMode);
+  });
   const [amountInput, setAmountInput] = useState(
     () => (currentAmount > 0 ? String(currentAmount) : ''),
   );
@@ -47,11 +49,23 @@ export default function ItemPurchaseControls({
   const anchorRef = useRef(null);
 
   const activeMethod = showToggle ? method : (showPrice && !showQty ? 'price' : 'quantity');
-  const inCart = activeMethod === 'price' ? currentAmount > 0 : currentQty > 0;
+  const inCart = activeMethod === 'price'
+    ? currentAmount > 0
+    : activeMethod === 'quantity'
+      ? currentQty > 0
+      : false;
 
   useEffect(() => {
-    if (currentMethod) setMethod(currentMethod);
-  }, [currentMethod]);
+    if (currentMethod != null) {
+      setMethod(currentMethod);
+      return;
+    }
+    if (showToggle && compact) {
+      setMethod(null);
+      setPriceDraftOpen(false);
+      setMenuOpen(false);
+    }
+  }, [currentMethod, showToggle, compact]);
 
   useEffect(() => {
     if (currentAmount > 0) setAmountInput(String(currentAmount));

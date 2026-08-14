@@ -17,13 +17,17 @@ export function getDefaultPurchaseMethod(purchaseMode) {
   return 'quantity';
 }
 
-/** Pick the active purchase method from cart rows (used by cards/reels). */
+/**
+ * Pick the active purchase method from cart rows (used by cards/reels).
+ * Returns null for purchaseMode "both" with no cart line — neutral "choose method" state.
+ */
 export function resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow) {
-  const defaultMethod = getDefaultPurchaseMethod(normalizePurchaseMode(purchaseMode));
+  const mode = normalizePurchaseMode(purchaseMode);
   const priceAmount = priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0;
   if (priceAmount > 0) return 'price';
   if ((qtyRow?.quantity || 0) > 0) return 'quantity';
-  return defaultMethod;
+  if (mode === 'both') return null;
+  return getDefaultPurchaseMethod(mode);
 }
 
 export function supportsQuantity(purchaseMode) {
