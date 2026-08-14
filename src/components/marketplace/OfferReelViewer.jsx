@@ -14,17 +14,12 @@ import { recordOfferView, recordOfferShare } from '../../utils/offerAnalytics';
 import { getOfferBadge } from '../OfferPriceDisplay';
 import OfferPriceDisplay from '../OfferPriceDisplay';
 import VerifiedBadge from './VerifiedBadge';
-import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
-import SwipeTutorial from './SwipeTutorial';
+import QuickPurchaseControl from '../purchase/QuickPurchaseControl';
 import { buildWelcomeMessage } from './CategoryTransitionScreen';
 import { resolveOfferImage, resolveProductImage, resolveStoreLogo, storeLogoPlaceholder } from '../../utils/mediaUrl';
 import { formatPriceWithUnit } from '../../utils/currency';
 import { getCategoryColors } from '../../utils/categoryColors';
-import { findCartRow } from '../../utils/cartHelpers';
-import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../../utils/purchaseMode';
-import '../../styles/itemPurchase.css';
-import useCartSummary from '../../hooks/useCartSummary';
-import useCartMutations from '../../hooks/useCartMutations';
+import SwipeTutorial from './SwipeTutorial';
 
 const RESUME_STORAGE_KEY = 'offerReelViewerResume';
 
@@ -305,8 +300,6 @@ function ReelSlideContent({
   const [savedBusy, setSavedBusy] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
-  const { data: cartStats } = useCartSummary();
-  const { addToCart, updateLine } = useCartMutations();
 
   const isProduct = isProductItem(item);
   const store = item?.store;
@@ -368,32 +361,6 @@ function ReelSlideContent({
 
   // Reuse the same purchase-mode controls as product/offer detail pages.
   const reelItemType = isProduct ? 'product' : 'offer';
-  const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
-  const qtyRow = findCartRow(cartStats, item._id, reelItemType, 'quantity');
-  const priceRow = findCartRow(cartStats, item._id, reelItemType, 'price');
-  const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
-  const currentQty = qtyRow?.quantity || 0;
-  const currentAmount = priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0;
-
-  const handlePurchaseAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
-    addToCart({
-      item,
-      itemType: reelItemType,
-      quantity,
-      purchaseMethod,
-      requestedAmount,
-    });
-  };
-
-  const handlePurchaseUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
-    updateLine({
-      itemId: item._id,
-      itemType: reelItemType,
-      quantity: quantity ?? 0,
-      purchaseMethod,
-      requestedAmount,
-    });
-  };
 
   return (
     <section
@@ -431,17 +398,7 @@ function ReelSlideContent({
         </div>
 
         <div className="offer-reel-slide__purchase" onClick={(e) => e.stopPropagation()}>
-          <ItemPurchaseControls
-            item={item}
-            itemType={reelItemType}
-            currency={item?.currency}
-            compact
-            currentQty={currentQty}
-            currentAmount={currentAmount}
-            currentMethod={activeMethod}
-            onAdd={handlePurchaseAdd}
-            onUpdate={handlePurchaseUpdate}
-          />
+          <QuickPurchaseControl item={item} itemType={reelItemType} />
         </div>
       </div>
 

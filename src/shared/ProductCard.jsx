@@ -3,36 +3,10 @@ import { Eye, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatPriceWithUnit } from '../utils/currency';
 import { resolveProductImage, cloudinarySrcSet } from '../utils/mediaUrl';
-import { findCartRow } from '../utils/cartHelpers';
-import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../utils/purchaseMode';
-import useCartSummary from '../hooks/useCartSummary';
-import useCartMutations from '../hooks/useCartMutations';
-import ItemPurchaseControls from '../components/purchase/ItemPurchaseControls';
+import QuickPurchaseControl from '../components/purchase/QuickPurchaseControl';
 
-const ProductCard = ({ product, storeId }) => {
+const ProductCard = ({ product }) => {
   const navigate = useNavigate();
-  const { data: cartStats } = useCartSummary();
-  const { addToCart, updateLine } = useCartMutations();
-
-  const purchaseMode = normalizePurchaseMode(product?.purchaseMode);
-  const qtyRow = findCartRow(cartStats, product._id, 'product', 'quantity');
-  const priceRow = findCartRow(cartStats, product._id, 'product', 'price');
-  const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
-
-  const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
-    addToCart({ item: product, itemType: 'product', quantity, purchaseMethod, requestedAmount });
-  };
-
-  const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
-    updateLine({
-      itemId: product._id,
-      itemType: 'product',
-      quantity: quantity ?? 0,
-      purchaseMethod,
-      requestedAmount,
-    });
-  };
-
   const imageSrc = resolveProductImage(product, { width: 300 });
   const imageSrcSet = cloudinarySrcSet(product?.image, [300, 600]);
 
@@ -64,17 +38,7 @@ const ProductCard = ({ product, storeId }) => {
         </div>
         <div className="flex items-center gap-2 mt-auto pt-1">
           <div className="flex-1 min-w-0">
-            <ItemPurchaseControls
-              item={product}
-              itemType="product"
-              currency={product?.currency}
-              compact
-              currentQty={qtyRow?.quantity || 0}
-              currentAmount={priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0}
-              currentMethod={activeMethod}
-              onAdd={handleAdd}
-              onUpdate={handleUpdate}
-            />
+            <QuickPurchaseControl item={product} itemType="product" />
           </div>
           <button
             type="button"

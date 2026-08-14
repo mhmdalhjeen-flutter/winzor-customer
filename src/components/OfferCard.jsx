@@ -3,43 +3,18 @@ import { Tag, MapPin, ImageOff, Eye, Bookmark } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import OfferPriceDisplay, { getOfferBadge } from './OfferPriceDisplay';
 import { resolveOfferImage, cloudinarySrcSet } from '../utils/mediaUrl';
-import { findCartRow } from '../utils/cartHelpers';
-import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../utils/purchaseMode';
-import useCartSummary from '../hooks/useCartSummary';
-import useCartMutations from '../hooks/useCartMutations';
-import ItemPurchaseControls from './purchase/ItemPurchaseControls';
+import QuickPurchaseControl from './purchase/QuickPurchaseControl';
 
 export { getOfferBadge };
 
 const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
   const navigate = useNavigate();
-  const { data: cartStats } = useCartSummary();
-  const { addToCart, updateLine } = useCartMutations();
 
   const goDetails = () => navigate(`/offer/${offer._id}`);
 
   const handleFav = (e) => {
     e.stopPropagation();
     onToggleFavorite?.(offer);
-  };
-
-  const purchaseMode = normalizePurchaseMode(offer?.purchaseMode);
-  const qtyRow = findCartRow(cartStats, offer._id, 'offer', 'quantity');
-  const priceRow = findCartRow(cartStats, offer._id, 'offer', 'price');
-  const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
-
-  const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
-    addToCart({ item: offer, itemType: 'offer', quantity, purchaseMethod, requestedAmount });
-  };
-
-  const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
-    updateLine({
-      itemId: offer._id,
-      itemType: 'offer',
-      quantity: quantity ?? 0,
-      purchaseMethod,
-      requestedAmount,
-    });
   };
 
   const imageSrc = resolveOfferImage(offer, { width: 300 });
@@ -105,17 +80,7 @@ const OfferCard = ({ offer, favorited = false, onToggleFavorite }) => {
 
         <div className="flex items-center gap-2 pt-1 mt-auto">
           <div className="flex-1 min-w-0">
-            <ItemPurchaseControls
-              item={offer}
-              itemType="offer"
-              currency={offer?.currency}
-              compact
-              currentQty={qtyRow?.quantity || 0}
-              currentAmount={priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0}
-              currentMethod={activeMethod}
-              onAdd={handleAdd}
-              onUpdate={handleUpdate}
-            />
+            <QuickPurchaseControl item={offer} itemType="offer" />
           </div>
           <button
             onClick={(e) => { e.stopPropagation(); goDetails(); }}

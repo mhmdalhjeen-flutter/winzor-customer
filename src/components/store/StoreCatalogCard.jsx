@@ -6,7 +6,7 @@ import useCartSummary from '../../hooks/useCartSummary';
 import useCartMutations from '../../hooks/useCartMutations';
 import { findCartRow } from '../../utils/cartHelpers';
 import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../../utils/purchaseMode';
-import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
+import QuickPurchaseControl from '../purchase/QuickPurchaseControl';
 import {
   addReplacementDraftItem,
   removeReplacementDraftItem,
@@ -146,11 +146,10 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
             تفاصيل
           </button>
 
-          <ItemPurchaseControls
+          <QuickPurchaseControl
             item={item}
             itemType={itemType}
-            currency={item?.currency}
-            compact
+            skipCart={replacementMode}
             currentQty={currentQty}
             currentAmount={currentAmount}
             currentMethod={activeMethod}

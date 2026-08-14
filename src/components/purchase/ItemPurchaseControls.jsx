@@ -43,6 +43,7 @@ export default function ItemPurchaseControls({
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuUp, setMenuUp] = useState(false);
   const [priceDraftOpen, setPriceDraftOpen] = useState(false);
+  const [draftQty, setDraftQty] = useState(1);
   const anchorRef = useRef(null);
 
   const activeMethod = showToggle ? method : (showPrice && !showQty ? 'price' : 'quantity');
@@ -80,8 +81,10 @@ export default function ItemPurchaseControls({
     setMenuOpen(false);
     if (next === 'price') {
       setPriceDraftOpen(true);
+      setDraftQty(1);
     } else {
       setPriceDraftOpen(false);
+      setDraftQty(1);
     }
     if (onUpdate && inCart) {
       if (next === 'price' && amountInput) {
@@ -96,6 +99,7 @@ export default function ItemPurchaseControls({
     e?.stopPropagation?.();
     if (busy) return;
     onAdd?.({ purchaseMethod: 'quantity', quantity: qty });
+    setDraftQty(1);
   };
 
   const addByPrice = (e) => {
@@ -234,7 +238,7 @@ export default function ItemPurchaseControls({
 
   const showCompactPrice = inCart
     ? activeMethod === 'price'
-    : (isPriceOnly && priceDraftOpen)
+    : isPriceOnly
       || (showToggle && activeMethod === 'price' && priceDraftOpen);
 
   const showCompactQtyDraft = !inCart && showToggle && activeMethod === 'quantity' && !menuOpen;
@@ -244,7 +248,7 @@ export default function ItemPurchaseControls({
     && !menuOpen
     && !priceDraftOpen
     && !showCompactQtyDraft
-    && !(isPriceOnly && priceDraftOpen)
+    && !isPriceOnly
     && !(showToggle && activeMethod === 'price');
 
   return (
@@ -263,18 +267,38 @@ export default function ItemPurchaseControls({
       )}
 
       {showCompactQtyDraft && (
-        <div className="item-purchase__qty item-purchase__qty--draft">
-          <button type="button" className="item-purchase__qty-btn" disabled aria-hidden>
-            <Minus size={16} />
-          </button>
-          <span className="item-purchase__qty-value">0</span>
+        <div className="item-purchase__draft-row">
+          <div className="item-purchase__qty item-purchase__qty--draft">
+            <button
+              type="button"
+              className="item-purchase__qty-btn"
+              disabled={busy || draftQty <= 1}
+              onClick={(e) => { e.stopPropagation(); setDraftQty((q) => Math.max(1, q - 1)); }}
+            >
+              <Minus size={16} />
+            </button>
+            <span className="item-purchase__qty-value">{draftQty}</span>
+            <button
+              type="button"
+              className="item-purchase__qty-btn"
+              disabled={busy || draftQty >= 99}
+              onClick={(e) => { e.stopPropagation(); setDraftQty((q) => Math.min(99, q + 1)); }}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
           <button
             type="button"
-            className="item-purchase__qty-btn"
+            className="item-purchase__confirm"
             disabled={busy}
-            onClick={(e) => addByQty(e, 1)}
+            onClick={(e) => addByQty(e, draftQty)}
           >
-            <Plus size={16} />
+            {busy ? <Loader2 size={16} className="animate-spin" /> : (
+              <>
+                <Plus size={14} strokeWidth={2.5} />
+                <span className="item-purchase__add-label">أضف</span>
+              </>
+            )}
           </button>
         </div>
       )}

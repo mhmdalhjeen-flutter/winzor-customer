@@ -1,51 +1,26 @@
 import React from 'react';
 import { Eye, ImageOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import useCartSummary from '../../hooks/useCartSummary';
-import useCartMutations from '../../hooks/useCartMutations';
-import { findCartRow } from '../../utils/cartHelpers';
-import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../../utils/purchaseMode';
 import { resolveSavedItemType } from '../../utils/savedItems';
 import { resolveProductImage, resolveOfferImage, cloudinarySrcSet } from '../../utils/mediaUrl';
 import { formatPriceWithUnit } from '../../utils/currency';
 import OfferPriceDisplay from '../OfferPriceDisplay';
-import ItemPurchaseControls from '../purchase/ItemPurchaseControls';
+import QuickPurchaseControl from '../purchase/QuickPurchaseControl';
 import '../../styles/savedItems.css';
 
 export default function SavedItemCard({ item }) {
   const navigate = useNavigate();
-  const { data: cartStats } = useCartSummary();
-  const { addToCart, updateLine } = useCartMutations();
 
   const itemType = resolveSavedItemType(item);
   const isOffer = itemType === 'offer';
   const detailPath = isOffer ? `/offer/${item._id}` : `/product/${item._id}`;
   const title = isOffer ? item.title : item.name;
-
-  const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
   const cartItemType = isOffer ? 'offer' : 'product';
-  const qtyRow = findCartRow(cartStats, item._id, cartItemType, 'quantity');
-  const priceRow = findCartRow(cartStats, item._id, cartItemType, 'price');
-  const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
 
   const imageSrc = isOffer
     ? resolveOfferImage(item, { width: 240 })
     : resolveProductImage(item, { width: 240 });
   const imageSrcSet = cloudinarySrcSet(item?.image, [240, 480]);
-
-  const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
-    addToCart({ item, itemType: cartItemType, quantity, purchaseMethod, requestedAmount });
-  };
-
-  const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
-    updateLine({
-      itemId: item._id,
-      itemType: cartItemType,
-      quantity: quantity ?? 0,
-      purchaseMethod,
-      requestedAmount,
-    });
-  };
 
   return (
     <article
@@ -80,17 +55,7 @@ export default function SavedItemCard({ item }) {
         )}
 
         <div className="saved-item-card__actions" onClick={(e) => e.stopPropagation()}>
-          <ItemPurchaseControls
-            item={item}
-            itemType={cartItemType}
-            currency={item?.currency}
-            compact
-            currentQty={qtyRow?.quantity || 0}
-            currentAmount={priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0}
-            currentMethod={activeMethod}
-            onAdd={handleAdd}
-            onUpdate={handleUpdate}
-          />
+          <QuickPurchaseControl item={item} itemType={cartItemType} />
           <button
             type="button"
             className="saved-item-card__details"
