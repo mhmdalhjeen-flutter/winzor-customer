@@ -109,7 +109,12 @@
 
 #cr-payment-title,
 #cr-delivery-title,
-#cr-submit-section {
+#cr-submit-section,
+#dc-invoice-title,
+#dc-payment-title,
+#dc-address-title,
+#dc-phone-title,
+#dc-submit-section {
   scroll-margin-top: calc(var(--app-header-height, 3.75rem) + 16px);
 }
 

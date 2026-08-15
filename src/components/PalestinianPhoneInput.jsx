@@ -46,9 +46,9 @@ export default function PalestinianPhoneInput({
 
   const inputPadding = (() => {
     if (Icon && variant === 'auth') {
-      return showCarrierBadge ? 'pr-12 pl-[5.75rem]' : 'pr-12 pl-4';
+      return showCarrierBadge ? 'pr-12 pl-[7rem]' : 'pr-12 pl-4';
     }
-    return showCarrierBadge ? 'px-4 pl-[5.75rem]' : 'px-4';
+    return showCarrierBadge ? 'px-4 pl-[7rem] pr-4' : 'px-4';
   })();
 
   return (
@@ -79,7 +79,7 @@ export default function PalestinianPhoneInput({
         />
         {showCarrierBadge && (
           <span
-            className={`pointer-events-none absolute left-3 top-1/2 z-[1] max-w-[5.25rem] -translate-y-1/2 truncate text-[10px] font-black px-2 py-0.5 rounded-full ${theme.badge}`}
+            className={`pointer-events-none absolute left-2 top-1/2 z-[1] -translate-y-1/2 text-[9px] font-black px-1.5 py-0.5 rounded-full whitespace-nowrap ${theme.badge}`}
           >
             {carrier === 'jawwal' ? 'جوال' : 'وطنية'}
           </span>

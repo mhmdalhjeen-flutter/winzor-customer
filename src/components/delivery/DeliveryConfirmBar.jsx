@@ -1,14 +1,16 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Truck } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useDeliverySession } from '../../context/DeliverySessionContext';
-import { formatPrice } from '../../utils/currency';
+import DeliveryCompanyLogo from './DeliveryCompanyLogo';
+import MultiStoreInfoModal from './MultiStoreInfoModal';
 import '../../styles/deliveryBar.css';
 
 function DeliveryConfirmBar({ hidden = false }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { showConfirmBar, session, confirmedOrderCount, feeBreakdown, storeCount } = useDeliverySession();
+  const { showConfirmBar, session } = useDeliverySession();
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const onDeliveryPage = location.pathname.startsWith('/delivery');
   const onCheckoutPage = location.pathname.startsWith('/checkout');
@@ -20,35 +22,49 @@ function DeliveryConfirmBar({ hidden = false }) {
 
   if (!show) return null;
 
-  const companyName = session?.company?.nameAr || session?.company?.name || 'التوصيل';
+  const companyName = session?.company?.nameAr || session?.company?.name || 'شركة التوصيل';
 
   return (
-    <button
-      type="button"
-      className="delivery-confirm-bar"
-      onClick={() => navigate('/delivery/confirm')}
-      aria-label="تأكيد التوصيل"
-    >
-      <span className="delivery-confirm-bar__icon-wrap">
-        <Truck size={20} strokeWidth={2.2} />
-      </span>
-      <span className="delivery-confirm-bar__text">
-        <strong className="delivery-confirm-bar__title">تأكيد التوصيل</strong>
-        <span className="delivery-confirm-bar__lines">
-          <span className="delivery-confirm-bar__line">
-            {companyName}
-            {storeCount > 0 ? ` · ${storeCount} متجر` : ''}
-          </span>
-          <span className="delivery-confirm-bar__line">
-            عدد الطلبات: <strong>{confirmedOrderCount}</strong>
-          </span>
-          <span className="delivery-confirm-bar__line delivery-confirm-bar__line--total">
-            رسوم التوصيل: <strong>{formatPrice(feeBreakdown.total, feeBreakdown.currency)}</strong>
-          </span>
-        </span>
-      </span>
-      <span className="delivery-confirm-bar__chevron" aria-hidden>‹</span>
-    </button>
+    <>
+      <div className="delivery-confirm-bar-wrap">
+        <div className="delivery-confirm-bar-card">
+          <button
+            type="button"
+            className="delivery-confirm-bar"
+            onClick={() => navigate('/delivery/confirm')}
+            aria-label="إتمام طلب الدلفري"
+          >
+            <DeliveryCompanyLogo company={session?.company} size="md" />
+            <span className="delivery-confirm-bar__text">
+              <strong className="delivery-confirm-bar__title">إتمام طلب الدلفري</strong>
+              <span className="delivery-confirm-bar__company">{companyName}</span>
+            </span>
+            <span className="delivery-confirm-bar__chevron" aria-hidden>
+              <ChevronLeft size={18} strokeWidth={2.5} />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="delivery-confirm-bar__info"
+            onClick={(e) => {
+              e.stopPropagation();
+              setInfoOpen(true);
+            }}
+            aria-label="معلومات الطلب من عدة متاجر"
+          >
+            <span className="delivery-confirm-bar__info-dot" aria-hidden />
+            <span className="delivery-confirm-bar__info-text">
+              يمكنك طلب من عدة متاجر مع سائق واحد ...
+              {' '}
+              <em>المزيد ›</em>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <MultiStoreInfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
+    </>
   );
 }
 

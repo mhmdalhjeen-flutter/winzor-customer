@@ -37,3 +37,11 @@ export const CHECKOUT_SCROLL_TARGETS = {
   delivery: 'cr-delivery-title',
   submit: 'cr-submit-section',
 };
+
+export const DELIVERY_SCROLL_TARGETS = {
+  invoice: 'dc-invoice-title',
+  payment: 'dc-payment-title',
+  address: 'dc-address-title',
+  phone: 'dc-phone-title',
+  submit: 'dc-submit-section',
+};

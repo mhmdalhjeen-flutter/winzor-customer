@@ -49,6 +49,7 @@ export default function CheckoutPaymentOptions({
   onSelect,
   onEditDigital,
   errors = {},
+  titleId = 'cr-payment-title',
 }) {
   const options = PAYMENT_METHOD_OPTIONS.filter((option) => {
     if (!option.available) return false;
@@ -59,8 +60,8 @@ export default function CheckoutPaymentOptions({
 
   if (loading && !options.length) {
     return (
-      <section className="cr-section" aria-labelledby="cr-payment-title">
-        <h2 id="cr-payment-title" className="cr-section__title">اختر طريقة الدفع</h2>
+      <section className="cr-section" aria-labelledby={titleId}>
+        <h2 id={titleId} className="cr-section__title">اختر طريقة الدفع</h2>
         <div className="cr-option-skeletons" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="cr-option-skeleton" aria-hidden />
@@ -72,16 +73,16 @@ export default function CheckoutPaymentOptions({
 
   if (!options.length) {
     return (
-      <section className="cr-section" aria-labelledby="cr-payment-title">
-        <h2 id="cr-payment-title" className="cr-section__title">اختر طريقة الدفع</h2>
+      <section className="cr-section" aria-labelledby={titleId}>
+        <h2 id={titleId} className="cr-section__title">اختر طريقة الدفع</h2>
         <p className="cr-empty-note">لا توجد طرق دفع متاحة لدى المتجر حالياً.</p>
       </section>
     );
   }
 
   return (
-    <section className="cr-section cr-section--payment" aria-labelledby="cr-payment-title">
-      <h2 id="cr-payment-title" className="cr-section__title">اختر طريقة الدفع</h2>
+    <section className="cr-section cr-section--payment" aria-labelledby={titleId}>
+      <h2 id={titleId} className="cr-section__title">اختر طريقة الدفع</h2>
 
       <div className="cr-options" role="radiogroup" aria-label="طريقة الدفع">
         {options.map((option) => {

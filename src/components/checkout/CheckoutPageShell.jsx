@@ -20,6 +20,7 @@ export default function CheckoutPageShell({
   aboveBottomNav = true,
   loading = false,
   error = null,
+  showStepIndicator = true,
 }) {
   const navigate = useNavigate();
 
@@ -59,11 +60,13 @@ export default function CheckoutPageShell({
         </div>
       </header>
 
-      <CheckoutStepIndicator
-        currentStep={currentStep}
-        steps={steps || undefined}
-        variant={stepVariant}
-      />
+      {showStepIndicator && (
+        <CheckoutStepIndicator
+          currentStep={currentStep}
+          steps={steps || undefined}
+          variant={stepVariant}
+        />
+      )}
 
       {loading && (
         <div className="checkout-page__loading" role="status" aria-live="polite">

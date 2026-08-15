@@ -694,3 +694,356 @@
   color: #475569;
   border: 1px solid #e2e8f0;
 }
+
+/* ===== Delivery Confirm Page (premium guided flow) ===== */
+
+.checkout-page--delivery-confirm .checkout-page__head {
+  scroll-margin-top: calc(var(--app-header-height, 3.75rem) + 8px);
+}
+
+.dc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dc-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 8px 12px 20px;
+}
+
+.dc-hero__name {
+  margin: 0;
+  font-family: Cairo, Tajawal, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #1c1917;
+  letter-spacing: -0.02em;
+}
+
+.dc-hero__stores {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #78716c;
+}
+
+.dc-invoice-section {
+  margin-bottom: 20px;
+}
+
+.dc-invoice-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 55%, #fff7ed 100%);
+  border: 1px solid rgba(217, 119, 6, 0.18);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+.dc-invoice-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.dc-invoice-card__row span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #57534e;
+}
+
+.dc-invoice-card__row strong {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #b45309;
+  letter-spacing: -0.02em;
+}
+
+.dc-invoice-card__review {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: #2563eb;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dc-invoice-card__review:active {
+  opacity: 0.75;
+}
+
+.dc-section .cr-section__title {
+  font-size: 1rem;
+}
+
+.dc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dc-field__textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #e7e5e4;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1c1917;
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 88px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.dc-field__textarea:focus {
+  outline: none;
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
+}
+
+.dc-field__textarea--error {
+  border-color: #ef4444;
+}
+
+.dc-field__textarea::placeholder {
+  color: #a8a29e;
+  font-weight: 600;
+}
+
+.dc-field__error {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.dc-field__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #78716c;
+  cursor: pointer;
+}
+
+.dc-field__check input {
+  accent-color: #d97706;
+}
+
+.dc-note-section {
+  margin-bottom: 12px;
+}
+
+.dc-note-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px dashed #d6d3d1;
+  border-radius: 12px;
+  background: #fafaf9;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: #57534e;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.dc-note-toggle:active {
+  background: #f5f5f4;
+  border-color: #d97706;
+  color: #b45309;
+}
+
+.dc-note-panel {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fafaf9;
+  border: 1px solid #e7e5e4;
+  animation: cr-fade-in 0.25s ease both;
+}
+
+.dc-note-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #57534e;
+}
+
+.dc-note-panel__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #78716c;
+  cursor: pointer;
+}
+
+.dc-submit-anchor {
+  scroll-margin-top: calc(var(--app-header-height, 3.75rem) + 16px);
+  padding-bottom: 8px;
+}
+
+.delivery-page__cancel {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #a8a29e;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Modals */
+.dc-modal-btn-full {
+  width: 100%;
+}
+
+.dc-multi-store-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 8px 4px 4px;
+}
+
+.dc-multi-store-modal__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dc-multi-store-modal p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #44403c;
+  line-height: 1.7;
+}
+
+.dc-invoice-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+}
+
+.dc-invoice-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #78716c;
+}
+
+.dc-invoice-modal__section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dc-invoice-modal__subtitle {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #78716c;
+  text-transform: none;
+}
+
+.dc-invoice-modal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dc-invoice-modal__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fafaf9;
+  border: 1px solid #f5f5f4;
+  font-size: 12px;
+  font-weight: 700;
+  color: #57534e;
+}
+
+.dc-invoice-modal__row strong {
+  font-size: 13px;
+  font-weight: 900;
+  color: #1c1917;
+  white-space: nowrap;
+}
+
+.dc-invoice-modal__row--main {
+  background: linear-gradient(135deg, #fffbeb, #ffffff);
+  border-color: rgba(217, 119, 6, 0.15);
+}
+
+.dc-invoice-modal__row--total {
+  background: #1c1917;
+  border-color: #1c1917;
+  color: #fafaf9;
+}
+
+.dc-invoice-modal__row--total strong {
+  color: #fcd34d;
+  font-size: 15px;
+}
+
+.dc-invoice-modal__sub {
+  margin: -2px 0 0;
+  padding-right: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #a8a29e;
+}
+
+.dc-invoice-modal__divider {
+  height: 1px;
+  background: #e7e5e4;
+}
+

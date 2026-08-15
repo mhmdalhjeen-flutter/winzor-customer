@@ -125,7 +125,7 @@ export function isDeliveryCashPayment(methodId) {
 
 export function createDefaultDeliveryPaymentDraft() {
   return {
-    paymentMethod: PAYMENT_METHODS.CASH_ON_DELIVERY,
+    paymentMethod: null,
     paymentNotes: '',
     transferProofUrl: '',
     transferProofPreview: '',
@@ -137,6 +137,10 @@ export function createDefaultDeliveryPaymentDraft() {
 }
 
 export function validateDeliveryPaymentDraft(draft, company) {
+  if (!draft?.paymentMethod) {
+    return { valid: false, message: 'يرجى اختيار طريقة الدفع' };
+  }
+
   const enabled = getCompanyEnabledPaymentMethods(company);
   if (!enabled.includes(draft.paymentMethod)) {
     return { valid: false, message: 'طريقة الدفع المختارة غير متاحة لشركة التوصيل' };

@@ -1,24 +1,209 @@
+/* Delivery floating bar + multi-store info chip */
+
+.delivery-confirm-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.delivery-confirm-bar-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid rgba(217, 119, 6, 0.22);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ffffff 0%, #fffbeb 55%, #fff7ed 100%);
+  box-shadow:
+    0 8px 22px rgba(15, 23, 42, 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.92) inset;
+  overflow: hidden;
+  animation: deliveryBarIn 0.18s ease-out;
+}
+
 .delivery-confirm-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding: 9px 11px;
-  border: 1px solid rgba(37, 99, 235, 0.16);
-  border-radius: 15px;
-  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #ecfdf5 100%);
-  box-shadow:
-    0 8px 24px rgba(15, 23, 42, 0.11),
-    0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
   cursor: pointer;
   font-family: inherit;
   text-align: right;
   direction: rtl;
-  animation: deliveryBarIn 0.18s ease-out;
 }
 
 .delivery-confirm-bar:active {
   transform: scale(0.985);
+}
+
+.delivery-confirm-bar__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.delivery-confirm-bar__title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #292524;
+  line-height: 1.25;
+}
+
+.delivery-confirm-bar__company {
+  font-size: 11px;
+  font-weight: 700;
+  color: #78716c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.delivery-confirm-bar__chevron {
+  flex-shrink: 0;
+  color: #d97706;
+  display: flex;
+  align-items: center;
+}
+
+.delivery-confirm-bar__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-top: 1px solid rgba(239, 68, 68, 0.12);
+  background: linear-gradient(135deg, #fffafa 0%, #fef2f2 100%);
+  cursor: pointer;
+  text-align: right;
+  font-family: inherit;
+  transition: background 0.15s, transform 0.12s;
+}
+
+.delivery-confirm-bar__info:active {
+  transform: scale(0.99);
+}
+
+.delivery-confirm-bar__info-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+}
+
+.delivery-confirm-bar__info-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: #b91c1c;
+  line-height: 1.45;
+}
+
+.delivery-confirm-bar__info-text em {
+  font-style: normal;
+  font-weight: 900;
+  color: #dc2626;
+}
+
+@media (min-width: 480px) {
+  .delivery-confirm-bar-card {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .delivery-confirm-bar {
+    flex: 1 1 58%;
+    min-width: 0;
+  }
+
+  .delivery-confirm-bar__info {
+    flex: 0 1 42%;
+    max-width: 11.5rem;
+    border-top: none;
+    border-right: 1px solid rgba(239, 68, 68, 0.12);
+    align-self: stretch;
+  }
+}
+
+.floating-action-bars--dual .delivery-confirm-bar-card {
+  flex-direction: column;
+}
+
+.floating-action-bars--dual .delivery-confirm-bar__info {
+  max-width: none;
+  border-right: none;
+  border-top: 1px solid rgba(239, 68, 68, 0.12);
+}
+
+.dc-company-logo {
+  flex-shrink: 0;
+  border-radius: 11px;
+  object-fit: cover;
+}
+
+.dc-company-logo--md {
+  width: 38px;
+  height: 38px;
+}
+
+.dc-company-logo--lg {
+  width: 56px;
+  height: 56px;
+}
+
+.dc-company-logo--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #d97706, #b45309);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(217, 119, 6, 0.28);
+}
+
+.floating-action-bars--dual .delivery-confirm-bar-wrap {
+  flex: 1.15 1 0;
+}
+
+.floating-action-bars--dual .cart-summary-bar {
+  flex: 0.85 1 0;
+}
+
+.floating-action-bars--multi .delivery-confirm-bar-wrap,
+.floating-action-bars--multi .cart-summary-bar {
+  flex: none;
+  width: 100%;
+}
+
+@media (max-width: 420px) {
+  .floating-action-bars--dual {
+    flex-direction: column;
+  }
+
+  .floating-action-bars--dual .delivery-confirm-bar-wrap,
+  .floating-action-bars--dual .cart-summary-bar {
+    flex: none;
+    width: 100%;
+  }
+
+  .delivery-confirm-bar-card {
+    flex-direction: column;
+  }
+
+  .delivery-confirm-bar__info {
+    max-width: none;
+    border-right: none;
+    border-top: 1px solid rgba(239, 68, 68, 0.12);
+  }
 }
 
 @keyframes deliveryBarIn {
@@ -30,89 +215,4 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.delivery-confirm-bar__icon-wrap {
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: #fff;
-  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.32);
-}
-
-.floating-action-bars--dual .delivery-confirm-bar__icon-wrap {
-  width: 34px;
-  height: 34px;
-}
-
-.delivery-confirm-bar__text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.delivery-confirm-bar__title {
-  font-size: 12px;
-  font-weight: 900;
-  color: #0f172a;
-  line-height: 1.2;
-}
-
-.floating-action-bars--dual .delivery-confirm-bar__title {
-  font-size: 11px;
-}
-
-.delivery-confirm-bar__lines {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.delivery-confirm-bar__line {
-  font-size: 10px;
-  font-weight: 700;
-  color: #64748b;
-  line-height: 1.35;
-}
-
-.floating-action-bars--dual .delivery-confirm-bar__line {
-  font-size: 9px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.delivery-confirm-bar__line strong {
-  font-weight: 900;
-  color: #334155;
-}
-
-.delivery-confirm-bar__line--total {
-  font-size: 11px;
-  margin-top: 1px;
-}
-
-.delivery-confirm-bar__line--total strong {
-  color: #2563eb;
-  font-size: 12px;
-}
-
-.delivery-confirm-bar__chevron {
-  flex-shrink: 0;
-  font-size: 20px;
-  font-weight: 900;
-  color: #2563eb;
-  line-height: 1;
-  transform: rotate(180deg);
-}
-
-.floating-action-bars--dual .delivery-confirm-bar__chevron {
-  display: none;
 }

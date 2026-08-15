@@ -357,9 +357,12 @@
 }
 
 .msg-image {
+  width: auto;
   max-width: 260px;
+  max-height: 280px;
   border-radius: 14px;
   display: block;
+  object-fit: contain;
   transition: transform 0.2s ease;
 }
 
@@ -957,6 +960,11 @@
 
   .msg {
     max-width: 88%;
+  }
+
+  .msg-image {
+    max-width: 210px;
+    max-height: 220px;
   }
 
   .chat-composer {
