@@ -45,7 +45,6 @@ import CheckoutPageShell from '../../components/checkout/CheckoutPageShell';
 import CheckoutFixedBar from '../../components/checkout/CheckoutFixedBar';
 import CheckoutBottomSheet from '../../components/checkout/CheckoutBottomSheet';
 import CheckoutResponsiveDialog from '../../components/checkout/CheckoutResponsiveDialog';
-import DeliveryInfoDialog from '../../components/checkout/DeliveryInfoDialog';
 import DeliveryCompanyPicker from '../../components/checkout/DeliveryCompanyPicker';
 import StoreOrderConfirmDialog from '../../components/checkout/StoreOrderConfirmDialog';
 import DigitalPaymentPanel from '../../components/checkout/DigitalPaymentPanel';
@@ -84,8 +83,6 @@ export default function OrderReview() {
     session,
     hasActiveSession,
     deliveryOrderCount,
-    shouldShowInfoDialog,
-    dismissInfoDialog,
     startSession,
     changeCompany,
     attachConfirmedOrder,
@@ -93,7 +90,6 @@ export default function OrderReview() {
 
   const [locationError, setLocationError] = useState(null);
   const [deliveryError, setDeliveryError] = useState(null);
-  const [deliveryInfoOpen, setDeliveryInfoOpen] = useState(false);
   const [companySheetOpen, setCompanySheetOpen] = useState(false);
   const [companyPickerMode, setCompanyPickerMode] = useState('select');
   const [digitalPaymentOpen, setDigitalPaymentOpen] = useState(false);
@@ -247,10 +243,6 @@ export default function OrderReview() {
   };
 
   const openDelfryFlow = () => {
-    if (shouldShowInfoDialog()) {
-      setDeliveryInfoOpen(true);
-      return;
-    }
     openCompanyPicker('select');
   };
 
@@ -283,12 +275,6 @@ export default function OrderReview() {
       applyDeliveryMethod(method);
       scrollToSubmit();
     }
-  };
-
-  const handleDeliveryInfoContinue = (dontShowAgain) => {
-    dismissInfoDialog(dontShowAgain);
-    setDeliveryInfoOpen(false);
-    openCompanyPicker('select');
   };
 
   const handlePaymentSelect = (method) => {
@@ -829,12 +815,6 @@ export default function OrderReview() {
           <p className="cr-field-error" role="alert">{locationError}</p>
         )}
       </CheckoutResponsiveDialog>
-
-      <DeliveryInfoDialog
-        open={deliveryInfoOpen}
-        onContinue={handleDeliveryInfoContinue}
-        onCancel={() => setDeliveryInfoOpen(false)}
-      />
 
       <StoreOrderConfirmDialog
         open={orderConfirmOpen}
