@@ -14,6 +14,7 @@ import {
   DELIVERY_METHODS,
   PAYMENT_METHODS,
   getPaymentMethodLabel,
+  getReceivingMethodNote,
 } from '../../utils/checkoutConstants';
 import {
   submitStoreOrder,
@@ -39,7 +40,6 @@ import {
   validatePaymentDraft,
 } from '../../utils/storePaymentHelpers';
 import { queryKeys } from '../../lib/queryClient';
-import { getDeliveryCompanyById } from '../../utils/deliveryCompanies';
 import useStorePaymentConfig from '../../hooks/useStorePaymentConfig';
 import CheckoutPageShell from '../../components/checkout/CheckoutPageShell';
 import CheckoutFixedBar from '../../components/checkout/CheckoutFixedBar';
@@ -57,6 +57,11 @@ import CheckoutReviewSummary, {
   isCheckoutDeliveryComplete,
 } from '../../components/checkout/review/CheckoutReviewSummary';
 import { CHECKOUT_REVIEW_STEPS } from '../../components/checkout/CheckoutStepIndicator';
+import StoreDeliveryNote from '../../components/checkout/review/StoreDeliveryNote';
+import {
+  scrollToCheckoutTarget,
+  CHECKOUT_SCROLL_TARGETS,
+} from '../../utils/checkoutScroll';
 import '../../styles/checkout.css';
 import '../../styles/checkoutReview.css';
 
@@ -66,11 +71,6 @@ const FLEXIBLE_PAYMENT_IDS = [
 ];
 
 const ADDRESS_PLACEHOLDER = 'اكتب العنوان أو أي ملاحظة للمتجر ليسهل التوصيل';
-
-function smoothScrollToRef(ref) {
-  if (!ref?.current) return;
-  ref.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
 
 export default function OrderReview() {
   const { storeId } = useParams();
@@ -106,9 +106,7 @@ export default function OrderReview() {
   const [orderConfirmOpen, setOrderConfirmOpen] = useState(false);
   const submitLockRef = useRef(false);
   const submittedRef = useRef(false);
-  const paymentSectionRef = useRef(null);
-  const deliverySectionRef = useRef(null);
-  const submitSectionRef = useRef(null);
+  const initialScrollDoneRef = useRef(false);
 
   const isAllMode = storeId === 'all' || checkoutMode === 'all';
 
@@ -186,13 +184,24 @@ export default function OrderReview() {
     setPaymentDetailsSaved(false);
   }, [primaryStoreId, updateDraft]);
 
+  const scrollToPayment = useCallback(() => {
+    scrollToCheckoutTarget(CHECKOUT_SCROLL_TARGETS.payment);
+  }, []);
+
   const scrollToDelivery = useCallback(() => {
-    setTimeout(() => smoothScrollToRef(deliverySectionRef), 120);
+    scrollToCheckoutTarget(CHECKOUT_SCROLL_TARGETS.delivery);
   }, []);
 
   const scrollToSubmit = useCallback(() => {
-    setTimeout(() => smoothScrollToRef(submitSectionRef), 120);
+    scrollToCheckoutTarget(CHECKOUT_SCROLL_TARGETS.submit);
   }, []);
+
+  // Guide the customer to payment when the page first loads with cart data.
+  useEffect(() => {
+    if (isLoading || !containers.length || initialScrollDoneRef.current) return;
+    initialScrollDoneRef.current = true;
+    window.setTimeout(scrollToPayment, 280);
+  }, [isLoading, containers.length, scrollToPayment]);
 
   const handleDraftChange = useCallback((patch) => {
     updateDraft(primaryStoreId, patch);
@@ -232,22 +241,12 @@ export default function OrderReview() {
     applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
     setCompanySheetOpen(false);
     setDeliveryError(null);
-    scrollToSubmit();
+    if (companyPickerMode === 'select') {
+      scrollToSubmit();
+    }
   };
 
-  const beginDeliverySelection = () => {
-    if (hasActiveSession) {
-      applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
-      return;
-    }
-
-    const remembered = getDeliveryCompanyById(getDefaultDeliveryCompanyId());
-    if (remembered) {
-      startSession(remembered);
-      applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
-      return;
-    }
-
+  const openDelfryFlow = () => {
     if (shouldShowInfoDialog()) {
       setDeliveryInfoOpen(true);
       return;
@@ -256,38 +255,32 @@ export default function OrderReview() {
   };
 
   const handleDeliverySelect = (method) => {
-    if (method === DELIVERY_METHODS.DELIVERY) {
-      applyDeliveryMethod(method);
-
-      if (hasActiveSession) {
-        scrollToSubmit();
-        return;
+    if (method === DELIVERY_METHODS.NEARBY) {
+      if (draft.deliveryMethod !== DELIVERY_METHODS.NEARBY) {
+        updateDraft(primaryStoreId, { deliveryMethod: null });
       }
-
-      const remembered = getDeliveryCompanyById(getDefaultDeliveryCompanyId());
-      if (remembered) {
-        startSession(remembered);
-        scrollToSubmit();
-        return;
-      }
-
-      beginDeliverySelection();
+      setAddressDraft(
+        draft.deliveryMethod === DELIVERY_METHODS.NEARBY
+          ? (draft.locationDetails || '')
+          : '',
+      );
+      setLocationError(null);
+      setAddressDialogOpen(true);
       return;
     }
 
-    applyDeliveryMethod(method);
-
-    if (method === DELIVERY_METHODS.NEARBY) {
-      if (!draft.locationDetails?.trim()) {
-        setAddressDraft('');
-        setAddressDialogOpen(true);
-      } else {
-        scrollToSubmit();
+    if (method === DELIVERY_METHODS.DELIVERY) {
+      if (draft.deliveryMethod === DELIVERY_METHODS.DELIVERY && hasActiveSession) {
+        openCompanyPicker('change');
+        return;
       }
+      updateDraft(primaryStoreId, { deliveryMethod: null });
+      openDelfryFlow();
       return;
     }
 
     if (method === DELIVERY_METHODS.PICKUP) {
+      applyDeliveryMethod(method);
       scrollToSubmit();
     }
   };
@@ -295,15 +288,6 @@ export default function OrderReview() {
   const handleDeliveryInfoContinue = (dontShowAgain) => {
     dismissInfoDialog(dontShowAgain);
     setDeliveryInfoOpen(false);
-
-    const remembered = getDeliveryCompanyById(getDefaultDeliveryCompanyId());
-    if (remembered) {
-      startSession(remembered);
-      applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
-      scrollToSubmit();
-      return;
-    }
-
     openCompanyPicker('select');
   };
 
@@ -344,18 +328,31 @@ export default function OrderReview() {
       toast(msg, 'error');
       return;
     }
-    handleDraftChange({ locationDetails: trimmed });
+    updateDraft(primaryStoreId, {
+      deliveryMethod: DELIVERY_METHODS.NEARBY,
+      locationDetails: trimmed,
+    });
     setLocationError(null);
+    setSubmitError(null);
     setAddressDialogOpen(false);
     scrollToSubmit();
   };
+
+  const handleAddressDialogClose = () => {
+    setAddressDialogOpen(false);
+    setLocationError(null);
+  };
+
+  const nearbyStoreNote = store
+    ? getReceivingMethodNote(store, 'freeNearbyDelivery')
+    : '';
 
   const validateBeforeSubmit = () => {
     if (!draft.paymentMethod) {
       const msg = 'يرجى اختيار طريقة الدفع';
       setSubmitError(msg);
       toast(msg, 'error');
-      smoothScrollToRef(paymentSectionRef);
+      scrollToCheckoutTarget(CHECKOUT_SCROLL_TARGETS.payment);
       return false;
     }
 
@@ -363,7 +360,7 @@ export default function OrderReview() {
       const msg = 'يرجى اختيار طريقة التوصيل';
       setSubmitError(msg);
       toast(msg, 'error');
-      smoothScrollToRef(deliverySectionRef);
+      scrollToCheckoutTarget(CHECKOUT_SCROLL_TARGETS.delivery);
       return false;
     }
 
@@ -665,8 +662,7 @@ export default function OrderReview() {
               grandTotal={grandTotal}
             />
 
-            <div ref={paymentSectionRef}>
-              <CheckoutPaymentOptions
+            <CheckoutPaymentOptions
                 value={draft.paymentMethod}
                 enabledMethods={enabledPaymentMethods}
                 disableDigital={isAllMode}
@@ -678,10 +674,8 @@ export default function OrderReview() {
                 onEditDigital={() => setDigitalPaymentOpen(true)}
                 errors={validationErrors}
               />
-            </div>
 
-            <div ref={deliverySectionRef}>
-              <CheckoutDeliveryOptions
+            <CheckoutDeliveryOptions
                 value={draft.deliveryMethod}
                 store={isAllMode ? null : store}
                 draft={draft}
@@ -694,10 +688,8 @@ export default function OrderReview() {
                   setAddressDraft(draft.locationDetails || '');
                   setAddressDialogOpen(true);
                 }}
-                onSelectCompany={beginDeliverySelection}
                 onChangeCompany={() => openCompanyPicker('change')}
               />
-            </div>
 
             <section className="cr-section cr-notes-section">
               <h2 className="cr-section__title">
@@ -716,7 +708,7 @@ export default function OrderReview() {
               </label>
             </section>
 
-            <div ref={submitSectionRef} className="checkout-review-submit-mobile">
+            <div id={CHECKOUT_SCROLL_TARGETS.submit} className="checkout-review-submit-mobile">
               <CheckoutReviewSummary
                 containers={containers}
                 grandTotal={grandTotal}
@@ -799,14 +791,14 @@ export default function OrderReview() {
 
       <CheckoutResponsiveDialog
         open={addressDialogOpen}
-        title="تفاصيل التوصيل"
-        onClose={() => setAddressDialogOpen(false)}
+        title="توصيل مجاني"
+        onClose={handleAddressDialogClose}
         footer={(
           <>
             <button
               type="button"
               className="cr-dialog__btn cr-dialog__btn--ghost"
-              onClick={() => setAddressDialogOpen(false)}
+              onClick={handleAddressDialogClose}
             >
               إلغاء
             </button>
@@ -820,7 +812,11 @@ export default function OrderReview() {
           </>
         )}
       >
+        {nearbyStoreNote && (
+          <StoreDeliveryNote note={nearbyStoreNote} className="cr-store-note--modal" />
+        )}
         <label className="cr-address-field">
+          <span className="cr-address-field__label">ملاحظة التوصيل</span>
           <textarea
             value={addressDraft}
             onChange={(e) => setAddressDraft(e.target.value)}
@@ -829,6 +825,9 @@ export default function OrderReview() {
             autoFocus
           />
         </label>
+        {locationError && (
+          <p className="cr-field-error" role="alert">{locationError}</p>
+        )}
       </CheckoutResponsiveDialog>
 
       <DeliveryInfoDialog

@@ -23,6 +23,7 @@ const ChatConversation = () => {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
+  const sendInFlightRef = useRef(false);
 
   const fetchMessages = async () => {
     try {
@@ -64,7 +65,8 @@ const ChatConversation = () => {
   const send = async (e) => {
     e.preventDefault();
     const value = text.trim();
-    if (!value || sending) return;
+    if (!value || sending || sendInFlightRef.current) return;
+    sendInFlightRef.current = true;
     setSending(true);
     try {
       const { data } = await axios.post(`/chats/${convId}`, { text: value });
@@ -73,6 +75,7 @@ const ChatConversation = () => {
     } catch (err) {
       alert(err.response?.data?.message || 'تعذّر إرسال الرسالة');
     } finally {
+      sendInFlightRef.current = false;
       setSending(false);
     }
   };

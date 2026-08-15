@@ -149,6 +149,7 @@ export default function Chats() {
   const cameraInputRef = useRef(null);
   const composerRef = useRef(null);
   const chatContextHandledRef = useRef(null);
+  const sendInFlightRef = useRef(false);
 
   const syncComposerHeight = useCallback(() => {
     const el = composerRef.current;
@@ -325,7 +326,8 @@ export default function Chats() {
   };
 
   const sendMessage = async () => {
-    if ((!text.trim() && !imageFile) || !activeConv || sending) return;
+    if ((!text.trim() && !imageFile) || !activeConv || sending || sendInFlightRef.current) return;
+    sendInFlightRef.current = true;
     setSending(true);
     const optimistic = {
       _id: `tmp-${Date.now()}`,
@@ -368,6 +370,7 @@ export default function Chats() {
       setReplyTo(sentReply);
       alert(err.response?.data?.message || 'تعذّر الإرسال');
     } finally {
+      sendInFlightRef.current = false;
       setSending(false);
     }
   };

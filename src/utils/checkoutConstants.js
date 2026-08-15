@@ -36,6 +36,7 @@ export const DELIVERY_METHOD_OPTIONS = [
     requiresLocation: false,
     available: true,
     storeControlled: false,
+    receivingKey: 'delfryDelivery',
   },
 ];
 

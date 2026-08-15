@@ -7,6 +7,7 @@ import {
   getDeliveryMethodOptionsForStore,
   DELIVERY_METHOD_OPTIONS,
 } from '../../../utils/checkoutConstants';
+import StoreDeliveryNote from './StoreDeliveryNote';
 
 const ICONS = {
   [DELIVERY_METHODS.NEARBY]: MapPin,
@@ -34,7 +35,6 @@ export default function CheckoutDeliveryOptions({
   deliveryError = null,
   onSelect,
   onEditAddress,
-  onSelectCompany,
   onChangeCompany,
 }) {
   const options = store
@@ -43,7 +43,7 @@ export default function CheckoutDeliveryOptions({
 
   if (!options.length) {
     return (
-      <section className="cr-section" aria-labelledby="cr-delivery-title">
+      <section className="cr-section cr-section--delivery" aria-labelledby="cr-delivery-title">
         <h2 id="cr-delivery-title" className="cr-section__title">اختر طريقة التوصيل</h2>
         <p className="cr-empty-note">لا توجد طرق توصيل متاحة لدى هذا المتجر حالياً.</p>
       </section>
@@ -51,6 +51,7 @@ export default function CheckoutDeliveryOptions({
   }
 
   const companyName = session?.company?.nameAr || session?.company?.name || '';
+  const delfrySelected = value === DELIVERY_METHODS.DELIVERY && hasActiveSession;
 
   return (
     <section className="cr-section cr-section--delivery" aria-labelledby="cr-delivery-title">
@@ -79,76 +80,54 @@ export default function CheckoutDeliveryOptions({
                 </span>
                 <span className="cr-option__text">
                   <span className="cr-option__label">{getDisplayLabel(option.id)}</span>
-                  {selected && storeNote && option.id !== DELIVERY_METHODS.DELIVERY && (
-                    <span className="cr-option__note">{storeNote}</span>
-                  )}
                 </span>
                 <span className="cr-option__indicator" aria-hidden>
                   {selected ? <Check size={16} strokeWidth={2.5} /> : <Circle size={16} strokeWidth={1.5} />}
                 </span>
               </button>
 
-              {selected && option.id === DELIVERY_METHODS.NEARBY && (
+              {storeNote && (
+                <StoreDeliveryNote note={storeNote} />
+              )}
+
+              {selected && option.id === DELIVERY_METHODS.NEARBY && draft.locationDetails?.trim() && (
                 <div className="cr-option-detail cr-option-detail--enter">
-                  {draft.locationDetails?.trim() ? (
-                    <div className="cr-summary">
-                      <div className="cr-summary__row cr-summary__row--stack">
-                        <span className="cr-summary__label">ملاحظة التوصيل</span>
-                        <span className="cr-summary__value cr-summary__value--multiline">
-                          {draft.locationDetails.trim()}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="cr-summary__edit"
-                        onClick={onEditAddress}
-                      >
-                        تعديل
-                      </button>
+                  <div className="cr-summary">
+                    <div className="cr-summary__row cr-summary__row--stack">
+                      <span className="cr-summary__label">ملاحظة التوصيل</span>
+                      <span className="cr-summary__value cr-summary__value--multiline cr-summary__value--customer">
+                        {draft.locationDetails.trim()}
+                      </span>
                     </div>
-                  ) : (
                     <button
                       type="button"
-                      className="cr-option-detail__action"
+                      className="cr-summary__edit"
                       onClick={onEditAddress}
                     >
-                      إضافة عنوان التوصيل
+                      تعديل
                     </button>
-                  )}
+                  </div>
                   {locationError && (
                     <p className="cr-field-error" role="alert">{locationError}</p>
                   )}
                 </div>
               )}
 
-              {selected && option.id === DELIVERY_METHODS.DELIVERY && (
+              {delfrySelected && option.id === DELIVERY_METHODS.DELIVERY && (
                 <div className="cr-option-detail cr-option-detail--enter">
-                  {storeNote && (
-                    <p className="cr-option__note cr-option__note--block">{storeNote}</p>
-                  )}
-                  {hasActiveSession && companyName ? (
-                    <div className="cr-summary">
-                      <div className="cr-summary__row">
-                        <span className="cr-summary__label">شركة التوصيل</span>
-                        <span className="cr-summary__value">{companyName}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="cr-summary__edit"
-                        onClick={onChangeCompany}
-                      >
-                        تغيير
-                      </button>
+                  <div className="cr-summary">
+                    <div className="cr-summary__row">
+                      <span className="cr-summary__label">شركة التوصيل</span>
+                      <span className="cr-summary__value">{companyName}</span>
                     </div>
-                  ) : (
                     <button
                       type="button"
-                      className="cr-option-detail__action"
-                      onClick={onSelectCompany}
+                      className="cr-summary__edit"
+                      onClick={onChangeCompany}
                     >
-                      اختر شركة التوصيل
+                      تغيير
                     </button>
-                  )}
+                  </div>
                   {deliveryError && (
                     <p className="cr-field-error" role="alert">{deliveryError}</p>
                   )}
