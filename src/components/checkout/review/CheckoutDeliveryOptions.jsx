@@ -6,6 +6,7 @@ import {
   DELIVERY_METHODS,
   getDeliveryMethodOptionsForStore,
   DELIVERY_METHOD_OPTIONS,
+  getReceivingMethodNote,
 } from '../../../utils/checkoutConstants';
 import StoreDeliveryNote from './StoreDeliveryNote';
 
@@ -23,6 +24,12 @@ const DISPLAY_LABELS = {
 
 function getDisplayLabel(methodId) {
   return DISPLAY_LABELS[methodId] || methodId;
+}
+
+function resolveStoreNote(store, option) {
+  if (option.storeNote) return option.storeNote;
+  if (!store || !option.receivingKey) return '';
+  return getReceivingMethodNote(store, option.receivingKey);
 }
 
 export default function CheckoutDeliveryOptions({
@@ -61,37 +68,38 @@ export default function CheckoutDeliveryOptions({
         {options.map((option) => {
           const Icon = ICONS[option.id] || MapPin;
           const selected = value === option.id;
-          const storeNote = option.storeNote || '';
+          const storeNote = resolveStoreNote(store, option);
 
           return (
-            <div key={option.id} className="cr-option-wrap">
+            <div
+              key={option.id}
+              className={[
+                'cr-delivery-card',
+                selected && 'cr-delivery-card--selected',
+              ].filter(Boolean).join(' ')}
+            >
               <button
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                className={[
-                  'cr-option',
-                  selected && 'cr-option--selected',
-                ].filter(Boolean).join(' ')}
+                className="cr-delivery-card__head"
                 onClick={() => onSelect(option.id)}
               >
-                <span className="cr-option__icon" aria-hidden>
+                <span className="cr-delivery-card__icon" aria-hidden>
                   <Icon size={18} strokeWidth={2} />
                 </span>
-                <span className="cr-option__text">
-                  <span className="cr-option__label">{getDisplayLabel(option.id)}</span>
-                </span>
-                <span className="cr-option__indicator" aria-hidden>
+                <span className="cr-delivery-card__label">{getDisplayLabel(option.id)}</span>
+                <span className="cr-delivery-card__indicator" aria-hidden>
                   {selected ? <Check size={16} strokeWidth={2.5} /> : <Circle size={16} strokeWidth={1.5} />}
                 </span>
               </button>
 
               {storeNote && (
-                <StoreDeliveryNote note={storeNote} />
+                <StoreDeliveryNote note={storeNote} className="cr-store-note--in-card" />
               )}
 
               {selected && option.id === DELIVERY_METHODS.NEARBY && draft.locationDetails?.trim() && (
-                <div className="cr-option-detail cr-option-detail--enter">
+                <div className="cr-delivery-card__customer cr-option-detail--enter">
                   <div className="cr-summary">
                     <div className="cr-summary__row cr-summary__row--stack">
                       <span className="cr-summary__label">ملاحظة التوصيل</span>
@@ -114,7 +122,7 @@ export default function CheckoutDeliveryOptions({
               )}
 
               {delfrySelected && option.id === DELIVERY_METHODS.DELIVERY && (
-                <div className="cr-option-detail cr-option-detail--enter">
+                <div className="cr-delivery-card__customer cr-option-detail--enter">
                   <div className="cr-summary">
                     <div className="cr-summary__row">
                       <span className="cr-summary__label">شركة التوصيل</span>
