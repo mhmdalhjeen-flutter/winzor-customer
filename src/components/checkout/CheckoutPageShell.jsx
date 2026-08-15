@@ -7,6 +7,10 @@ export default function CheckoutPageShell({
   title,
   subtitle,
   currentStep = 1,
+  steps = null,
+  stepVariant = 'default',
+  pageClassName = '',
+  titleClassName = '',
   backTo,
   onBack,
   children,
@@ -33,6 +37,7 @@ export default function CheckoutPageShell({
 
   const pageClass = [
     'checkout-page',
+    pageClassName,
     footerInline && 'checkout-page--footer-inline',
     !aboveBottomNav && 'checkout-page--no-bottom-nav',
   ].filter(Boolean).join(' ');
@@ -48,13 +53,17 @@ export default function CheckoutPageShell({
         >
           <ArrowRight size={20} strokeWidth={2.5} />
         </button>
-        <div className="checkout-page__titles">
+        <div className={`checkout-page__titles${titleClassName ? ` ${titleClassName}` : ''}`}>
           <h1>{title}</h1>
           {subtitle && <p>{subtitle}</p>}
         </div>
       </header>
 
-      <CheckoutStepIndicator currentStep={currentStep} />
+      <CheckoutStepIndicator
+        currentStep={currentStep}
+        steps={steps || undefined}
+        variant={stepVariant}
+      />
 
       {loading && (
         <div className="checkout-page__loading" role="status" aria-live="polite">

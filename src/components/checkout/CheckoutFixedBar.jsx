@@ -8,9 +8,10 @@ export default function CheckoutFixedBar({
   loading = false,
   icon: Icon = null,
   hint = null,
+  className = '',
 }) {
   return (
-    <div className="checkout-fixed-bar">
+    <div className={`checkout-fixed-bar${className ? ` ${className}` : ''}`}>
       {hint && <p className="checkout-fixed-bar__hint">{hint}</p>}
       <button
         type="button"
