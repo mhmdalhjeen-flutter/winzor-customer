@@ -169,6 +169,13 @@ export function getPaymentMethodStoreNote(store, paymentMethodId) {
 export function validatePaymentDraft(draft) {
   const method = draft.paymentMethod;
 
+  if (!method) {
+    return {
+      valid: false,
+      message: 'يرجى اختيار طريقة الدفع',
+    };
+  }
+
   if (isSimplePaymentMethod(method)) {
     return { valid: true };
   }

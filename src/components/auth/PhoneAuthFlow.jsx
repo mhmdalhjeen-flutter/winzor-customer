@@ -22,6 +22,8 @@ import { getAuthErrorMessage } from '../../utils/authValidation';
 import { getLocalPhoneError } from '../../utils/phoneValidation';
 import { getReferralCode, clearReferralSession } from '../../utils/referralStorage';
 import PalestinianPhoneInput from '../PalestinianPhoneInput';
+import { useLoginRateLimitCooldown } from '../../hooks/useLoginRateLimitCooldown';
+import LoginRateLimitBanner from './LoginRateLimitBanner';
 
 const RESEND_COOLDOWN_SEC = 60;
 
@@ -92,8 +94,15 @@ const PhoneAuthFlow = ({ onBack, onSuccess, busy: externalBusy = false }) => {
 
   const { login } = useAuth();
   const { toast } = useToast();
+  const {
+    isRateLimited,
+    formattedRemaining,
+    showRetryReady,
+    startFromError,
+    dismissRetryReady,
+  } = useLoginRateLimitCooldown();
   const referralCode = getReferralCode();
-  const busy = loading || externalBusy;
+  const busy = loading || externalBusy || isRateLimited;
 
   useEffect(() => {
     if (resendSeconds <= 0) return undefined;
@@ -217,6 +226,9 @@ const PhoneAuthFlow = ({ onBack, onSuccess, busy: externalBusy = false }) => {
 
   const handleLogin = async (e) => {
     e?.preventDefault();
+    if (isRateLimited) return;
+
+    dismissRetryReady();
     const validationError = validateLogin();
     if (validationError) {
       setError(validationError);
@@ -238,6 +250,10 @@ const PhoneAuthFlow = ({ onBack, onSuccess, busy: externalBusy = false }) => {
       toast(data.message || 'تم تسجيل الدخول بنجاح', 'success');
       onSuccess?.();
     } catch (err) {
+      if (err?.response?.status === 429) {
+        startFromError(err);
+        return;
+      }
       setError(getAuthErrorMessage(err, 'خطأ في تسجيل الدخول'));
     } finally {
       setLoading(false);
@@ -464,7 +480,13 @@ const PhoneAuthFlow = ({ onBack, onSuccess, busy: externalBusy = false }) => {
           disabled={busy}
           className="flex min-h-[48px] flex-[1.4] items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-emerald-600 to-emerald-500 text-sm font-black text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
         >
-          {loading ? <Loader2 size={18} className="animate-spin" /> : 'تسجيل الدخول'}
+          {loading ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : isRateLimited ? (
+            `انتظر ${formattedRemaining}`
+          ) : (
+            'تسجيل الدخول'
+          )}
         </button>
       </div>
     </form>
@@ -474,7 +496,13 @@ const PhoneAuthFlow = ({ onBack, onSuccess, busy: externalBusy = false }) => {
 
   return (
     <div className="space-y-3">
-      {error && (
+      <LoginRateLimitBanner
+        isRateLimited={isRateLimited}
+        formattedRemaining={formattedRemaining}
+        showRetryReady={showRetryReady}
+      />
+
+      {error && !isRateLimited && (
         <div
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-700"

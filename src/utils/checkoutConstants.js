@@ -129,9 +129,9 @@ export const PAYMENT_METHOD_OPTIONS = [
 export function createDefaultCheckoutDraft(customerNotes = '') {
   return {
     customerNotes,
-    deliveryMethod: DELIVERY_METHODS.NEARBY,
+    deliveryMethod: null,
     locationDetails: '',
-    paymentMethod: PAYMENT_METHODS.CASH_ON_DELIVERY,
+    paymentMethod: null,
     paymentNotes: '',
     transferProofUrl: '',
     transferProofPreview: '',

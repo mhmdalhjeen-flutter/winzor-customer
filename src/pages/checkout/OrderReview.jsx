@@ -14,7 +14,6 @@ import {
   DELIVERY_METHODS,
   PAYMENT_METHODS,
   getPaymentMethodLabel,
-  getEnabledDeliveryMethodIds,
 } from '../../utils/checkoutConstants';
 import {
   submitStoreOrder,
@@ -110,8 +109,6 @@ export default function OrderReview() {
   const paymentSectionRef = useRef(null);
   const deliverySectionRef = useRef(null);
   const submitSectionRef = useRef(null);
-  const prevPaymentCompleteRef = useRef(false);
-  const prevDeliveryCompleteRef = useRef(false);
 
   const isAllMode = storeId === 'all' || checkoutMode === 'all';
 
@@ -182,47 +179,20 @@ export default function OrderReview() {
     return 1;
   }, [deliveryComplete, paymentComplete, draft.paymentMethod]);
 
+  // Clear any stale auto-default selections when entering checkout review.
   useEffect(() => {
-    if (!enabledPaymentMethods.length) return;
-    if (!enabledPaymentMethods.includes(draft.paymentMethod)) {
-      updateDraft(primaryStoreId, { paymentMethod: enabledPaymentMethods[0] });
-      setPaymentDetailsSaved(isSimplePaymentMethod(enabledPaymentMethods[0]));
-    }
-  }, [enabledPaymentMethods, draft.paymentMethod, primaryStoreId, updateDraft]);
+    if (!primaryStoreId) return;
+    updateDraft(primaryStoreId, { paymentMethod: null, deliveryMethod: null });
+    setPaymentDetailsSaved(false);
+  }, [primaryStoreId, updateDraft]);
 
-  useEffect(() => {
-    if (isSimplePaymentMethod(draft.paymentMethod)) {
-      setPaymentDetailsSaved(true);
-    } else if (isDigitalPaymentMethod(draft.paymentMethod) && validatePaymentDraft(draft).valid) {
-      setPaymentDetailsSaved(true);
-    }
-  }, [draft.paymentMethod]);
+  const scrollToDelivery = useCallback(() => {
+    setTimeout(() => smoothScrollToRef(deliverySectionRef), 120);
+  }, []);
 
-  useEffect(() => {
-    if (!store || isAllMode) return;
-    const enabledIds = getEnabledDeliveryMethodIds(store);
-    if (!enabledIds.length) return;
-    if (!enabledIds.includes(draft.deliveryMethod)) {
-      updateDraft(primaryStoreId, {
-        deliveryMethod: enabledIds[0],
-        ...(enabledIds[0] !== DELIVERY_METHODS.NEARBY ? { locationDetails: draft.locationDetails } : {}),
-      });
-    }
-  }, [store, isAllMode, draft.deliveryMethod, draft.locationDetails, primaryStoreId, updateDraft]);
-
-  useEffect(() => {
-    if (paymentComplete && !prevPaymentCompleteRef.current) {
-      setTimeout(() => smoothScrollToRef(deliverySectionRef), 120);
-    }
-    prevPaymentCompleteRef.current = paymentComplete;
-  }, [paymentComplete]);
-
-  useEffect(() => {
-    if (deliveryComplete && !prevDeliveryCompleteRef.current) {
-      setTimeout(() => smoothScrollToRef(submitSectionRef), 120);
-    }
-    prevDeliveryCompleteRef.current = deliveryComplete;
-  }, [deliveryComplete]);
+  const scrollToSubmit = useCallback(() => {
+    setTimeout(() => smoothScrollToRef(submitSectionRef), 120);
+  }, []);
 
   const handleDraftChange = useCallback((patch) => {
     updateDraft(primaryStoreId, patch);
@@ -262,6 +232,7 @@ export default function OrderReview() {
     applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
     setCompanySheetOpen(false);
     setDeliveryError(null);
+    scrollToSubmit();
   };
 
   const beginDeliverySelection = () => {
@@ -287,15 +258,37 @@ export default function OrderReview() {
   const handleDeliverySelect = (method) => {
     if (method === DELIVERY_METHODS.DELIVERY) {
       applyDeliveryMethod(method);
+
+      if (hasActiveSession) {
+        scrollToSubmit();
+        return;
+      }
+
+      const remembered = getDeliveryCompanyById(getDefaultDeliveryCompanyId());
+      if (remembered) {
+        startSession(remembered);
+        scrollToSubmit();
+        return;
+      }
+
       beginDeliverySelection();
       return;
     }
 
     applyDeliveryMethod(method);
 
-    if (method === DELIVERY_METHODS.NEARBY && !draft.locationDetails?.trim()) {
-      setAddressDraft('');
-      setAddressDialogOpen(true);
+    if (method === DELIVERY_METHODS.NEARBY) {
+      if (!draft.locationDetails?.trim()) {
+        setAddressDraft('');
+        setAddressDialogOpen(true);
+      } else {
+        scrollToSubmit();
+      }
+      return;
+    }
+
+    if (method === DELIVERY_METHODS.PICKUP) {
+      scrollToSubmit();
     }
   };
 
@@ -307,6 +300,7 @@ export default function OrderReview() {
     if (remembered) {
       startSession(remembered);
       applyDeliveryMethod(DELIVERY_METHODS.DELIVERY);
+      scrollToSubmit();
       return;
     }
 
@@ -320,6 +314,7 @@ export default function OrderReview() {
 
     if (isSimplePaymentMethod(method)) {
       setPaymentDetailsSaved(true);
+      scrollToDelivery();
     } else if (isDigitalPaymentMethod(method)) {
       setPaymentDetailsSaved(false);
       setDigitalPaymentOpen(true);
@@ -338,6 +333,7 @@ export default function OrderReview() {
     setValidationErrors({});
     setPaymentDetailsSaved(true);
     setDigitalPaymentOpen(false);
+    scrollToDelivery();
   };
 
   const handleAddressSave = () => {
@@ -351,9 +347,26 @@ export default function OrderReview() {
     handleDraftChange({ locationDetails: trimmed });
     setLocationError(null);
     setAddressDialogOpen(false);
+    scrollToSubmit();
   };
 
   const validateBeforeSubmit = () => {
+    if (!draft.paymentMethod) {
+      const msg = 'يرجى اختيار طريقة الدفع';
+      setSubmitError(msg);
+      toast(msg, 'error');
+      smoothScrollToRef(paymentSectionRef);
+      return false;
+    }
+
+    if (!draft.deliveryMethod) {
+      const msg = 'يرجى اختيار طريقة التوصيل';
+      setSubmitError(msg);
+      toast(msg, 'error');
+      smoothScrollToRef(deliverySectionRef);
+      return false;
+    }
+
     if (
       draft.deliveryMethod === DELIVERY_METHODS.NEARBY
       && !draft.locationDetails?.trim()
@@ -615,8 +628,9 @@ export default function OrderReview() {
     ? 'تعذّر تحميل السلة. تحقق من الاتصال وحاول مجدداً.'
     : null;
 
-  const digitalPaymentTitle = getDisplayLabel(draft.paymentMethod)
-    || getPaymentMethodLabel(draft.paymentMethod);
+  const digitalPaymentTitle = draft.paymentMethod
+    ? (getDisplayLabel(draft.paymentMethod) || getPaymentMethodLabel(draft.paymentMethod))
+    : 'بيانات الدفع';
 
   return (
     <CheckoutPageShell

@@ -17,6 +17,8 @@ import { completePendingPwaAction } from '../pwa/pwaShortcutActions';
 import { completePendingGiftActivation } from '../utils/giftActivationFlow';
 import { registerPathWithRef, saveReferralCode } from '../utils/referralStorage';
 import { useAuthGate } from '../context/AuthGateContext';
+import { useLoginRateLimitCooldown } from '../hooks/useLoginRateLimitCooldown';
+import LoginRateLimitBanner from '../components/auth/LoginRateLimitBanner';
 
 function LoginLightField({
   icon: Icon,
@@ -69,6 +71,13 @@ const Login = () => {
   const { login } = useAuth();
   const { hasPendingAction } = useAuthGate();
   const { toast } = useToast();
+  const {
+    isRateLimited,
+    formattedRemaining,
+    showRetryReady,
+    startFromError,
+    dismissRetryReady,
+  } = useLoginRateLimitCooldown();
   const showGoogle = isGoogleAuthAvailable();
   const showFacebook = isFacebookAuthAvailable();
 
@@ -105,7 +114,10 @@ const Login = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (isRateLimited) return;
+
     setError('');
+    dismissRetryReady();
 
     const validationError = validateForm();
     if (validationError) {
@@ -127,6 +139,10 @@ const Login = () => {
       toast(data.message || 'تم تسجيل الدخول بنجاح', 'success');
       redirectByRole(data.user.role);
     } catch (err) {
+      if (err?.response?.status === 429) {
+        startFromError(err);
+        return;
+      }
       const message = getAuthErrorMessage(err, 'خطأ في تسجيل الدخول');
       setError(message);
       toast(message, 'error');
@@ -135,7 +151,7 @@ const Login = () => {
     }
   };
 
-  const busy = loading || socialLoading;
+  const busy = loading || socialLoading || isRateLimited;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#fff9f5] font-['Cairo'] text-gray-900" dir="rtl">
@@ -183,7 +199,13 @@ const Login = () => {
           className="rounded-[28px] border border-white/80 bg-white/75 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:p-7"
         >
           <div className="space-y-4">
-            {error && (
+            <LoginRateLimitBanner
+              isRateLimited={isRateLimited}
+              formattedRemaining={formattedRemaining}
+              showRetryReady={showRetryReady}
+            />
+
+            {error && !isRateLimited && (
               <div
                 role="alert"
                 className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700"
@@ -266,6 +288,7 @@ const Login = () => {
                         onChange={(e) => {
                           setPhone(e.target.value);
                           if (error) setError('');
+                          dismissRetryReady();
                         }}
                         disabled={busy}
                         required
@@ -282,6 +305,7 @@ const Login = () => {
                         onChange={(e) => {
                           setPassword(e.target.value);
                           if (error) setError('');
+                          dismissRetryReady();
                         }}
                         minLength={6}
                         autoComplete="current-password"
@@ -306,6 +330,8 @@ const Login = () => {
                     >
                       {loading ? (
                         <Loader2 className="animate-spin" size={20} />
+                      ) : isRateLimited ? (
+                        <>انتظر {formattedRemaining}</>
                       ) : (
                         <>
                           دخول
