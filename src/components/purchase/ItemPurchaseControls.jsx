@@ -45,7 +45,7 @@ export default function ItemPurchaseControls({
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuUp, setMenuUp] = useState(false);
   const [priceDraftOpen, setPriceDraftOpen] = useState(false);
-  const [draftQty, setDraftQty] = useState(1);
+  const [qtyPending, setQtyPending] = useState(false);
   const anchorRef = useRef(null);
 
   const activeMethod = showToggle ? method : (showPrice && !showQty ? 'price' : 'quantity');
@@ -72,6 +72,10 @@ export default function ItemPurchaseControls({
   }, [currentAmount]);
 
   useEffect(() => {
+    if (currentQty > 0) setQtyPending(false);
+  }, [currentQty]);
+
+  useEffect(() => {
     if (!menuOpen) return undefined;
     const onDoc = (event) => {
       if (anchorRef.current && !anchorRef.current.contains(event.target)) {
@@ -95,10 +99,12 @@ export default function ItemPurchaseControls({
     setMenuOpen(false);
     if (next === 'price') {
       setPriceDraftOpen(true);
-      setDraftQty(1);
     } else {
       setPriceDraftOpen(false);
-      setDraftQty(1);
+      if (!inCart && onAdd) {
+        setQtyPending(true);
+        onAdd({ purchaseMethod: 'quantity', quantity: 1 });
+      }
     }
     if (onUpdate && inCart) {
       if (next === 'price' && amountInput) {
@@ -112,8 +118,8 @@ export default function ItemPurchaseControls({
   const addByQty = (e, qty) => {
     e?.stopPropagation?.();
     if (busy) return;
+    setQtyPending(true);
     onAdd?.({ purchaseMethod: 'quantity', quantity: qty });
-    setDraftQty(1);
   };
 
   const addByPrice = (e) => {
@@ -158,15 +164,30 @@ export default function ItemPurchaseControls({
     }
   };
 
+  const showQtyCounter = inCart || qtyPending;
+  const qtyDisplay = inCart ? currentQty : 1;
+
   const currencyGlyph = formatPrice(0, currency).replace(/[\d.,\s]/g, '').trim() || '₪';
 
-  const renderQtyControls = () => (
+  const renderQtyControls = ({ displayQty = currentQty, pending = false } = {}) => (
     <div className="item-purchase__qty">
-      <button type="button" className="item-purchase__qty-btn" disabled={busy} onClick={(e) => changeQty(e, currentQty - 1)}>
+      <button
+        type="button"
+        className="item-purchase__qty-btn"
+        disabled={busy || pending || displayQty <= 0}
+        onClick={(e) => changeQty(e, displayQty - 1)}
+      >
         <Minus size={16} />
       </button>
-      <span className="item-purchase__qty-value">{busy ? <Loader2 size={14} className="animate-spin" /> : currentQty}</span>
-      <button type="button" className="item-purchase__qty-btn" disabled={busy || currentQty >= 99} onClick={(e) => changeQty(e, currentQty + 1)}>
+      <span className="item-purchase__qty-value">
+        {busy ? <Loader2 size={14} className="animate-spin" /> : displayQty}
+      </span>
+      <button
+        type="button"
+        className="item-purchase__qty-btn"
+        disabled={busy || pending || displayQty >= 99}
+        onClick={(e) => changeQty(e, displayQty + 1)}
+      >
         <Plus size={16} />
       </button>
     </div>
@@ -218,7 +239,7 @@ export default function ItemPurchaseControls({
   if ((itemType !== 'product' && itemType !== 'offer') || (!showQty && !showPrice)) {
     return (
       <div className={`item-purchase${compact ? ' item-purchase--compact' : ''}`} onClick={(e) => e.stopPropagation()}>
-        {inCart ? renderQtyControls() : renderAddButton()}
+        {showQtyCounter ? renderQtyControls({ displayQty: qtyDisplay, pending: qtyPending && !inCart }) : renderAddButton()}
       </div>
     );
   }
@@ -255,13 +276,11 @@ export default function ItemPurchaseControls({
     : isPriceOnly
       || (showToggle && activeMethod === 'price' && priceDraftOpen);
 
-  const showCompactQtyDraft = !inCart && showToggle && activeMethod === 'quantity' && !menuOpen;
-  const showCompactQtyActive = inCart && (isQtyOnly || activeMethod === 'quantity');
+  const showCompactQtyActive = showQtyCounter && (isQtyOnly || activeMethod === 'quantity');
 
-  const showCompactAdd = !inCart
+  const showCompactAdd = !showQtyCounter
     && !menuOpen
     && !priceDraftOpen
-    && !showCompactQtyDraft
     && !isPriceOnly
     && !(showToggle && activeMethod === 'price');
 
@@ -273,51 +292,17 @@ export default function ItemPurchaseControls({
     >
       {showCompactAdd && renderAddButton()}
 
-      {menuOpen && showToggle && !inCart && (
+      {menuOpen && showToggle && !inCart && !qtyPending && (
         <div className={`item-purchase__menu${menuUp ? ' item-purchase__menu--up' : ''}`} role="menu">
           <button type="button" role="menuitem" onClick={() => handleMethodChange('quantity')}>بالكمية</button>
           <button type="button" role="menuitem" onClick={() => handleMethodChange('price')}>بالقيمة</button>
         </div>
       )}
 
-      {showCompactQtyDraft && (
-        <div className="item-purchase__draft-row">
-          <div className="item-purchase__qty item-purchase__qty--draft">
-            <button
-              type="button"
-              className="item-purchase__qty-btn"
-              disabled={busy || draftQty <= 1}
-              onClick={(e) => { e.stopPropagation(); setDraftQty((q) => Math.max(1, q - 1)); }}
-            >
-              <Minus size={16} />
-            </button>
-            <span className="item-purchase__qty-value">{draftQty}</span>
-            <button
-              type="button"
-              className="item-purchase__qty-btn"
-              disabled={busy || draftQty >= 99}
-              onClick={(e) => { e.stopPropagation(); setDraftQty((q) => Math.min(99, q + 1)); }}
-            >
-              <Plus size={16} />
-            </button>
-          </div>
-          <button
-            type="button"
-            className="item-purchase__confirm"
-            disabled={busy}
-            onClick={(e) => addByQty(e, draftQty)}
-          >
-            {busy ? <Loader2 size={16} className="animate-spin" /> : (
-              <>
-                <Plus size={14} strokeWidth={2.5} />
-                <span className="item-purchase__add-label">أضف</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
-      {showCompactQtyActive && renderQtyControls()}
+      {showCompactQtyActive && renderQtyControls({
+        displayQty: qtyDisplay,
+        pending: qtyPending && !inCart,
+      })}
       {showCompactPrice && renderPriceRow()}
     </div>
   );

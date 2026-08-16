@@ -83,7 +83,7 @@ const StoreCard = ({
                 className={`store-card__pin ${isPinned ? 'store-card__pin--active' : ''}`}
                 role="presentation"
               >
-                <Pin size={compact ? 13 : 14} strokeWidth={isPinned ? 2.6 : 2} />
+                <Pin size={compact ? 15 : 16} strokeWidth={isPinned ? 2.75 : 2.25} />
               </span>
             )}
           </div>
