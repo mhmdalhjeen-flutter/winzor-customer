@@ -19,7 +19,7 @@ export default function usePinnedStores() {
 
   const checkPinned = useCallback(
     (storeId) => isStorePinned(storeId),
-    [pinned],
+    [],
   );
 
   return {

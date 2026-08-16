@@ -5,6 +5,24 @@ const MAX_PINNED = 40;
 
 const listeners = new Set();
 
+/** Stable snapshot for useSyncExternalStore — must reuse reference until storage changes. */
+let cachedSnapshot = null;
+let cachedStorageRaw = null;
+
+function buildSnapshot(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((item) => item?.id)
+    .sort((a, b) => (b.pinnedAt || 0) - (a.pinnedAt || 0));
+}
+
+function readStorageRaw() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function notify() {
   listeners.forEach((cb) => {
     try {
@@ -22,7 +40,11 @@ function loadAll() {
 
 function saveAll(list) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, MAX_PINNED)));
+    const trimmed = list.slice(0, MAX_PINNED);
+    const serialized = JSON.stringify(trimmed);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    cachedStorageRaw = serialized;
+    cachedSnapshot = buildSnapshot(trimmed);
     notify();
   } catch {
     /* storage full */
@@ -48,9 +70,14 @@ function normalizeSnapshot(store) {
 }
 
 export function getPinnedStores() {
-  return loadAll()
-    .filter((item) => item?.id)
-    .sort((a, b) => (b.pinnedAt || 0) - (a.pinnedAt || 0));
+  const storageRaw = readStorageRaw();
+  if (storageRaw === cachedStorageRaw && cachedSnapshot) {
+    return cachedSnapshot;
+  }
+
+  cachedStorageRaw = storageRaw;
+  cachedSnapshot = buildSnapshot(loadAll());
+  return cachedSnapshot;
 }
 
 export function subscribePinnedStores(callback) {
