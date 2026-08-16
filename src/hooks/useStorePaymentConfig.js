@@ -7,6 +7,7 @@
  * that already carries the settings so a warm cache renders with no request.
  */
 
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/axios';
 import { queryKeys } from '../lib/queryClient';
@@ -17,6 +18,7 @@ export async function fetchStorePaymentConfig(storeId) {
   return {
     paymentSettings: data?.paymentSettings || {},
     enabledPaymentMethods: data?.enabledPaymentMethods || [],
+    receivingMethods: data?.receivingMethods || {},
   };
 }
 
@@ -33,15 +35,41 @@ function fromStore(store) {
   );
   const hasList = Array.isArray(store.enabledPaymentMethods)
     && store.enabledPaymentMethods.length > 0;
+  const hasReceiving = Boolean(
+    store.receivingMethods
+    && Object.keys(store.receivingMethods).length > 0,
+  );
 
-  if (!hasSettings && !hasList && !enabled.length) return null;
+  if (!hasSettings && !hasList && !enabled.length && !hasReceiving) return null;
 
   return {
     paymentSettings: store.paymentSettings || {},
     enabledPaymentMethods: enabled.length
       ? enabled
       : (store.enabledPaymentMethods || []),
+    receivingMethods: store.receivingMethods || {},
   };
+}
+
+function mergeStoreConfig(cached, fetched) {
+  if (!cached && !fetched) return null;
+  return {
+    paymentSettings: fetched?.paymentSettings || cached?.paymentSettings || {},
+    enabledPaymentMethods: fetched?.enabledPaymentMethods
+      || cached?.enabledPaymentMethods
+      || [],
+    receivingMethods: fetched?.receivingMethods || cached?.receivingMethods || {},
+  };
+}
+
+function needsCheckoutConfigFetch(storeId, cached) {
+  if (!storeId) return false;
+  if (!cached) return true;
+  const hasReceiving = Boolean(
+    cached.receivingMethods
+    && Object.keys(cached.receivingMethods).length > 0,
+  );
+  return !hasReceiving;
 }
 
 /**
@@ -52,17 +80,19 @@ function fromStore(store) {
  */
 export default function useStorePaymentConfig(storeId, { store = null, enabled = true } = {}) {
   const fromCachedStore = fromStore(store);
+  const shouldFetch = enabled && needsCheckoutConfigFetch(storeId, fromCachedStore);
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.storePaymentConfig(storeId),
     queryFn: () => fetchStorePaymentConfig(storeId),
-    enabled: Boolean(storeId) && enabled && !fromCachedStore,
-    // Payment configuration changes rarely; re-asking on every checkout visit
-    // is what made the methods feel slow.
+    enabled: Boolean(storeId) && shouldFetch,
     staleTime: 10 * 60 * 1000,
   });
 
-  const config = fromCachedStore || data || null;
+  const config = useMemo(
+    () => mergeStoreConfig(fromCachedStore, data),
+    [fromCachedStore, data],
+  );
 
   return {
     config,

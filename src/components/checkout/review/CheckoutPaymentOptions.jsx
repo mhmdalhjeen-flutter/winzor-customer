@@ -8,6 +8,7 @@ import {
   getPaymentMethodLabel,
 } from '../../../utils/checkoutConstants';
 import { getPaymentMethodStoreNote } from '../../../utils/storePaymentHelpers';
+import StoreDeliveryNote from './StoreDeliveryNote';
 
 const ICONS = {
   [PAYMENT_METHODS.CASH_ON_DELIVERY]: Banknote,
@@ -110,14 +111,15 @@ export default function CheckoutPaymentOptions({
                 </span>
                 <span className="cr-option__text">
                   <span className="cr-option__label">{getDisplayLabel(option.id)}</span>
-                  {selected && storeNote && !isDigital && (
-                    <span className="cr-option__note">{storeNote}</span>
-                  )}
                 </span>
                 <span className="cr-option__indicator" aria-hidden>
                   {selected ? <Check size={16} strokeWidth={2.5} /> : <Circle size={16} strokeWidth={1.5} />}
                 </span>
               </button>
+
+              {storeNote && (
+                <StoreDeliveryNote note={storeNote} className="cr-store-note--below-option" />
+              )}
 
               {selected && isDigital && showDigitalSummary && (
                 <div className="cr-option-detail cr-option-detail--enter">
@@ -146,7 +148,7 @@ export default function CheckoutPaymentOptions({
               {selected && isDigital && !paymentDetailsSaved && (
                 <div className="cr-option-detail cr-option-detail--enter">
                   <p className="cr-option-detail__hint">
-                    {storeNote || 'أكمل بيانات الدفع للمتابعة'}
+                    أكمل بيانات الدفع للمتابعة
                   </p>
                   <button
                     type="button"

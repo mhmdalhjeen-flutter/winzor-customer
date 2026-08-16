@@ -154,6 +154,10 @@
   margin: 0 14px 12px;
 }
 
+.cr-store-note--below-option {
+  margin: 6px 2px 0;
+}
+
 .cr-store-note--modal {
   margin: 0 0 14px;
 }

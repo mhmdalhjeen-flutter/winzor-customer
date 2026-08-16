@@ -19,7 +19,12 @@ const ICONS = {
 const DISPLAY_LABELS = {
   [DELIVERY_METHODS.NEARBY]: 'توصيل مجاني',
   [DELIVERY_METHODS.PICKUP]: 'سأستلم الطلب بنفسي',
-  [DELIVERY_METHODS.DELIVERY]: 'أريد Delfry',
+  [DELIVERY_METHODS.DELIVERY]: 'أريد دلفري',
+};
+
+/** Platform guidance for delivery options that are not store-configured. */
+const PLATFORM_DELIVERY_NOTES = {
+  [DELIVERY_METHODS.DELIVERY]: 'اختر الدلفري لإضافة الطلب للرحلة، ثم أكمل طلب الديلفري بشكل منفصل.',
 };
 
 function getDisplayLabel(methodId) {
@@ -27,6 +32,9 @@ function getDisplayLabel(methodId) {
 }
 
 function resolveStoreNote(store, option) {
+  if (option.id === DELIVERY_METHODS.DELIVERY) {
+    return PLATFORM_DELIVERY_NOTES[DELIVERY_METHODS.DELIVERY];
+  }
   if (option.storeNote) return option.storeNote;
   if (!store || !option.receivingKey) return '';
   return getReceivingMethodNote(store, option.receivingKey);
@@ -95,7 +103,11 @@ export default function CheckoutDeliveryOptions({
               </button>
 
               {storeNote && (
-                <StoreDeliveryNote note={storeNote} className="cr-store-note--in-card" />
+                <StoreDeliveryNote
+                  note={storeNote}
+                  className="cr-store-note--in-card"
+                  showLabel={option.id !== DELIVERY_METHODS.DELIVERY}
+                />
               )}
 
               {selected && option.id === DELIVERY_METHODS.NEARBY && draft.locationDetails?.trim() && (

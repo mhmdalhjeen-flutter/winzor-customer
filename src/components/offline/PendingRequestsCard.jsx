@@ -15,8 +15,8 @@ export default function PendingRequestsCard() {
   if (count < 1) return null;
 
   const title = online
-    ? (syncing ? 'جاري إرسال العمليات المحفوظة...' : 'طلبات بانتظار الإنترنت')
-    : 'طلبات بانتظار الإنترنت';
+    ? (syncing ? 'جاري إرسال العمليات المحفوظة...' : 'طلبات تحتاج إنترنت')
+    : 'طلبات تحتاج إنترنت';
 
   const meta = count === 1 ? 'عملية واحدة محفوظة' : `${count} عمليات محفوظة`;
 

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import {
-  CloudOff, Loader2, Store, Trophy, Trash2, Upload, ShoppingCart, Truck,
+  CloudOff, Loader2, Store, Trophy, Trash2, ShoppingCart, Truck,
   PackageSearch, Ticket,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import CheckoutBottomSheet from '../checkout/CheckoutBottomSheet';
+import CheckoutResponsiveDialog from '../checkout/CheckoutResponsiveDialog';
 import { useNetworkStatus, usePendingOrders } from '../../hooks/useOfflineSupport';
 import {
   canCancelPendingOp,
@@ -14,6 +14,7 @@ import {
   getPendingOpChain,
   getPendingOpErrorMessage,
   getPendingOpSubtitle,
+  getPendingOpType,
   getPendingOpTypeLabel,
   getPendingOrderStatusLabel,
   isCartLineOp,
@@ -22,12 +23,36 @@ import {
   isOrderModificationOp,
   isPromoCodeOp,
   isStoreOrderOp,
+  PENDING_OP_TYPE,
   PENDING_ORDER_STATUS,
 } from '../../offline/pendingOrdersQueue';
 import { refreshCachesAfterPendingSync } from '../../utils/pendingOpsRefresh';
 import { getPaymentMethodLabel, getDeliveryMethodLabel } from '../../utils/checkoutConstants';
 import { formatPrice } from '../../utils/currency';
 import { useToast } from '../../shared/Toast';
+import '../../styles/checkoutReview.css';
+import '../../styles/pendingOrdersModal.css';
+
+function getCompactOpLabel(entry) {
+  switch (getPendingOpType(entry)) {
+    case PENDING_OP_TYPE.COMPETITION_CHANCE:
+      return 'إضافة فرصة';
+    case PENDING_OP_TYPE.COMPETITION_JOIN:
+      return 'مشاركة في مسابقة';
+    case PENDING_OP_TYPE.PROMO_CODE:
+      return 'إضافة نقطة';
+    case PENDING_OP_TYPE.STORE_ORDER:
+      return 'طلب من متجر';
+    case PENDING_OP_TYPE.DELIVERY_TRIP:
+      return 'طلب دلفري';
+    case PENDING_OP_TYPE.CART_LINE:
+      return 'تعديل على السلة';
+    case PENDING_OP_TYPE.ORDER_MODIFICATION:
+      return 'تعديل طلب';
+    default:
+      return getPendingOpTypeLabel(entry);
+  }
+}
 
 function StatusPill({ entry, online, blocked }) {
   const status = entry?.status || PENDING_ORDER_STATUS.WAITING;
@@ -39,9 +64,9 @@ function StatusPill({ entry, online, blocked }) {
       : 'waiting';
 
   return (
-    <span className={`pending-orders-sheet__status pending-orders-sheet__status--${tone}`}>
+    <span className={`pending-queue-review__status pending-queue-review__status--${tone}`}>
       {status === PENDING_ORDER_STATUS.UPLOADING && (
-        <Loader2 size={12} className="pending-orders-sheet__status-spin" />
+        <Loader2 size={12} className="pending-queue-review__status-spin" />
       )}
       {label}
     </span>
@@ -64,13 +89,13 @@ function OrderDetails({ entry }) {
     const draft = entry.draft || {};
 
     return (
-      <div className="pending-orders-sheet__details">
+      <div className="pending-queue-review__details">
         {containers.map((container) => (
-          <div key={container.storeId} className="pending-orders-sheet__store">
+          <div key={container.storeId} className="pending-queue-review__store">
             {containers.length > 1 && (
-              <p className="pending-orders-sheet__store-name">{container.storeName || 'متجر'}</p>
+              <p className="pending-queue-review__store-name">{container.storeName || 'متجر'}</p>
             )}
-            <ul className="pending-orders-sheet__lines">
+            <ul className="pending-queue-review__lines">
               {(container.items || []).map((item, index) => (
                 <li key={`${item.itemId}-${index}`}>
                   <span>{item.name || 'عنصر'}</span>
@@ -84,7 +109,7 @@ function OrderDetails({ entry }) {
           </div>
         ))}
 
-        <dl className="pending-orders-sheet__facts">
+        <dl className="pending-queue-review__facts">
           <div>
             <dt>الإجمالي</dt>
             <dd>{formatPrice(entry.grandTotal || 0, 'ILS')}</dd>
@@ -108,7 +133,7 @@ function OrderDetails({ entry }) {
 
   if (isDeliveryTripOp(entry)) {
     return (
-      <dl className="pending-orders-sheet__facts">
+      <dl className="pending-queue-review__facts">
         <div>
           <dt>رسوم التوصيل</dt>
           <dd>{formatPrice(entry.deliveryFee || 0, 'ILS')}</dd>
@@ -152,7 +177,7 @@ function OrderDetails({ entry }) {
     const payment = entry.payload?.transferInformation || {};
 
     return (
-      <dl className="pending-orders-sheet__facts">
+      <dl className="pending-queue-review__facts">
         <div>
           <dt>الإجراء</dt>
           <dd>{getModificationActionLabel(entry.action)}</dd>
@@ -199,7 +224,7 @@ function OrderDetails({ entry }) {
 
   if (isPromoCodeOp(entry)) {
     return (
-      <dl className="pending-orders-sheet__facts">
+      <dl className="pending-queue-review__facts">
         <div>
           <dt>الكود</dt>
           <dd>{entry.code}</dd>
@@ -208,6 +233,44 @@ function OrderDetails({ entry }) {
           <dt>النقاط</dt>
           <dd>لن تُضاف قبل التحقق من الكود</dd>
         </div>
+      </dl>
+    );
+  }
+
+  if (isCompetitionOp(entry)) {
+    return (
+      <dl className="pending-queue-review__facts">
+        <div>
+          <dt>المسابقة</dt>
+          <dd>{entry.competitionTitle || 'مسابقة'}</dd>
+        </div>
+        <div>
+          <dt>عدد المشاركات</dt>
+          <dd>{entry.entries || 1}</dd>
+        </div>
+      </dl>
+    );
+  }
+
+  if (isCartLineOp(entry)) {
+    return (
+      <dl className="pending-queue-review__facts">
+        <div>
+          <dt>العنصر</dt>
+          <dd>{entry.itemName || 'عنصر'}</dd>
+        </div>
+        {entry.targetQuantity > 0 && (
+          <div>
+            <dt>الكمية</dt>
+            <dd>{entry.targetQuantity}</dd>
+          </div>
+        )}
+        {entry.targetAmount > 0 && (
+          <div>
+            <dt>القيمة</dt>
+            <dd>{formatPrice(entry.targetAmount, 'ILS')}</dd>
+          </div>
+        )}
       </dl>
     );
   }
@@ -241,46 +304,64 @@ export default function PendingOrdersSheet({ open, onClose }) {
     items,
     syncing,
     activeUploadId,
-    uploadOne,
+    syncNow,
     cancelOne,
   } = usePendingOrders();
   const { toast } = useToast();
   const qc = useQueryClient();
+  const [reviewEntry, setReviewEntry] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [busyAll, setBusyAll] = useState(false);
 
-  const handleUpload = async (id) => {
+  const closeReview = () => {
+    setReviewEntry(null);
+    setConfirmId(null);
+  };
+
+  const handleSendAll = async () => {
     if (!online) {
       toast('لا يوجد اتصال بالإنترنت حالياً', 'error');
       return;
     }
-    setBusyId(id);
+    if (syncing || busyAll || !items.length) return;
+
+    setBusyAll(true);
     try {
-      const result = await uploadOne(id);
-      if (result.ok) {
-        const points = isPromoCodeOp(result.entry)
-          ? (result.data?.rewards?.points || 0)
-          : 0;
+      const result = await syncNow();
+
+      if (result.offline) {
+        toast('لا يوجد اتصال بالإنترنت حالياً', 'error');
+        return;
+      }
+      if (result.busy) return;
+
+      if (result.rateLimited) {
+        toast('تم تجاوز حد الطلبات. انتظر قليلاً ثم حاول مرة أخرى.', 'error');
+        return;
+      }
+
+      if (result.sent > 0) {
+        await refreshCachesAfterPendingSync(qc, result.results);
         toast(
-          points > 0 ? `تم تفعيل الكود — +${points} نقطة` : 'تم تنفيذ العملية بنجاح',
+          result.sent === 1
+            ? 'تم إرسال العملية بنجاح'
+            : `تم إرسال ${result.sent} عمليات بنجاح`,
           'success',
         );
-        // Best-effort only — upload already removed the item from the queue.
-        await refreshCachesAfterPendingSync(qc, [result]);
-        if (items.length <= 1) onClose?.();
-      } else if (result.offline) {
-        toast('لا يوجد اتصال بالإنترنت حالياً', 'error');
-      } else if (result.rateLimited) {
-        toast('تم تجاوز حد الطلبات. انتظر قليلاً ثم حاول مرة أخرى.', 'error');
-      } else {
-        toast(
-          getPendingOpErrorMessage(result.entry)
-            || 'فشل تنفيذ العملية. يمكنك إعادة المحاولة يدوياً',
-          'error',
-        );
+      }
+
+      if (result.failed > 0 && result.sent === 0) {
+        toast('فشل إرسال العمليات. راجع التفاصيل وحاول مرة أخرى.', 'error');
+      } else if (result.failed > 0) {
+        toast('تم إرسال بعض العمليات وفشل البعض الآخر.', 'error');
+      }
+
+      if (result.failed === 0 && result.skipped === 0 && result.sent > 0) {
+        onClose?.();
       }
     } finally {
-      setBusyId(null);
+      setBusyAll(false);
     }
   };
 
@@ -289,6 +370,7 @@ export default function PendingOrdersSheet({ open, onClose }) {
     try {
       await cancelOne(id);
       setConfirmId(null);
+      closeReview();
       toast('تم إلغاء العملية المحفوظة.', 'info');
       if (items.length <= 1) onClose?.();
     } finally {
@@ -296,132 +378,177 @@ export default function PendingOrdersSheet({ open, onClose }) {
     }
   };
 
+  const reviewBlocked = reviewEntry ? items.some(
+    (other) => other.id !== reviewEntry.id
+      && getPendingOpChain(other) === getPendingOpChain(reviewEntry)
+      && (other.createdAt || 0) < (reviewEntry.createdAt || 0),
+  ) : false;
+
+  const reviewCancellable = reviewEntry
+    ? canCancelPendingOp(reviewEntry, items)
+    : false;
+  const reviewCancelBlockReason = reviewEntry
+    ? getPendingOpCancelBlockReason(reviewEntry, items)
+    : null;
+
+  const sendingAll = syncing || busyAll;
+
   return (
-    <CheckoutBottomSheet
-      open={open}
-      title="طلبات بانتظار الإنترنت"
-      onClose={onClose}
-    >
-      <div className="pending-orders-sheet" dir="rtl">
-        {!items.length ? (
-          <p className="pending-orders-sheet__empty">لا توجد عمليات بانتظار الإرسال</p>
-        ) : (
-          <ul className="pending-orders-sheet__list">
-            {items.map((entry) => {
-              const uploading = activeUploadId === entry.id
-                || entry.status === PENDING_ORDER_STATUS.UPLOADING
-                || busyId === entry.id;
-              const confirming = confirmId === entry.id;
-              const chain = getPendingOpChain(entry);
-              const blocked = Boolean(chain) && items.some(
-                (other) => other.id !== entry.id
-                  && getPendingOpChain(other) === chain
-                  && (other.createdAt || 0) < (entry.createdAt || 0),
-              );
-              const cancellable = canCancelPendingOp(entry, items);
-              const cancelBlockReason = getPendingOpCancelBlockReason(entry, items);
-
-              return (
-                <li key={entry.id} className="pending-orders-sheet__item">
-                  <div className="pending-orders-sheet__item-head">
-                    <div className="pending-orders-sheet__item-icon" aria-hidden>
-                      <OpIcon entry={entry} />
-                    </div>
-                    <div className="pending-orders-sheet__item-meta">
-                      <p className="pending-orders-sheet__item-title">
-                        {getPendingOpTypeLabel(entry)}
-                        <span className="pending-orders-sheet__item-id">{entry.id}</span>
-                      </p>
-                      <p className="pending-orders-sheet__item-store">
-                        {getPendingOpSubtitle(entry)}
-                      </p>
-                      <p className="pending-orders-sheet__item-time">
-                        {formatPendingOrderTime(entry.createdAt)}
-                      </p>
-                    </div>
+    <>
+      <CheckoutResponsiveDialog
+        open={open}
+        title="طلبات سيتم إرسالها عند عودة الإنترنت"
+        onClose={onClose}
+        footer={(
+          <div className="pending-queue-modal__footer">
+            <button
+              type="button"
+              className="cr-dialog__btn cr-dialog__btn--primary pending-queue-modal__footer-btn"
+              disabled={!online || sendingAll || !items.length}
+              onClick={handleSendAll}
+            >
+              {sendingAll ? (
+                <>
+                  <Loader2 size={16} className="pending-queue-review__status-spin" />
+                  جاري الإرسال...
+                </>
+              ) : (
+                'إرسال الآن'
+              )}
+            </button>
+            <button
+              type="button"
+              className="cr-dialog__btn cr-dialog__btn--ghost pending-queue-modal__footer-btn"
+              onClick={onClose}
+            >
+              إلغاء
+            </button>
+          </div>
+        )}
+      >
+        <div className="pending-queue-modal" dir="rtl">
+          {!items.length ? (
+            <p className="pending-queue-modal__empty">لا توجد عمليات بانتظار الإرسال</p>
+          ) : (
+            <ul className="pending-queue-modal__list">
+              {items.map((entry) => (
+                <li key={entry.id} className="pending-queue-modal__card">
+                  <div className="pending-queue-modal__card-main">
+                    <span className="pending-queue-modal__dot" aria-hidden />
+                    <span className="pending-queue-modal__label">{getCompactOpLabel(entry)}</span>
                   </div>
-
-                  <OrderDetails entry={entry} />
-
-                  <StatusPill entry={entry} online={online} blocked={blocked} />
-
-                  {getPendingOpErrorMessage(entry) && (
-                    <p className="pending-orders-sheet__error">
-                      {getPendingOpErrorMessage(entry)}
-                    </p>
-                  )}
-
-                  {confirming ? (
-                    <div className="pending-orders-sheet__confirm">
-                      <p>{cancelPrompt(entry)}</p>
-                      <div className="pending-orders-sheet__actions">
-                        <button
-                          type="button"
-                          className="pending-orders-sheet__btn pending-orders-sheet__btn--danger"
-                          disabled={Boolean(busyId)}
-                          onClick={() => handleCancel(entry.id)}
-                        >
-                          تأكيد الإلغاء
-                        </button>
-                        <button
-                          type="button"
-                          className="pending-orders-sheet__btn pending-orders-sheet__btn--ghost"
-                          disabled={Boolean(busyId)}
-                          onClick={() => setConfirmId(null)}
-                        >
-                          تراجع
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="pending-orders-sheet__actions">
-                      <button
-                        type="button"
-                        className="pending-orders-sheet__btn pending-orders-sheet__btn--primary"
-                        disabled={!online || blocked || uploading}
-                        onClick={() => handleUpload(entry.id)}
-                      >
-                        {uploading ? (
-                          <>
-                            <Loader2 size={14} className="pending-orders-sheet__status-spin" />
-                            جاري الإرسال...
-                          </>
-                        ) : (
-                          <>
-                            <Upload size={14} />
-                            إرسال الآن
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        className="pending-orders-sheet__btn pending-orders-sheet__btn--ghost"
-                        disabled={uploading || !cancellable}
-                        title={cancelBlockReason || undefined}
-                        onClick={() => setConfirmId(entry.id)}
-                      >
-                        <Trash2 size={14} />
-                        {cancelLabel(entry)}
-                      </button>
-                    </div>
-                  )}
-
-                  {!cancellable && !confirming && cancelBlockReason && (
-                    <p className="pending-orders-sheet__note">{cancelBlockReason}</p>
-                  )}
+                  <button
+                    type="button"
+                    className="pending-queue-modal__review-btn"
+                    onClick={() => setReviewEntry(entry)}
+                  >
+                    مراجعة الطلب
+                  </button>
                 </li>
-              );
-            })}
-          </ul>
-        )}
+              ))}
+            </ul>
+          )}
 
-        {!online && items.length > 0 && (
-          <p className="pending-orders-sheet__hint">
-            <CloudOff size={14} />
-            بمجرد عودة الإنترنت سيتم تنفيذ العمليات تلقائياً.
-          </p>
+          {!online && items.length > 0 && (
+            <p className="pending-queue-modal__hint">
+              <CloudOff size={14} />
+              بمجرد عودة الإنترنت سيتم تنفيذ العمليات تلقائياً.
+            </p>
+          )}
+        </div>
+      </CheckoutResponsiveDialog>
+
+      <CheckoutResponsiveDialog
+        open={Boolean(reviewEntry)}
+        title="مراجعة الطلب"
+        onClose={closeReview}
+        footer={reviewEntry && !confirmId ? (
+          <div className="pending-queue-modal__footer">
+            {reviewCancellable && (
+              <button
+                type="button"
+                className="cr-dialog__btn cr-dialog__btn--ghost pending-queue-modal__footer-btn pending-queue-modal__footer-btn--danger"
+                disabled={Boolean(busyId)}
+                onClick={() => setConfirmId(reviewEntry.id)}
+              >
+                <Trash2 size={14} />
+                {cancelLabel(reviewEntry)}
+              </button>
+            )}
+            <button
+              type="button"
+              className="cr-dialog__btn cr-dialog__btn--primary pending-queue-modal__footer-btn"
+              onClick={closeReview}
+            >
+              حسناً
+            </button>
+          </div>
+        ) : null}
+      >
+        {reviewEntry && (
+          <div className="pending-queue-review" dir="rtl">
+            <div className="pending-queue-review__head">
+              <div className="pending-queue-review__icon" aria-hidden>
+                <OpIcon entry={reviewEntry} />
+              </div>
+              <div className="pending-queue-review__meta">
+                <p className="pending-queue-review__type">{getCompactOpLabel(reviewEntry)}</p>
+                <p className="pending-queue-review__subtitle">{getPendingOpSubtitle(reviewEntry)}</p>
+                <p className="pending-queue-review__time">
+                  {formatPendingOrderTime(reviewEntry.createdAt)}
+                </p>
+              </div>
+            </div>
+
+            <OrderDetails entry={reviewEntry} />
+
+            <StatusPill entry={reviewEntry} online={online} blocked={reviewBlocked} />
+
+            {getPendingOpErrorMessage(reviewEntry) && (
+              <p className="pending-queue-review__error">
+                {getPendingOpErrorMessage(reviewEntry)}
+              </p>
+            )}
+
+            {!reviewCancellable && reviewCancelBlockReason && (
+              <p className="pending-queue-review__note">{reviewCancelBlockReason}</p>
+            )}
+
+            {confirmId === reviewEntry.id && (
+              <div className="pending-queue-review__confirm">
+                <p>{cancelPrompt(reviewEntry)}</p>
+                <div className="pending-queue-review__confirm-actions">
+                  <button
+                    type="button"
+                    className="pending-queue-review__confirm-btn pending-queue-review__confirm-btn--danger"
+                    disabled={Boolean(busyId)}
+                    onClick={() => handleCancel(reviewEntry.id)}
+                  >
+                    {busyId === reviewEntry.id ? (
+                      <Loader2 size={14} className="pending-queue-review__status-spin" />
+                    ) : (
+                      'تأكيد الإلغاء'
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="pending-queue-review__confirm-btn pending-queue-review__confirm-btn--ghost"
+                    disabled={Boolean(busyId)}
+                    onClick={() => setConfirmId(null)}
+                  >
+                    تراجع
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(activeUploadId === reviewEntry.id
+              || reviewEntry.status === PENDING_ORDER_STATUS.UPLOADING) && (
+              <p className="pending-queue-review__note">جاري إرسال هذه العملية...</p>
+            )}
+          </div>
         )}
-      </div>
-    </CheckoutBottomSheet>
+      </CheckoutResponsiveDialog>
+    </>
   );
 }

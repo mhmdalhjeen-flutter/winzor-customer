@@ -142,6 +142,7 @@ export default function OrderReview() {
       enabledPaymentMethods: paymentConfig?.enabledPaymentMethods
         || cartStore?.enabledPaymentMethods
         || [],
+      receivingMethods: paymentConfig?.receivingMethods || cartStore?.receivingMethods || {},
     };
   }, [cartStore, paymentConfig]);
 
