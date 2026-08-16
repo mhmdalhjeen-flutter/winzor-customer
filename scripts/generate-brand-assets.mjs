@@ -54,19 +54,20 @@ async function resizeLogoPng(size, outPath) {
     .toFile(outPath);
 }
 
-/** Rounded-corner favicon from the published logo-512.webp (square canvas, logo inset). */
+/** Rounded-corner favicon from logo-512.webp — square canvas, rounded white plate + logo. */
 async function roundedFaviconPng(logoWebpPath, size) {
   const radius = Math.max(2, Math.round(size * 0.18));
-  const inset = Math.max(0, Math.round(size * 0.06));
+  const inset = Math.max(1, Math.round(size * 0.08));
   const inner = size - inset * 2;
-  const mask = Buffer.from(
-    `<svg width="${size}" height="${size}"><rect x="0" y="0" width="${size}" height="${size}" rx="${radius}" ry="${radius}" fill="white"/></svg>`,
-  );
 
   const logo = await sharp(logoWebpPath)
-    .resize(inner, inner, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
+    .resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer();
+
+  const plate = Buffer.from(
+    `<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" ry="${radius}" fill="white"/></svg>`,
+  );
 
   return sharp({
     create: {
@@ -76,25 +77,31 @@ async function roundedFaviconPng(logoWebpPath, size) {
       background: { r: 255, g: 255, b: 255, alpha: 255 },
     },
   })
-    .composite([{ input: logo, gravity: 'centre' }])
-    .ensureAlpha()
-    .composite([{ input: mask, blend: 'dest-in' }])
+    .composite([{ input: plate }, { input: logo, gravity: 'centre' }])
     .png()
     .toBuffer();
 }
 
 async function writeFavicon() {
   const logoWebpPath = path.join(brandDir, 'logo-512.webp');
-  const sizes = [16, 32, 48];
-  const pngBuffers = await Promise.all(
-    sizes.map((size) => roundedFaviconPng(logoWebpPath, size)),
-  );
+  const faviconSizes = [
+    { size: 16, out: 'favicon-16x16.png' },
+    { size: 32, out: 'favicon-32x32.png' },
+    { size: 48, out: 'favicon-48x48.png' },
+    { size: 180, out: 'apple-touch-icon.png' },
+  ];
 
-  // Minimal ICO: 32x32 PNG payload (widely supported). Also copy to site root for /favicon.ico.
-  const favicon32 = pngBuffers[1];
-  await fs.writeFile(path.join(brandDir, 'favicon.ico'), favicon32);
+  for (const { size, out } of faviconSizes) {
+    const png = await roundedFaviconPng(logoWebpPath, size);
+    await fs.writeFile(path.join(publicDir, out), png);
+  }
+
+  const favicon32 = await fs.readFile(path.join(publicDir, 'favicon-32x32.png'));
   await fs.writeFile(path.join(brandDir, 'favicon.png'), favicon32);
+
+  // Optional legacy path — copy validated 32px PNG (browsers accept PNG at /favicon.ico on many hosts).
   await fs.writeFile(path.join(publicDir, 'favicon.ico'), favicon32);
+  await fs.writeFile(path.join(brandDir, 'favicon.ico'), favicon32);
 }
 
 async function writeOgImages() {
@@ -161,7 +168,8 @@ async function main() {
   console.log('  WebP logos:', LOGO_SIZES.map((s) => `logo-${s}.webp`).join(', '));
   console.log('  Maskable:', MASKABLE_SIZES.map((s) => `logo-${s}-maskable.webp`).join(', '));
   console.log('  PNG: logo-64.png');
-  console.log('  Favicon: favicon.ico (root + brand/), favicon.png');
+  console.log('  Favicon PNG: favicon-16x16.png, favicon-32x32.png, favicon-48x48.png, apple-touch-icon.png');
+  console.log('  Legacy: favicon.ico (32px PNG copy), brand/favicon.png');
   console.log('  Social: og-image.jpg, og-image.webp, og-image.png, og-share.webp');
 }
 
