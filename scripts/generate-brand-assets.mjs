@@ -54,20 +54,47 @@ async function resizeLogoPng(size, outPath) {
     .toFile(outPath);
 }
 
-async function writeFavicon() {
-  const sizes = [16, 32, 48];
-  const pngBuffers = await Promise.all(
-    sizes.map((size) =>
-      sharp(sourceLogo)
-        .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-        .png()
-        .toBuffer(),
-    ),
+/** Rounded-corner favicon from the published logo-512.webp (square canvas, logo inset). */
+async function roundedFaviconPng(logoWebpPath, size) {
+  const radius = Math.max(2, Math.round(size * 0.18));
+  const inset = Math.max(0, Math.round(size * 0.06));
+  const inner = size - inset * 2;
+  const mask = Buffer.from(
+    `<svg width="${size}" height="${size}"><rect x="0" y="0" width="${size}" height="${size}" rx="${radius}" ry="${radius}" fill="white"/></svg>`,
   );
 
-  // Minimal ICO: single 32x32 PNG embedded (widely supported by browsers).
-  await fs.writeFile(path.join(brandDir, 'favicon.ico'), pngBuffers[1]);
-  await fs.writeFile(path.join(brandDir, 'favicon.png'), pngBuffers[1]);
+  const logo = await sharp(logoWebpPath)
+    .resize(inner, inner, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
+    .png()
+    .toBuffer();
+
+  return sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: { r: 255, g: 255, b: 255, alpha: 255 },
+    },
+  })
+    .composite([{ input: logo, gravity: 'centre' }])
+    .ensureAlpha()
+    .composite([{ input: mask, blend: 'dest-in' }])
+    .png()
+    .toBuffer();
+}
+
+async function writeFavicon() {
+  const logoWebpPath = path.join(brandDir, 'logo-512.webp');
+  const sizes = [16, 32, 48];
+  const pngBuffers = await Promise.all(
+    sizes.map((size) => roundedFaviconPng(logoWebpPath, size)),
+  );
+
+  // Minimal ICO: 32x32 PNG payload (widely supported). Also copy to site root for /favicon.ico.
+  const favicon32 = pngBuffers[1];
+  await fs.writeFile(path.join(brandDir, 'favicon.ico'), favicon32);
+  await fs.writeFile(path.join(brandDir, 'favicon.png'), favicon32);
+  await fs.writeFile(path.join(publicDir, 'favicon.ico'), favicon32);
 }
 
 async function writeOgImages() {
@@ -134,7 +161,7 @@ async function main() {
   console.log('  WebP logos:', LOGO_SIZES.map((s) => `logo-${s}.webp`).join(', '));
   console.log('  Maskable:', MASKABLE_SIZES.map((s) => `logo-${s}-maskable.webp`).join(', '));
   console.log('  PNG: logo-64.png');
-  console.log('  Favicon: favicon.ico, favicon.png');
+  console.log('  Favicon: favicon.ico (root + brand/), favicon.png');
   console.log('  Social: og-image.jpg, og-image.webp, og-image.png, og-share.webp');
 }
 

@@ -1,1 +1,0 @@
-var e=`7`,t=`Win Gold`,n=`/brand/logo-64.webp?v=${e}`,r=`/brand/logo-128.webp?v=${e}`;`${e}`;var i=`/brand/logo-256.webp?v=${e}`;`${e}`,`${e}`,`${e}`,`${e}`,`${e}`,`${e}`,`${e}`;export{t as i,i as n,n as r,r as t};

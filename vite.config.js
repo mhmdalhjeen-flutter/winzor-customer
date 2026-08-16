@@ -10,6 +10,7 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: [
+        'favicon.ico',
         'brand/**/*',
         'fonts/**/*',
         'robots.txt',
@@ -18,10 +19,10 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'Win Gold | عالم التسوق',
-        short_name: 'Win Gold',
+        name: 'WinGold Store | عالم التسوق غزة',
+        short_name: 'WinGold Store',
         description:
-          'Win Gold | عالم التسوق في غزة — أكثر من 20 نوعًا من المتاجر، عروض مميزة، سحوبات، نقاط وخدمة توصيل.',
+          'WinGold Store | عالم التسوق غزة — أكثر من 20 نوعًا من المتاجر، عروض مميزة، سحوبات، نقاط وخدمة توصيل.',
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',

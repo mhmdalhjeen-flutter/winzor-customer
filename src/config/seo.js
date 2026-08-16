@@ -1,10 +1,11 @@
 export const SITE_ORIGIN = 'https://wingolgmoll.com';
 
-export const BRAND_TITLE = 'Win Gold | عالم التسوق';
-export const BRAND_SHORT = 'Win Gold';
+export const BRAND_TITLE = 'WinGold Store | عالم التسوق غزة';
+export const BRAND_SHORT = 'WinGold Store';
+export const ORGANIZATION_NAME = 'Win Gold';
 
 export const HOME_DESCRIPTION =
-  'Win Gold | عالم التسوق في غزة — أكثر من 20 نوعًا من المتاجر، عروض مميزة، سحوبات، نقاط وخدمة توصيل.';
+  'WinGold Store | عالم التسوق غزة — أكثر من 20 نوعًا من المتاجر، عروض مميزة، سحوبات، نقاط وخدمة توصيل.';
 
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/brand/logo-512.webp`;
 
@@ -244,13 +245,13 @@ export const HOME_JSON_LD = {
     {
       '@type': 'WebSite',
       name: BRAND_TITLE,
-      alternateName: ['Win Gold', 'WG', 'وين جولد'],
+      alternateName: ['WinGold Store', 'Win Gold', 'WG', 'وين جولد'],
       url: `${SITE_ORIGIN}/`,
       inLanguage: 'ar',
     },
     {
       '@type': 'Organization',
-      name: BRAND_SHORT,
+      name: ORGANIZATION_NAME,
       url: `${SITE_ORIGIN}/`,
       logo: DEFAULT_OG_IMAGE,
     },

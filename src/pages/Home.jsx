@@ -278,7 +278,7 @@ const Home = () => {
       <div className="fixed inset-0 z-0 home-premium-bg" aria-hidden />
 
       <div className="relative z-10 home-page-stack pb-20">
-        <h1 className="sr-only">Win Gold | عالم التسوق في غزة</h1>
+        <h1 className="sr-only">WinGold Store | عالم التسوق غزة</h1>
         <Suspense fallback={null}>
           <WelcomeDialogHost />
         </Suspense>
