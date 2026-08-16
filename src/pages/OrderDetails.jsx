@@ -7,6 +7,7 @@ import { fetchOrderById } from '../services/orderService';
 import { useOrderStatusPolling } from '../hooks/useOrderStatusPolling';
 import { needsModification } from '../utils/orderStatus';
 import OrderInvoiceDetails from '../components/orders/OrderInvoiceDetails';
+import OrderCurrentStatusDisplay from '../components/orders/OrderCurrentStatusDisplay';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
 import '../styles/orders.css';
 
@@ -40,12 +41,15 @@ export default function OrderDetails() {
 
   return (
     <div className="order-details-page text-right" dir="rtl">
-      <header className="orders-page__header">
+      <header className="order-details-page__header">
         <button type="button" className="orders-page__back" onClick={() => navigate(-1)}>
           <ArrowRight size={14} />
           رجوع
         </button>
-        <h1 className="orders-page__title">تفاصيل الطلب</h1>
+        <div className="order-details-page__title-row">
+          <h1 className="orders-page__title">تفاصيل الطلب</h1>
+          {order && <OrderCurrentStatusDisplay order={order} variant="badge" />}
+        </div>
       </header>
 
       {isLoading && (
@@ -86,7 +90,7 @@ export default function OrderDetails() {
           )}
           <OrderInvoiceDetails
             order={order}
-            showTimeline
+            showTimeline={false}
             orderId={orderId}
             onOrderUpdated={(updated) => {
               if (updated) {

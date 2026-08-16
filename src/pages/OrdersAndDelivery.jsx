@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Loader2, Package } from 'lucide-react';
+import { Loader2, Package } from 'lucide-react';
 import { queryKeys } from '../lib/queryClient';
 import { fetchMyActiveOrders, fetchMyOrderHistory } from '../services/orderService';
 import { fetchActiveDeliverySession } from '../services/deliverySessionService';
@@ -13,8 +13,8 @@ import '../styles/orders.css';
 import '../styles/ordersAndDelivery.css';
 
 const TABS = {
-  active: { key: 'active', label: 'الطلبات قيد الانتظار' },
-  history: { key: 'history', label: 'السجل' },
+  active: { key: 'active', label: 'الطلبات المنتظرة' },
+  history: { key: 'history', label: 'الطلبات السابقة' },
 };
 
 export default function OrdersAndDelivery() {
@@ -83,20 +83,29 @@ export default function OrdersAndDelivery() {
   return (
     <div className="orders-delivery-page text-right" dir="rtl">
       <header className="orders-delivery-page__header">
-        {tab === 'history' ? (
-          <button
-            type="button"
-            className="orders-delivery-page__back-link"
-            onClick={() => setTab('active')}
-          >
-            <ArrowRight size={14} />
-            العودة للطلبات
-          </button>
-        ) : null}
-        <h1 className="orders-delivery-page__title">
-          {tab === 'history' ? TABS.history.label : 'الطلبات'}
-        </h1>
+        <h1 className="orders-delivery-page__title">الطلبات</h1>
       </header>
+
+      <div className="orders-delivery-tabs" role="tablist" aria-label="تصفية الطلبات">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'active'}
+          className={`orders-delivery-tabs__btn ${tab === 'active' ? 'is-active' : ''}`}
+          onClick={() => setTab('active')}
+        >
+          {TABS.active.label}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'history'}
+          className={`orders-delivery-tabs__btn ${tab === 'history' ? 'is-active' : ''}`}
+          onClick={() => setTab('history')}
+        >
+          {TABS.history.label}
+        </button>
+      </div>
 
       {tab === 'active' && deliverySession && (
         <DeliveryJourneyPanel session={deliverySession} />

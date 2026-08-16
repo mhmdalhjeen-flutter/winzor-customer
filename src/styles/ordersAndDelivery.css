@@ -295,15 +295,10 @@
   background: #f8fafc;
 }
 
-.order-invoice--with-contact {
-  position: relative;
-}
-
-.order-invoice__contact {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 3;
+.order-details__info-contact .order-contact__menu {
+  top: calc(100% + 6px);
+  left: auto;
+  right: 0;
 }
 
 .order-invoice__actions {

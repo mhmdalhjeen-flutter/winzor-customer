@@ -96,3 +96,105 @@ export function needsModification(order) {
   const status = order?.legacyStatus || order?.status;
   return status === 'modification_requested' || status === 'needs_modification';
 }
+
+/** Customer order-details page — one current status (display only). */
+export const ORDER_CUSTOMER_STATUS_DISPLAY = {
+  pending_review: {
+    key: 'pending_review',
+    emoji: '🟡',
+    label: 'الطلب قيد المراجعة',
+    tone: 'pending',
+  },
+  needs_modification: {
+    key: 'needs_modification',
+    emoji: '🟠',
+    label: 'الطلب يحتاج تعديل',
+    tone: 'modification',
+  },
+  store_confirmed: {
+    key: 'store_confirmed',
+    emoji: '🟢',
+    label: 'تم تأكيد الطلب من المتجر',
+    tone: 'confirmed',
+  },
+  with_driver: {
+    key: 'with_driver',
+    emoji: '🚚',
+    label: 'الطلب مع السائق',
+    tone: 'driver',
+  },
+  delivered: {
+    key: 'delivered',
+    emoji: '✓',
+    label: 'الطلب مسلم',
+    tone: 'delivered',
+  },
+  rejected: {
+    key: 'rejected',
+    emoji: '✕',
+    label: 'الطلب مرفوض',
+    tone: 'rejected',
+  },
+  cancelled: {
+    key: 'cancelled',
+    emoji: '✕',
+    label: 'الطلب ملغى',
+    tone: 'cancelled',
+  },
+};
+
+const DELIVERED_STATUSES = new Set([
+  'delivered_to_customer',
+  'delivered',
+  'completed',
+  'completed_off_platform',
+]);
+
+const WITH_DRIVER_STATUSES = new Set([
+  'ready_for_driver_pickup',
+  'delivery_handover_complete',
+  'delivered_to_driver',
+]);
+
+const WITH_DRIVER_SESSION_STATUSES = new Set([
+  'driver_assigned',
+  'out_for_delivery',
+  'accepted',
+]);
+
+const STORE_CONFIRMED_STATUSES = new Set([
+  'store_accepted',
+  'confirmed',
+  'preparing',
+  'ready_for_delivery_pickup',
+]);
+
+/**
+ * Resolve the single customer-facing status for order details UI.
+ * Uses existing order status + delivery session data only.
+ */
+export function getOrderCustomerStatusDisplay(order) {
+  const status = String(order?.legacyStatus || order?.status || 'pending').toLowerCase();
+  const sessionStatus = String(order?.deliverySession?.status || '').toLowerCase();
+
+  if (status === 'needs_modification' || status === 'modification_requested') {
+    return ORDER_CUSTOMER_STATUS_DISPLAY.needs_modification;
+  }
+
+  if (DELIVERED_STATUSES.has(status) || sessionStatus === 'completed') {
+    return ORDER_CUSTOMER_STATUS_DISPLAY.delivered;
+  }
+
+  if (WITH_DRIVER_STATUSES.has(status) || WITH_DRIVER_SESSION_STATUSES.has(sessionStatus)) {
+    return ORDER_CUSTOMER_STATUS_DISPLAY.with_driver;
+  }
+
+  if (STORE_CONFIRMED_STATUSES.has(status)) {
+    return ORDER_CUSTOMER_STATUS_DISPLAY.store_confirmed;
+  }
+
+  if (status === 'rejected') return ORDER_CUSTOMER_STATUS_DISPLAY.rejected;
+  if (status === 'cancelled') return ORDER_CUSTOMER_STATUS_DISPLAY.cancelled;
+
+  return ORDER_CUSTOMER_STATUS_DISPLAY.pending_review;
+}

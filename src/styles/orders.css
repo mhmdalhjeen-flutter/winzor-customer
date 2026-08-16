@@ -761,7 +761,295 @@
 
 /* Order details / invoice page */
 .order-details-page {
+  padding-top: calc(var(--app-header-height, 3.75rem) - 0.75rem);
   padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  scroll-margin-top: var(--app-header-height, 3.75rem);
+}
+
+.order-details-page__header {
+  margin-bottom: 1rem;
+  scroll-margin-top: calc(var(--app-header-height, 3.75rem) + 8px);
+}
+
+.order-details-page__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.order-details-page__title-row .orders-page__title {
+  margin: 0;
+}
+
+.order-details__status-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: center;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.order-details__status-chip--pending {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.order-details__status-chip--modification {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fdba74;
+}
+
+.order-details__status-chip--confirmed {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.order-details__status-chip--driver {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.order-details__status-chip--delivered {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.order-details__status-chip--rejected,
+.order-details__status-chip--cancelled {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.order-details__status-hero {
+  padding: 1.25rem 1rem;
+  border-radius: 16px;
+  border: 1px solid #e8edf3;
+  background: #fff;
+  text-align: center;
+}
+
+.order-details__status-hero-text {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.45;
+}
+
+.order-details__status-hero--pending {
+  background: linear-gradient(180deg, #fffbeb, #fff);
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.order-details__status-hero--modification {
+  background: linear-gradient(180deg, #fff7ed, #fff);
+  border-color: #fdba74;
+  color: #c2410c;
+}
+
+.order-details__status-hero--confirmed {
+  background: linear-gradient(180deg, #ecfdf5, #fff);
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.order-details__status-hero--driver {
+  background: linear-gradient(180deg, #eff6ff, #fff);
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.order-details__status-hero--delivered {
+  background: linear-gradient(180deg, #f0fdf4, #fff);
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.order-details__status-hero--rejected,
+.order-details__status-hero--cancelled {
+  background: linear-gradient(180deg, #fef2f2, #fff);
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.order-details__info-card {
+  background: #fff;
+  border: 1px solid #e8edf3;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.order-details__info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.order-details__info-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.order-details__info-contact {
+  flex-shrink: 0;
+}
+
+.order-details__info-contact .order-contact__fab {
+  position: static;
+}
+
+.order-details__info-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.order-details__info-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.order-details__info-row dt {
+  font-weight: 700;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.order-details__info-row dd {
+  margin: 0;
+  font-weight: 900;
+  color: #0f172a;
+  text-align: left;
+}
+
+.order-details__verification-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  border: 1px dashed #a7f3d0;
+  background: linear-gradient(180deg, #f0fdf4, #fff);
+  font-size: 1.375rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: #047857;
+}
+
+.order-details__invoice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.order-details__invoice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  font-size: 0.8125rem;
+}
+
+.order-details__invoice-name {
+  font-weight: 800;
+  color: #0f172a;
+  min-width: 0;
+  flex: 1;
+}
+
+.order-details__invoice-formula {
+  font-weight: 800;
+  color: #475569;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.order-details__invoice-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid #e8edf3;
+}
+
+.order-details__invoice-total-label {
+  font-size: 0.875rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.order-details__invoice-total-value {
+  font-size: 1.0625rem;
+  font-weight: 900;
+  color: var(--color-primary, #ea580c);
+}
+
+.order-details__payment-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.order-details__payment-review-btn {
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(234, 88, 12, 0.25);
+  background: #fff7ed;
+  color: #c2410c;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.order-details__payment-review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.order-details__row-value--full {
+  width: 100%;
+  text-align: right;
+}
+
+.order-details__row--stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
 }
 
 .order-invoice {
@@ -1010,6 +1298,25 @@
 
 .order-details__bottom-btn:active {
   transform: scale(0.99);
+}
+
+@media (max-width: 380px) {
+  .order-details__status-chip {
+    font-size: 0.625rem;
+    padding: 0.3rem 0.65rem;
+    white-space: normal;
+    max-width: 9.5rem;
+  }
+
+  .order-details__invoice-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .order-details__invoice-formula {
+    white-space: normal;
+  }
 }
 
 @media (min-width: 640px) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircle, Phone } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { getOrderContactTarget, phoneDialHref } from '../../utils/orderContact';
 
 export default function OrderContactButton({ order, className = '' }) {
@@ -55,8 +55,8 @@ export default function OrderContactButton({ order, className = '' }) {
       </button>
 
       {open && (
-        <div className="order-contact__menu" role="menu" aria-label={target.title}>
-          <p className="order-contact__menu-title">{target.title}</p>
+        <div className="order-contact__menu" role="menu" aria-label="اختر طريقة التواصل">
+          <p className="order-contact__menu-title">اختر طريقة التواصل</p>
           {canCall && (
             <a
               href={tel}
@@ -64,8 +64,7 @@ export default function OrderContactButton({ order, className = '' }) {
               role="menuitem"
               onClick={(event) => event.stopPropagation()}
             >
-              <Phone size={15} />
-              {target.phoneLabel}
+              📞 الهاتف
             </a>
           )}
           {canChat && (
@@ -78,8 +77,7 @@ export default function OrderContactButton({ order, className = '' }) {
                 openChat();
               }}
             >
-              <MessageCircle size={15} />
-              {target.chatLabelAction}
+              💬 التطبيق
             </button>
           )}
         </div>

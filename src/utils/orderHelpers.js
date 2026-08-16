@@ -1,4 +1,5 @@
 import { getPaymentMethodLabel, getDeliveryMethodLabel } from './checkoutConstants';
+import { formatPrice } from './currency';
 
 /** Normalize API status (legacy or canonical) into display group. */
 export function resolveOrderStatusGroup(status) {
@@ -81,6 +82,36 @@ export function getOrderTransferInfo(order) {
     phone: order?.transferPhone || transfer.contactNumber || '',
     reference: order?.transferNumber || transfer.referenceNumber || '',
     notes: order?.paymentNotes || transfer.note || '',
+  };
+}
+
+export function getOrderDeliveryCompanyName(order) {
+  return order?.deliveryCompanyName || order?.deliverySession?.companyName || '';
+}
+
+export function isDeliveryCompanyOrder(order) {
+  const method = String(order?.deliveryMethod || '').toLowerCase();
+  return method === 'delivery' || Boolean(order?.deliveryGroupId);
+}
+
+export function formatOrderInvoiceLine(item, currency = 'ILS') {
+  const name = getOrderItemName(item);
+  const total = getOrderItemSubtotal(item);
+  const totalLabel = formatPrice(total, currency);
+
+  if ((item?.purchaseMethod || 'quantity') === 'price') {
+    const amount = item.requestedAmount ?? item.subtotal ?? item.price ?? 0;
+    return {
+      name,
+      formula: `${formatPrice(amount, currency)} = ${totalLabel}`,
+    };
+  }
+
+  const price = item.price ?? 0;
+  const qty = item.quantity ?? 0;
+  return {
+    name,
+    formula: `${formatPrice(price, currency)} × ${qty} = ${totalLabel}`,
   };
 }
 
