@@ -10,11 +10,13 @@ import StoreRegionSuggestion from '../components/StoreRegionSuggestion';
 import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
 import BrowseControlsRow from '../components/shared/BrowseControlsRow';
+import PinnedStoresCarousel from '../components/stores/PinnedStoresCarousel';
 import { useRegionTree } from '../hooks/useRegionTree';
 import { useCategoryTree } from '../hooks/useCategories';
 import { usePreferredRegion } from '../hooks/usePreferredRegion';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useCategoryScrollSync } from '../hooks/useCategoryScrollSync';
+import usePinnedStores from '../hooks/usePinnedStores';
 import { pathStillValid } from '../utils/regionTree';
 import { queryKeys } from '../lib/queryClient';
 import { normalizeStoreParentGroups } from '../utils/categoryDisplay';
@@ -31,6 +33,12 @@ const Explore = () => {
   const [productQuery, setProductQuery] = useState('');
   const [regionModalOpen, setRegionModalOpen] = useState(false);
   const debouncedQ = useDebouncedValue(productQuery.trim(), 400);
+
+  const {
+    pinned,
+    togglePin,
+    isPinned,
+  } = usePinnedStores();
 
   const {
     pathIds: preferredPath,
@@ -120,6 +128,15 @@ const Explore = () => {
     staleTime: 60 * 1000,
   });
 
+  const { data: allStoresTotal = 0 } = useQuery({
+    queryKey: queryKeys.storesBrowse({ totalAll: true }),
+    queryFn: async () => {
+      const { data: response } = await api.get('/stores/browse', { params: {} });
+      return response.total || 0;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
   const rawParentGroups = useMemo(() => (
     data?.parentGroups?.length
       ? data.parentGroups
@@ -158,6 +175,28 @@ const Explore = () => {
   );
   const regionDisplayName = regionLabels[regionLabels.length - 1] || '';
 
+  const storesById = useMemo(() => {
+    const map = new Map();
+    parentGroups.forEach((parentGroup) => {
+      parentGroup.sections.forEach((section) => {
+        section.stores.forEach((store) => {
+          map.set(String(store._id), store);
+        });
+      });
+    });
+    return map;
+  }, [parentGroups]);
+
+  const pinnedStores = useMemo(() => (
+    pinned.map((snapshot) => {
+      const live = storesById.get(snapshot.id);
+      if (live) {
+        return { ...snapshot, ...live };
+      }
+      return { ...snapshot, _id: snapshot.id };
+    })
+  ), [pinned, storesById]);
+
   const handleSelectAll = useCallback(() => {
     setStoresMode('all');
     setRegionModalOpen(false);
@@ -192,15 +231,15 @@ const Explore = () => {
     <div id="stores-browse" className="stores-page browse-page pb-28 text-right" dir="rtl">
       <div className="page-shell stores-page__toolbar">
         <div className="stores-page__header">
-          <div className="min-w-0">
-            <h1 className="stores-page__title">
-              <span className="stores-page__title-icon" aria-hidden>
-                <StoreIcon size={17} strokeWidth={2.25} />
-              </span>
-              المتاجر
-            </h1>
-            <p className="stores-page__subtitle">{total} متجر نشط</p>
-          </div>
+          <h1 className="stores-page__title">
+            <span className="stores-page__title-icon" aria-hidden>
+              <StoreIcon size={17} strokeWidth={2.25} />
+            </span>
+            المتاجر
+          </h1>
+          <span className="stores-page__count-badge" aria-label={`${allStoresTotal} متجر`}>
+            {allStoresTotal}
+          </span>
         </div>
 
         <BrowseControlsRow
@@ -256,8 +295,25 @@ const Explore = () => {
         />
       )}
 
+      {!error && !isLoading && pinnedStores.length > 0 && (
+        <div className="page-shell page-shell--flush-x stores-page__pinned-wrap">
+          <PinnedStoresCarousel
+            stores={pinnedStores}
+            isPinned={isPinned}
+            onTogglePin={togglePin}
+          />
+        </div>
+      )}
+
       {!error && parentGroups.length > 0 && (
         <div className="stores-page__groups page-shell page-shell--flush-x">
+          <h2 className="stores-page__main-list-title">
+            <span className="stores-page__group-icon" aria-hidden>
+              <StoreIcon size={16} strokeWidth={2.25} />
+            </span>
+            المتاجر
+          </h2>
+
           {parentGroups.map((parentGroup) => (
             <div
               key={parentGroup.parentCategoryId || parentGroup.parentCategory}
@@ -322,6 +378,8 @@ const Explore = () => {
                               key={store._id}
                               store={store}
                               membershipStatus={store.membershipStatus}
+                              isPinned={isPinned(store._id)}
+                              onTogglePin={() => togglePin(store)}
                             />
                           ))}
                         </HorizontalSwipe>
