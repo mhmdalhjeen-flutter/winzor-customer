@@ -6,12 +6,59 @@ import useCartSummary from '../../hooks/useCartSummary';
 import useCartMutations from '../../hooks/useCartMutations';
 import { findCartRow } from '../../utils/cartHelpers';
 import { normalizePurchaseMode, resolveActivePurchaseMethod } from '../../utils/purchaseMode';
+import { formatPriceWithUnit } from '../../utils/currency';
+import { getOfferBadge, getOfferPricing } from '../../components/OfferPriceDisplay';
 import QuickPurchaseControl from '../purchase/QuickPurchaseControl';
 import {
   addReplacementDraftItem,
   removeReplacementDraftItem,
   getReplacementDraft,
 } from '../../utils/replacementDraft';
+
+function CatalogCardPricing({ item, itemType, priceLabel }) {
+  const isOffer = itemType === 'offer' || itemType === 'Offer';
+
+  if (isOffer) {
+    const pricing = getOfferPricing(item);
+    const badge = pricing?.badge || getOfferBadge(item);
+    const showCompare = pricing?.showCompare ?? false;
+    const oldPrice = pricing?.originalPrice;
+    const newPrice = pricing?.finalPrice;
+    const currency = pricing?.currency || item?.currency;
+    const priceUnit = pricing?.priceUnit || item?.priceUnit;
+
+    if (newPrice == null && !badge && !priceLabel) return null;
+
+    return (
+      <div className="store-catalog-card__pricing">
+        <div className="store-catalog-card__price-row">
+          {newPrice != null ? (
+            <span className="store-catalog-card__price-new">
+              {pricing?.displayNew || formatPriceWithUnit(newPrice, currency, priceUnit)}
+            </span>
+          ) : priceLabel ? (
+            <span className="store-catalog-card__price-new">{priceLabel}</span>
+          ) : (
+            <span className="store-catalog-card__price-new store-catalog-card__price-new--badge">{badge}</span>
+          )}
+          {showCompare && oldPrice != null && (
+            <span className="store-catalog-card__price-old">
+              {pricing?.displayOld || formatPriceWithUnit(oldPrice, currency, priceUnit)}
+            </span>
+          )}
+        </div>
+        {badge && newPrice != null && (
+          <span className="store-catalog-card__discount-badge">{badge}</span>
+        )}
+      </div>
+    );
+  }
+
+  const label = priceLabel || formatPriceWithUnit(item?.price, item?.currency, item?.priceUnit);
+  if (!label) return null;
+
+  return <p className="store-catalog-card__price">{label}</p>;
+}
 
 const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   item,
@@ -31,8 +78,11 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   const { data: cartStats } = useCartSummary();
   const { addToCart, updateLine } = useCartMutations();
 
+  const isOffer = itemType === 'offer' || itemType === 'Offer';
+  const offerBadge = isOffer ? (getOfferPricing(item)?.badge || getOfferBadge(item)) : null;
+
   const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
-  const normalizedType = itemType === 'offer' || itemType === 'Offer' ? 'Offer' : 'Product';
+  const normalizedType = isOffer ? 'Offer' : 'Product';
   const qtyRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'quantity');
   const priceRow = replacementMode ? null : findCartRow(cartStats, item._id, itemType, 'price');
   const activeMethod = resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
@@ -99,10 +149,15 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
     });
   };
 
+  const openDetails = (event) => {
+    event.stopPropagation();
+    navigate(detailPath);
+  };
+
   return (
     <article
       ref={ref}
-      className={`store-catalog-card${unavailable ? ' store-catalog-card--unavailable' : ''}`}
+      className={`store-catalog-card${unavailable ? ' store-catalog-card--unavailable' : ''}${isOffer ? ' store-catalog-card--offer' : ''}`}
       onClick={() => navigate(detailPath)}
       role="button"
       tabIndex={0}
@@ -113,50 +168,55 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
           <img
             src={imageSrc}
             srcSet={imageSrcSet}
-            sizes="(max-width: 640px) 42vw, 160px"
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 220px"
             alt=""
             loading="lazy"
             decoding="async"
           />
         ) : (
           <div className="store-catalog-card__placeholder">
-            <ImageOff size={28} strokeWidth={1.5} />
+            <ImageOff size={32} strokeWidth={1.5} />
           </div>
+        )}
+        {isOffer && offerBadge && (
+          <span className="store-catalog-card__ribbon">{offerBadge}</span>
+        )}
+        {unavailable && (
+          <span className="store-catalog-card__status-badge">غير متوفر</span>
         )}
       </div>
 
       <div className="store-catalog-card__body">
         <div className="store-catalog-card__info">
           <h4 className="store-catalog-card__title">{title}</h4>
-          {priceLabel && (
-            <p className="store-catalog-card__price">{priceLabel}</p>
-          )}
+          <CatalogCardPricing item={item} itemType={itemType} priceLabel={priceLabel} />
         </div>
 
         {unavailable ? (
           <p className="store-catalog-card__unavailable">غير متوفر حالياً</p>
         ) : (
-        <div className="store-catalog-card__actions">
-          <button
-            type="button"
-            className="store-catalog-card__details"
-            onClick={(e) => { e.stopPropagation(); navigate(detailPath); }}
-          >
-            <Eye size={14} strokeWidth={2.2} />
-            تفاصيل
-          </button>
+          <div className="store-catalog-card__actions">
+            <QuickPurchaseControl
+              item={item}
+              itemType={itemType}
+              skipCart={replacementMode}
+              currentQty={currentQty}
+              currentAmount={currentAmount}
+              currentMethod={activeMethod}
+              onAdd={handleAdd}
+              onUpdate={handleUpdate}
+            />
 
-          <QuickPurchaseControl
-            item={item}
-            itemType={itemType}
-            skipCart={replacementMode}
-            currentQty={currentQty}
-            currentAmount={currentAmount}
-            currentMethod={activeMethod}
-            onAdd={handleAdd}
-            onUpdate={handleUpdate}
-          />
-        </div>
+            <button
+              type="button"
+              className="store-catalog-card__details"
+              onClick={openDetails}
+              aria-label={`تفاصيل ${title}`}
+            >
+              <Eye size={14} strokeWidth={2.2} aria-hidden />
+              <span>تفاصيل</span>
+            </button>
+          </div>
         )}
       </div>
     </article>

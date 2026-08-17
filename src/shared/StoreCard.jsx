@@ -4,7 +4,7 @@ import { MapPin, Pin, Star, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { resolveStoreLogo, storeLogoPlaceholder } from '../utils/mediaUrl';
 import VerifiedBadge from '../components/marketplace/VerifiedBadge';
-import StoreQrModal from '../components/store/StoreQrModal';
+import StoreInfoModal from '../components/store/StoreInfoModal';
 
 const StoreCard = ({
   store,
@@ -14,7 +14,7 @@ const StoreCard = ({
   compact = false,
 }) => {
   const navigate = useNavigate();
-  const [qrOpen, setQrOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const logo = resolveStoreLogo(store, { width: 320 }) || storeLogoPlaceholder(store);
   const location = store.subRegion || store.region;
   const isMember = membershipStatus === 'member';
@@ -30,7 +30,7 @@ const StoreCard = ({
   const handleInfoClick = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    setQrOpen(true);
+    setInfoOpen(true);
   };
 
   return (
@@ -118,9 +118,9 @@ const StoreCard = ({
         <Info size={14} strokeWidth={2.2} aria-hidden />
       </button>
 
-      <StoreQrModal
-        open={qrOpen}
-        onClose={() => setQrOpen(false)}
+      <StoreInfoModal
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
         store={store}
       />
     </motion.div>

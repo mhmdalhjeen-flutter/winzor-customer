@@ -10,7 +10,7 @@ import { logActivity } from '../utils/activity';
 import StarRating from '../components/StarRating';
 import VerifiedBadge from '../components/marketplace/VerifiedBadge';
 import StoreCatalogCard from '../components/store/StoreCatalogCard';
-import StoreInfoNotesSheet from '../components/store/StoreInfoNotesSheet';
+import StoreInfoModal from '../components/store/StoreInfoModal';
 import CategoryChipsBar from '../components/shared/CategoryChipsBar';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import ErrorState from '../shared/ErrorState';
@@ -491,7 +491,7 @@ const StoreDetail = () => {
         </div>
       </header>
 
-      <StoreInfoNotesSheet
+      <StoreInfoModal
         open={infoOpen}
         onClose={() => setInfoOpen(false)}
         store={store}

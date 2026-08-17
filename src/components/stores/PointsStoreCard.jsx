@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { MapPin, Store, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import VerifiedBadge from '../marketplace/VerifiedBadge';
-import StoreQrModal from '../store/StoreQrModal';
+import StoreInfoModal from '../store/StoreInfoModal';
 import {
   resolveStoreCover,
   resolveStoreLogo,
@@ -11,7 +11,7 @@ import {
 
 const PointsStoreCard = ({ store }) => {
   const navigate = useNavigate();
-  const [qrOpen, setQrOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const logo = resolveStoreLogo(store, { width: 150 }) || storeLogoPlaceholder(store);
   const cover = resolveStoreCover(store, { width: 600 });
   const categoryLabel = store.category?.includes(' › ')
@@ -34,7 +34,7 @@ const PointsStoreCard = ({ store }) => {
           className="absolute top-2 left-2 z-10 w-8 h-8 inline-flex items-center justify-center rounded-full border border-white/85 bg-white/92 text-primary shadow-sm active:scale-95 transition-transform"
           aria-label="رمز QR للمتجر"
           title="رمز QR للمتجر"
-          onClick={() => setQrOpen(true)}
+          onClick={() => setInfoOpen(true)}
         >
           <Info size={15} strokeWidth={2.2} aria-hidden />
         </button>
@@ -75,7 +75,7 @@ const PointsStoreCard = ({ store }) => {
         </button>
       </div>
 
-      <StoreQrModal open={qrOpen} onClose={() => setQrOpen(false)} store={store} />
+      <StoreInfoModal open={infoOpen} onClose={() => setInfoOpen(false)} store={store} />
     </article>
   );
 };
