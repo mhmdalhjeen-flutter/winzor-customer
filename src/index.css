@@ -2059,7 +2059,7 @@ body.offer-viewer-open {
   flex-shrink: 0;
   width: 0.875rem;
   height: 0.875rem;
-  color: var(--home-gold-text-muted);
+  color: #d4af37;
 }
 
 .category-chips--caramel .category-chips__chip-label {
@@ -2067,21 +2067,14 @@ body.offer-viewer-open {
 }
 
 .category-chips--caramel .category-chips__chip.is-selected {
-  color: var(--home-gold-text);
-  background: linear-gradient(
-    155deg,
-    #eed06a 0%,
-    var(--home-gold-highlight) 38%,
-    var(--home-gold) 100%
-  );
-  border-color: rgba(43, 36, 24, 0.24);
-  box-shadow:
-    0 2px 10px rgba(43, 36, 24, 0.16),
-    inset 0 1px 0 rgba(238, 208, 106, 0.42);
+  color: #3157a4;
+  background: #eef3fb;
+  border-color: #3157a4;
+  box-shadow: 0 2px 8px rgba(49, 87, 164, 0.14);
 }
 
 .category-chips--caramel .category-chips__chip.is-selected .category-chips__chip-icon {
-  color: var(--home-gold-text);
+  color: #3157a4;
 }
 
 .category-chips--caramel .category-chips__skeleton {
