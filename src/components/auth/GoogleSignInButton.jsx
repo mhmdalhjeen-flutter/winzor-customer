@@ -153,9 +153,9 @@ const GoogleSignInButton = ({
   handleGoogleCredentialRef.current = handleGoogleCredential;
 
   useEffect(() => {
-    // Do NOT gate init on `disabled`. Parent may set disabled while socialLoading;
-    // tearing down GIS mid-popup drops the credential callback.
-    // Keep the GIS overlay clickable until loading=true after credential (not on pointerdown).
+    // Do NOT gate init on `disabled`. Parent may set disabled while socialLoading.
+    // Keep the GIS overlay clickable until loading=true after credential.
+    // use_fedcm_for_button lets the browser show the account picker on-page.
     if (!isGoogleAuthAvailable()) {
       setReady(false);
       setLoadFailed(false);
@@ -181,9 +181,11 @@ const GoogleSignInButton = ({
             callback: (response) => handleGoogleCredentialRef.current?.(response),
             auto_select: false,
             cancel_on_tap_outside: true,
-            ux_mode: 'popup',
+            // FedCM Button UX: browser-native account picker (bottom sheet on mobile,
+            // modal on desktop) while WinGold stays on-page. Do NOT set ux_mode:'popup'
+            // — that forces a separate popup window on the legacy GIS button path.
+            use_fedcm_for_button: true,
             error_callback: (err) => {
-              // GIS fires this when the popup channel fails (often COOP / postMessage).
               console.warn('[GSI] error_callback', err);
               if (err?.type === 'popup_closed' || err?.type === 'popup_failed_to_open') {
                 onErrorRef.current?.('تعذّر إكمال تسجيل الدخول عبر Google — أعد المحاولة');
@@ -260,9 +262,10 @@ const GoogleSignInButton = ({
         </div>
 
         {/*
-          Overlay the official GIS button so the user's direct click opens
-          Google's popup/account-picker. Do not attach pointer handlers here —
-          onStart/on loading must not run until the GIS credential callback fires.
+          Overlay the official GIS button. With use_fedcm_for_button, Chrome shows
+          the browser-mediated account picker on-page; legacy browsers may fall back
+          to GIS default button flow. Do not attach handlers that disable this layer
+          before Google receives the click.
         */}
         <div
           ref={hiddenHostRef}

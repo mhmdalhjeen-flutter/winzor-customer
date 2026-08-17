@@ -17,6 +17,7 @@ import { getLocalPhoneError } from '../utils/phoneValidation';
 import { useSocialAuth } from '../hooks/useSocialAuth';
 import GoogleSignInButton from '../components/auth/GoogleSignInButton';
 import FacebookSignInButton from '../components/auth/FacebookSignInButton';
+import { SHOW_FACEBOOK_LOGIN_UI, SHOW_PHONE_LOGIN_UI } from '../config/authUiFlags';
 import PalestinianPhoneInput from '../components/PalestinianPhoneInput';
 import { BRAND_LOGO_256, BRAND_NAME } from '../utils/brandAssets';
 import AuthWelcomeBackground from '../components/auth/AuthWelcomeBackground';
@@ -313,6 +314,7 @@ const Register = () => {
   };
 
   const busy = socialLoading;
+  const showPasswordForm = SHOW_PHONE_LOGIN_UI ? phoneOpen : true;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#fff9f5] font-['Cairo'] text-gray-900" dir="rtl">
@@ -403,7 +405,7 @@ const Register = () => {
                   </div>
                 )}
 
-                {showFacebook && (
+                {SHOW_FACEBOOK_LOGIN_UI && showFacebook && (
                   <div className="relative register-premium-facebook [&_button]:relative [&_button]:z-[1] [&_button]:min-h-[4.35rem] [&_button]:rounded-[1.35rem] [&_button]:px-5 [&_button]:py-5 [&_button]:text-base [&_button]:font-black [&_button]:shadow-[0_14px_36px_rgba(24,119,242,0.28),0_6px_18px_rgba(15,23,42,0.08)] [&_button]:ring-2 [&_button]:ring-blue-100 [&_svg]:h-9 [&_svg]:w-9">
                     <div className="pointer-events-none absolute -inset-0.5 rounded-[1.4rem] bg-[#1877F2] opacity-20 blur-[2px]" aria-hidden />
                     <FacebookSignInButton
@@ -420,6 +422,7 @@ const Register = () => {
                   </div>
                 )}
 
+                {SHOW_PHONE_LOGIN_UI && (
                 <button
                   type="button"
                   onClick={() => setPhoneOpen((open) => !open)}
@@ -437,10 +440,11 @@ const Register = () => {
                   </span>
                   <span>المتابعة برقم الهاتف</span>
                 </button>
+                )}
               </div>
 
               <AnimatePresence initial={false}>
-                {phoneOpen && (
+                {showPasswordForm && (
                   <motion.div
                     key="phone-form"
                     initial={{ height: 0, opacity: 0, marginTop: 0 }}

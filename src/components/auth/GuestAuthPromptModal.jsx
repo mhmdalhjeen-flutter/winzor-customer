@@ -6,6 +6,7 @@ import FacebookSignInButton from './FacebookSignInButton';
 import PhoneAuthFlow from './PhoneAuthFlow';
 import { useSocialAuth } from '../../hooks/useSocialAuth';
 import { isGoogleAuthAvailable, isFacebookAuthAvailable } from '../../services/authService';
+import { SHOW_FACEBOOK_LOGIN_UI, SHOW_PHONE_LOGIN_UI } from '../../config/authUiFlags';
 
 const GuestAuthPromptModal = ({
   open,
@@ -64,13 +65,13 @@ const GuestAuthPromptModal = ({
                 <X size={18} />
               </button>
               <h3 id="guest-auth-title" className="text-center text-base font-black leading-snug sm:text-lg">
-                {phoneFlowOpen ? (message || 'المتابعة برقم الهاتف') : message}
+                {SHOW_PHONE_LOGIN_UI && phoneFlowOpen ? (message || 'المتابعة برقم الهاتف') : message}
               </h3>
             </div>
 
             <div className="px-5 py-4">
               <AnimatePresence mode="wait">
-                {phoneFlowOpen ? (
+                {SHOW_PHONE_LOGIN_UI && phoneFlowOpen ? (
                   <motion.div
                     key="phone-flow"
                     initial={{ opacity: 0, y: 8 }}
@@ -106,7 +107,7 @@ const GuestAuthPromptModal = ({
                       </div>
                     )}
 
-                    {showFacebook && (
+                    {SHOW_FACEBOOK_LOGIN_UI && showFacebook && (
                       <div className="[&_button]:min-h-[48px] [&_button]:rounded-xl [&_button]:py-3.5 [&_button]:text-sm [&_button]:font-black">
                         <FacebookSignInButton
                           label="المتابعة باستخدام Facebook"
@@ -119,6 +120,7 @@ const GuestAuthPromptModal = ({
                       </div>
                     )}
 
+                    {SHOW_PHONE_LOGIN_UI && (
                     <button
                       type="button"
                       onClick={() => setPhoneFlowOpen(true)}
@@ -128,6 +130,7 @@ const GuestAuthPromptModal = ({
                       {busy ? <Loader2 size={18} className="animate-spin" /> : <Phone size={18} />}
                       المتابعة برقم الهاتف
                     </button>
+                    )}
 
                     <button
                       type="button"
