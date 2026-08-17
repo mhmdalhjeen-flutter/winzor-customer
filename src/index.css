@@ -2014,20 +2014,38 @@ body.offer-viewer-open {
   100% { background-position: -100% 0; }
 }
 
-/* Homepage offers types bar — soft caramel-gold palette */
+/* Homepage premium gold palette — types bar + competition section (color tokens) */
+.category-chips-sticky--caramel,
+.category-chips--caramel,
+.home-competitions {
+  --home-gold-highlight: #e4c35a;
+  --home-gold: #d4af37;
+  --home-gold-deep: #c99a24;
+  --home-gold-text: #2b2418;
+  --home-gold-text-muted: #4a3f2e;
+}
+
+/* Homepage offers types bar — premium warm gold palette */
 .category-chips-sticky--caramel {
-  background: rgba(247, 245, 242, 0.96);
-  border-bottom-color: rgba(196, 160, 85, 0.18);
+  background: rgba(252, 248, 240, 0.96);
+  border-bottom-color: rgba(201, 154, 36, 0.2);
 }
 
 .category-chips--caramel .category-chips__chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #2f261a;
-  background: linear-gradient(155deg, #e8d4a8 0%, #d6b56a 52%, #c9a85e 100%);
-  border-color: rgba(90, 74, 53, 0.22);
-  box-shadow: 0 1px 4px rgba(90, 74, 53, 0.1);
+  color: var(--home-gold-text);
+  background: linear-gradient(
+    155deg,
+    var(--home-gold-highlight) 0%,
+    var(--home-gold) 52%,
+    var(--home-gold-deep) 100%
+  );
+  border-color: rgba(43, 36, 24, 0.18);
+  box-shadow:
+    0 1px 4px rgba(43, 36, 24, 0.1),
+    inset 0 1px 0 rgba(228, 195, 90, 0.28);
 }
 
 .category-chips--caramel .category-chips__chip-inner {
@@ -2041,7 +2059,7 @@ body.offer-viewer-open {
   flex-shrink: 0;
   width: 0.875rem;
   height: 0.875rem;
-  color: #5a4a35;
+  color: var(--home-gold-text-muted);
 }
 
 .category-chips--caramel .category-chips__chip-label {
@@ -2049,24 +2067,29 @@ body.offer-viewer-open {
 }
 
 .category-chips--caramel .category-chips__chip.is-selected {
-  color: #2f261a;
-  background: linear-gradient(155deg, #f0e2c0 0%, #e2c482 45%, #d6b56a 100%);
-  border-color: rgba(47, 38, 26, 0.28);
+  color: var(--home-gold-text);
+  background: linear-gradient(
+    155deg,
+    #eed06a 0%,
+    var(--home-gold-highlight) 38%,
+    var(--home-gold) 100%
+  );
+  border-color: rgba(43, 36, 24, 0.24);
   box-shadow:
-    0 2px 10px rgba(90, 74, 53, 0.18),
-    0 0 0 1px rgba(255, 252, 245, 0.35) inset;
+    0 2px 10px rgba(43, 36, 24, 0.16),
+    inset 0 1px 0 rgba(238, 208, 106, 0.42);
 }
 
 .category-chips--caramel .category-chips__chip.is-selected .category-chips__chip-icon {
-  color: #2f261a;
+  color: var(--home-gold-text);
 }
 
 .category-chips--caramel .category-chips__skeleton {
   background: linear-gradient(
     90deg,
-    rgba(226, 196, 130, 0.45) 0%,
-    rgba(214, 181, 106, 0.35) 50%,
-    rgba(226, 196, 130, 0.45) 100%
+    rgba(228, 195, 90, 0.42) 0%,
+    rgba(212, 175, 55, 0.32) 50%,
+    rgba(228, 195, 90, 0.42) 100%
   );
   background-size: 200% 100%;
 }
@@ -2188,13 +2211,13 @@ body.offer-viewer-open {
   grid-template-columns: 1fr;
 }
 
-/* Home featured competitions — soft premium caramel gold palette (homepage only) */
+/* Home featured competitions — premium warm gold palette (homepage only) */
 .home-competitions {
-  --home-comp-gold: #d6b56a;
-  --home-comp-gold-soft: #e2c482;
-  --home-comp-gold-deep: #c4a055;
-  --home-comp-text: #2f261a;
-  --home-comp-text-muted: #5a4a35;
+  --home-comp-gold: var(--home-gold);
+  --home-comp-gold-soft: var(--home-gold-highlight);
+  --home-comp-gold-deep: var(--home-gold-deep);
+  --home-comp-text: var(--home-gold-text);
+  --home-comp-text-muted: var(--home-gold-text-muted);
 }
 
 .home-competition-card {
@@ -2204,8 +2227,10 @@ body.offer-viewer-open {
     var(--home-comp-gold) 52%,
     var(--home-comp-gold-deep) 100%
   );
-  border: 1px solid rgba(47, 38, 26, 0.14);
-  box-shadow: 0 4px 14px rgba(90, 74, 53, 0.16);
+  border: 1px solid rgba(43, 36, 24, 0.14);
+  box-shadow:
+    0 4px 14px rgba(43, 36, 24, 0.14),
+    inset 0 1px 0 rgba(228, 195, 90, 0.3);
 }
 
 .home-competition-card--ended {
@@ -2215,7 +2240,7 @@ body.offer-viewer-open {
     var(--home-comp-gold) 55%,
     var(--home-comp-gold-deep) 100%
   );
-  border-color: rgba(47, 38, 26, 0.2);
+  border-color: rgba(43, 36, 24, 0.18);
 }
 
 .home-competition-card__title {
@@ -2235,64 +2260,64 @@ body.offer-viewer-open {
 }
 
 .home-competition-card__footer {
-  border-top: 1px solid rgba(47, 38, 26, 0.12);
+  border-top: 1px solid rgba(43, 36, 24, 0.12);
 }
 
 .home-competition-card__thumb {
-  border: 1px solid rgba(47, 38, 26, 0.16);
-  background: rgba(255, 252, 245, 0.35);
+  border: 1px solid rgba(43, 36, 24, 0.14);
+  background: rgba(252, 248, 238, 0.38);
 }
 
 .home-competition-card__thumb-fallback {
-  background: rgba(255, 252, 245, 0.4);
+  background: rgba(252, 248, 238, 0.42);
   color: var(--home-comp-text-muted);
 }
 
 .home-competition-card__badge {
   color: var(--home-comp-text);
-  background: rgba(255, 252, 245, 0.55);
-  border-color: rgba(47, 38, 26, 0.14);
+  background: rgba(252, 248, 238, 0.52);
+  border-color: rgba(43, 36, 24, 0.12);
 }
 
 .home-competition-card__points-warning {
   color: var(--home-comp-text-muted);
-  background: rgba(47, 38, 26, 0.07);
-  border-color: rgba(47, 38, 26, 0.16);
+  background: rgba(43, 36, 24, 0.07);
+  border-color: rgba(43, 36, 24, 0.14);
 }
 
 .home-competition-card--skeleton {
   background: linear-gradient(
     155deg,
-    rgba(226, 196, 130, 0.55) 0%,
-    rgba(214, 181, 106, 0.45) 100%
+    rgba(228, 195, 90, 0.5) 0%,
+    rgba(212, 175, 55, 0.4) 100%
   );
-  border: 1px solid rgba(47, 38, 26, 0.08);
-  box-shadow: 0 2px 8px rgba(90, 74, 53, 0.08);
+  border: 1px solid rgba(43, 36, 24, 0.08);
+  box-shadow: 0 2px 8px rgba(43, 36, 24, 0.08);
 }
 
 .home-competitions .competition-countdown-badge {
   background: linear-gradient(
     145deg,
-    rgba(255, 252, 245, 0.97) 0%,
-    rgba(255, 248, 235, 0.94) 100%
+    rgba(252, 248, 238, 0.96) 0%,
+    rgba(244, 232, 196, 0.92) 100%
   );
-  border-color: rgba(47, 38, 26, 0.14);
+  border-color: rgba(43, 36, 24, 0.12);
   box-shadow:
-    0 3px 12px rgba(47, 38, 26, 0.12),
-    0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+    0 3px 12px rgba(43, 36, 24, 0.1),
+    inset 0 1px 0 rgba(228, 195, 90, 0.32);
   animation: home-competition-countdown-pulse 2.5s ease-in-out infinite;
 }
 
 @keyframes home-competition-countdown-pulse {
   0%, 100% {
     box-shadow:
-      0 3px 12px rgba(47, 38, 26, 0.12),
-      0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+      0 3px 12px rgba(43, 36, 24, 0.1),
+      inset 0 1px 0 rgba(228, 195, 90, 0.32);
   }
   50% {
     box-shadow:
-      0 4px 16px rgba(47, 38, 26, 0.18),
-      0 0 0 1px rgba(255, 255, 255, 0.45) inset;
+      0 4px 16px rgba(43, 36, 24, 0.14),
+      inset 0 1px 0 rgba(238, 208, 106, 0.38);
   }
 }
 
@@ -2303,20 +2328,20 @@ body.offer-viewer-open {
 }
 
 .home-competitions .competition-enter-btn {
-  background: linear-gradient(135deg, #a16207 0%, #92400e 45%, #7c2d12 100%);
+  background: linear-gradient(135deg, #b8941f 0%, #9a7b1a 48%, #8b6914 100%);
   box-shadow:
-    0 4px 16px rgba(92, 46, 14, 0.35),
-    0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+    0 4px 16px rgba(43, 36, 24, 0.22),
+    inset 0 1px 0 rgba(228, 195, 90, 0.22);
 }
 
 .home-competitions .competition-enter-btn:hover {
   box-shadow:
-    0 6px 20px rgba(92, 46, 14, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.24) inset;
+    0 6px 20px rgba(43, 36, 24, 0.28),
+    inset 0 1px 0 rgba(238, 208, 106, 0.28);
 }
 
 .home-competitions .competition-draw-day-card {
-  border-color: rgba(47, 38, 26, 0.22);
+  border-color: rgba(43, 36, 24, 0.18);
   background: linear-gradient(
     155deg,
     var(--home-comp-gold-soft) 0%,
@@ -2327,13 +2352,13 @@ body.offer-viewer-open {
 }
 
 .home-competitions .competition-draw-day-card__glow {
-  background: radial-gradient(circle at 50% 30%, rgba(255, 252, 245, 0.45) 0%, transparent 55%);
+  background: radial-gradient(circle at 50% 28%, rgba(238, 208, 106, 0.32) 0%, transparent 58%);
 }
 
 .home-competitions .competition-draw-day-card__icon-wrap {
-  background: rgba(255, 252, 245, 0.45);
+  background: rgba(252, 248, 238, 0.42);
   color: var(--home-comp-text-muted);
-  border-color: rgba(47, 38, 26, 0.12);
+  border-color: rgba(43, 36, 24, 0.1);
 }
 
 .home-competitions .competition-draw-day-card__title,
@@ -2348,8 +2373,8 @@ body.offer-viewer-open {
 }
 
 .home-competitions .competition-draw-day-card__btn {
-  background: linear-gradient(135deg, #7c2d12 0%, #6b2510 100%);
-  box-shadow: 0 6px 18px rgba(92, 46, 14, 0.32);
+  background: linear-gradient(135deg, #9a7b1a 0%, #8b6914 100%);
+  box-shadow: 0 6px 18px rgba(43, 36, 24, 0.24);
 }
 
 .home-offers-section {
