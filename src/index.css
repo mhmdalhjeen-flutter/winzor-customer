@@ -1024,6 +1024,11 @@ body.offer-viewer-open {
   background: transparent;
 }
 
+.offer-reel-slide--transition-checkpoint {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .offer-reel-slide__media--category {
   background: linear-gradient(160deg, var(--cat-bg, rgba(30, 30, 30, 0.95)) 0%, rgba(0, 0, 0, 0.88) 100%);
   display: flex;
