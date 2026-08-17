@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { MapPin, Pin, Star } from 'lucide-react';
+import { MapPin, Pin, Star, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { resolveStoreLogo, storeLogoPlaceholder } from '../utils/mediaUrl';
 import VerifiedBadge from '../components/marketplace/VerifiedBadge';
+import StoreQrModal from '../components/store/StoreQrModal';
 
 const StoreCard = ({
   store,
@@ -13,6 +14,7 @@ const StoreCard = ({
   compact = false,
 }) => {
   const navigate = useNavigate();
+  const [qrOpen, setQrOpen] = useState(false);
   const logo = resolveStoreLogo(store, { width: 320 }) || storeLogoPlaceholder(store);
   const location = store.subRegion || store.region;
   const isMember = membershipStatus === 'member';
@@ -23,6 +25,12 @@ const StoreCard = ({
     event.preventDefault();
     event.stopPropagation();
     onTogglePin?.();
+  };
+
+  const handleInfoClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setQrOpen(true);
   };
 
   return (
@@ -99,6 +107,22 @@ const StoreCard = ({
           onClick={handlePinClick}
         />
       )}
+
+      <button
+        type="button"
+        className="store-card-shell__info-hit"
+        aria-label="رمز QR للمتجر"
+        title="رمز QR للمتجر"
+        onClick={handleInfoClick}
+      >
+        <Info size={14} strokeWidth={2.2} aria-hidden />
+      </button>
+
+      <StoreQrModal
+        open={qrOpen}
+        onClose={() => setQrOpen(false)}
+        store={store}
+      />
     </motion.div>
   );
 };

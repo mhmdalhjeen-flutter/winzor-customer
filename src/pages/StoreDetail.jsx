@@ -426,8 +426,8 @@ const StoreDetail = () => {
                       type="button"
                       className="store-hero__notes-btn"
                       onClick={() => setInfoOpen(true)}
-                      aria-label="معلومات المتجر وملاحظات"
-                      title="معلومات المتجر"
+                      aria-label="معلومات المتجر ورمز QR"
+                      title="معلومات المتجر ورمز QR"
                     >
                       <Info size={15} strokeWidth={2.2} aria-hidden />
                     </button>

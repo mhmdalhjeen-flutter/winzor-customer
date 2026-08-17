@@ -2665,6 +2665,33 @@ body.offer-viewer-open {
   outline-offset: 2px;
 }
 
+.store-card-shell__info-hit {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.92);
+  color: #1e3a8a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.store-card-shell__info-hit:active {
+  transform: scale(0.94);
+}
+
+.store-card-shell__info-hit:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
 .store-card__pin {
   display: inline-flex;
   align-items: center;

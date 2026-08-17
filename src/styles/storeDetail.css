@@ -324,6 +324,119 @@
   padding: 4px 2px 8px;
 }
 
+.store-qr-panel {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.store-qr-panel__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #0f172a;
+}
+
+.store-qr-panel__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.store-qr-panel__subtitle {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.store-qr-panel__qr-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.store-qr-panel__qr,
+.store-qr-panel__qr-placeholder {
+  width: min(100%, 220px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+.store-qr-panel__qr-placeholder {
+  animation: store-qr-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes store-qr-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+.store-qr-panel__url {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: #475569;
+  word-break: break-all;
+  text-align: center;
+}
+
+.store-qr-panel__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.store-qr-panel__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.store-qr-panel__btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.store-qr-panel__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.store-qr-panel__btn--primary {
+  background: #1e3a8a;
+  color: #fff;
+  border: none;
+}
+
+.store-qr-panel__btn--secondary {
+  background: #f8fafc;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+}
+
+.store-qr-panel__empty {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
 .store-info-sheet__hint {
   margin: 0 0 14px;
   font-size: 0.75rem;

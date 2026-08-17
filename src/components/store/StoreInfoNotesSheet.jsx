@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Info, Coins } from 'lucide-react';
 import CheckoutBottomSheet from '../checkout/CheckoutBottomSheet';
+import StoreQrPanel from './StoreQrPanel';
 import {
   collectStoreOwnerNotes,
   formatStoreCurrencyPreferences,
@@ -18,6 +19,8 @@ export default function StoreInfoNotesSheet({ open, onClose, store }) {
       ariaLabel="معلومات المتجر"
     >
       <div className="store-info-sheet" dir="rtl">
+        <StoreQrPanel store={store} />
+
         <p className="store-info-sheet__hint">
           معلومات اختيارية من المتجر — لا تلزمك بطريقة دفع أو استلام محددة.
         </p>
