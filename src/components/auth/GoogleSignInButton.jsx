@@ -138,6 +138,10 @@ const GoogleSignInButton = ({
       return;
     }
 
+    // Start parent loading only after Google returns a credential (picker finished).
+    // Do NOT call onStart on pointerdown — that disables the overlay before GIS receives the click.
+    onStartRef.current?.();
+
     try {
       const data = await googleAuth(response.credential);
       onSuccessRef.current?.(data);
@@ -149,9 +153,9 @@ const GoogleSignInButton = ({
   handleGoogleCredentialRef.current = handleGoogleCredential;
 
   useEffect(() => {
-    // Do NOT gate init on `disabled`. Parent sets disabled=true via onStart(socialLoading)
-    // as soon as the overlay is clicked; tearing down GIS mid-popup drops the
-    // credential callback. Clicks stay gated via overlay pointer-events when busy.
+    // Do NOT gate init on `disabled`. Parent may set disabled while socialLoading;
+    // tearing down GIS mid-popup drops the credential callback.
+    // Keep the GIS overlay clickable until loading=true after credential (not on pointerdown).
     if (!isGoogleAuthAvailable()) {
       setReady(false);
       setLoadFailed(false);
@@ -192,6 +196,10 @@ const GoogleSignInButton = ({
             host.innerHTML = '';
             const mount = document.createElement('div');
             mount.id = HIDDEN_BTN_ID;
+            mount.style.width = '100%';
+            mount.style.height = '100%';
+            mount.style.display = 'flex';
+            mount.style.alignItems = 'stretch';
             host.appendChild(mount);
             const overlayWidth = host.offsetWidth > 0 ? host.offsetWidth : 320;
             window.google.accounts.id.renderButton(mount, {
@@ -253,17 +261,13 @@ const GoogleSignInButton = ({
 
         {/*
           Overlay the official GIS button so the user's direct click opens
-          Google's popup/account-picker (avoids full-page redirect from
-          programmatic clicks on an off-screen hidden button).
+          Google's popup/account-picker. Do not attach pointer handlers here —
+          onStart/on loading must not run until the GIS credential callback fires.
         */}
         <div
           ref={hiddenHostRef}
-          className={`absolute inset-0 z-[2] overflow-hidden opacity-[0.011] ${busy ? 'pointer-events-none' : 'cursor-pointer'}`}
+          className={`absolute inset-0 z-[2] h-full w-full overflow-hidden opacity-[0.011] ${busy ? 'pointer-events-none' : 'cursor-pointer'}`}
           aria-label={label}
-          onPointerDown={() => {
-            if (busy) return;
-            onStartRef.current?.();
-          }}
         />
       </div>
 

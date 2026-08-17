@@ -34,7 +34,7 @@ export default function StoreCategoryChipsBar({
         - (scrollerRect.left + scrollerRect.right) / 2;
       scroller.scrollBy({ left: delta, behavior: 'smooth' });
     } catch {
-      chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      chip.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
     }
   }, [selectedId]);
 

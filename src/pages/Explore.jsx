@@ -7,7 +7,7 @@ import StoreCard from '../shared/StoreCard';
 import EmptyState from '../shared/EmptyState';
 import ErrorState from '../shared/ErrorState';
 import StoreRegionSuggestion from '../components/StoreRegionSuggestion';
-import CategoryChipsBar from '../components/shared/CategoryChipsBar';
+import StoreTypeChipsBar from '../components/shared/StoreTypeChipsBar';
 import NearbyRegionTitle from '../components/shared/NearbyRegionTitle';
 import BrowseControlsRow from '../components/shared/BrowseControlsRow';
 import PinnedStoresCarousel from '../components/stores/PinnedStoresCarousel';
@@ -267,7 +267,7 @@ const Explore = () => {
         />
       </div>
 
-      <CategoryChipsBar
+      <StoreTypeChipsBar
         categories={categoryTree}
         selectedId={selectedCategoryId}
         onSelect={handleCategorySelect}

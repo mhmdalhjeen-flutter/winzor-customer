@@ -69,10 +69,19 @@ function isEmojiIcon(value) {
   return trimmed.length <= 4 && !/^[a-zA-Z0-9_-]+$/.test(trimmed);
 }
 
+function isImageIcon(value) {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) return false;
+  return /^https?:\/\//i.test(trimmed) || trimmed.startsWith('/');
+}
+
 export function resolveCategoryTypeIcon(category, { isAll = false } = {}) {
   if (isAll) return { type: 'lucide', Icon: ALL_CHIP_ICON };
 
   const iconField = category?.icon?.trim?.() || '';
+  if (isImageIcon(iconField)) {
+    return { type: 'image', value: iconField };
+  }
   if (isEmojiIcon(iconField)) {
     return { type: 'emoji', value: iconField };
   }

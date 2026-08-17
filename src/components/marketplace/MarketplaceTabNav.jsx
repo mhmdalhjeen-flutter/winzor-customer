@@ -3,10 +3,10 @@ import { MARKETPLACE_TAB_CONFIG } from '../../utils/marketplaceTabs';
 
 const MarketplaceTabNav = ({ activeTab, onTabChange }) => (
   <nav
-    className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm"
+    className="sticky top-0 z-30 max-w-full overflow-x-clip bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm"
     aria-label="تنقل السوق"
   >
-    <div className="flex gap-1 overflow-x-auto px-1 py-2.5 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-onboarding="mp-tabs">
+    <div className="flex max-w-full gap-1 overflow-x-auto px-1 py-2.5 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-onboarding="mp-tabs">
       {Object.values(MARKETPLACE_TAB_CONFIG).map(({ id, icon: Icon, label, color }) => {
         const active = activeTab === id;
         return (
