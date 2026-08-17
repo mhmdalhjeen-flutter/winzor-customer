@@ -15,7 +15,7 @@ import { getOfferBadge } from '../OfferPriceDisplay';
 import OfferPriceDisplay from '../OfferPriceDisplay';
 import VerifiedBadge from './VerifiedBadge';
 import QuickPurchaseControl from '../purchase/QuickPurchaseControl';
-import { buildWelcomeMessage } from './CategoryTransitionScreen';
+import CategoryTransitionScreen, { buildWelcomeMessage } from './CategoryTransitionScreen';
 import { resolveOfferImage, resolveProductImage, resolveStoreLogo, storeLogoPlaceholder } from '../../utils/mediaUrl';
 import { formatPriceWithUnit } from '../../utils/currency';
 import { getCategoryColors } from '../../utils/categoryColors';
@@ -461,6 +461,12 @@ export default function OfferReelViewer({
   const historyPushedRef = useRef(false);
   const closingRef = useRef(false);
   const scrollLockYRef = useRef(0);
+  const prevActiveIndexRef = useRef(initialIndex);
+  const introTriggeredRef = useRef(new Set());
+  const autoNavRef = useRef(false);
+  const transitionLockRef = useRef(false);
+  const mountSettledRef = useRef(false);
+  const [transitionCategory, setTransitionCategory] = useState(null);
 
   const activeItem = offers[activeIndex];
   const backdropSrc = activeItem ? getItemImage(activeItem) : null;
@@ -476,6 +482,35 @@ export default function OfferReelViewer({
         }
       });
   }, [offers]);
+
+  const scrollToIndex = useCallback((index, behavior = 'smooth') => {
+    const el = containerRef.current;
+    if (!el || index < 0 || index >= offers.length) return false;
+
+    const slide = el.querySelector(`[data-reel-item-id="${offers[index]?._id}"]`);
+    if (!slide) return false;
+
+    el.scrollTo({ top: slide.offsetTop, behavior });
+    setActiveIndex(index);
+    preloadRange(index);
+    return true;
+  }, [offers, preloadRange]);
+
+  const handleTransitionDismiss = useCallback(() => {
+    if (autoNavRef.current) return;
+    autoNavRef.current = true;
+    transitionLockRef.current = false;
+    setTransitionCategory(null);
+
+    const nextIndex = activeIndex + 1;
+    if (nextIndex < offers.length) {
+      scrollToIndex(nextIndex);
+    }
+
+    window.setTimeout(() => {
+      autoNavRef.current = false;
+    }, 700);
+  }, [activeIndex, offers.length, scrollToIndex]);
 
   const closeViewer = useCallback(() => {
     if (closingRef.current) return;
@@ -587,6 +622,8 @@ export default function OfferReelViewer({
     if (!el) return;
 
     const onScroll = () => {
+      if (transitionLockRef.current) return;
+
       const slides = el.querySelectorAll('.offer-reel-slide');
       const scrollTop = el.scrollTop;
       let best = 0;
@@ -636,6 +673,62 @@ export default function OfferReelViewer({
     return () => clearTimeout(timer);
   }, [activeIndex, offers]);
 
+  useEffect(() => {
+    transitionLockRef.current = !!transitionCategory;
+  }, [transitionCategory]);
+
+  useEffect(() => {
+    if (!transitionCategory) return undefined;
+
+    const el = containerRef.current;
+    const item = offers[activeIndex];
+    if (!el || !item || !isCategoryItem(item)) return undefined;
+
+    const slide = el.querySelector(`[data-reel-item-id="${item._id}"]`);
+    if (!slide) return undefined;
+
+    const lockScroll = () => {
+      if (Math.abs(el.scrollTop - slide.offsetTop) > 2) {
+        el.scrollTop = slide.offsetTop;
+      }
+    };
+
+    lockScroll();
+    el.addEventListener('scroll', lockScroll, { passive: true });
+    return () => el.removeEventListener('scroll', lockScroll);
+  }, [transitionCategory, activeIndex, offers]);
+
+  useEffect(() => {
+    if (!multiCategory) {
+      setTransitionCategory(null);
+      return;
+    }
+
+    const item = offers[activeIndex];
+    if (!item || !isCategoryItem(item)) return;
+
+    if (!mountSettledRef.current) {
+      mountSettledRef.current = true;
+      prevActiveIndexRef.current = activeIndex;
+      return;
+    }
+
+    const prev = prevActiveIndexRef.current;
+    prevActiveIndexRef.current = activeIndex;
+
+    if (activeIndex <= prev) return;
+
+    const key = String(item._id);
+    if (introTriggeredRef.current.has(key)) return;
+    introTriggeredRef.current.add(key);
+
+    setTransitionCategory({
+      name: item.__categoryName,
+      id: item.__categoryId,
+      icon: item.__categoryIcon,
+    });
+  }, [activeIndex, offers, multiCategory]);
+
   const handleShare = (offerId) => recordOfferShare(offerId);
 
   const renderSlide = (item, i) => (
@@ -678,6 +771,14 @@ export default function OfferReelViewer({
       )}
 
       {showTutorial && <SwipeTutorial onComplete={() => setShowTutorial(false)} />}
+
+      {multiCategory && (
+        <CategoryTransitionScreen
+          category={transitionCategory}
+          visible={!!transitionCategory}
+          onDismiss={handleTransitionDismiss}
+        />
+      )}
 
       <div ref={containerRef} className="offer-reel-viewer__scroll">
         {offers.map(renderSlide)}

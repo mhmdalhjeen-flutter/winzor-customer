@@ -1,9 +1,12 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, ChevronLeft } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { getCategoryColors } from '../../utils/categoryColors';
 
-const DISMISS_MS = 2600;
+export const CATEGORY_TRANSITION_MS = 3000;
+export const CATEGORY_TRANSITION_SECONDS = 3;
+
+const WINGOLD_HERO_IMAGE = '/brand/logo-256.webp';
 
 export function buildWelcomeMessage(categoryName) {
   const name = (categoryName || '').trim();
@@ -22,34 +25,98 @@ export function buildWelcomeMessage(categoryName) {
   return `مرحباً بك في عالم ${name}`;
 }
 
+function CountdownRing({ seconds, durationMs }) {
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+
+  return (
+    <div className="category-transition-screen__countdown" aria-live="polite" aria-atomic="true">
+      <svg className="category-transition-screen__ring" viewBox="0 0 80 80" aria-hidden>
+        <circle
+          className="category-transition-screen__ring-track"
+          cx="40"
+          cy="40"
+          r={radius}
+        />
+        <motion.circle
+          className="category-transition-screen__ring-progress"
+          cx="40"
+          cy="40"
+          r={radius}
+          strokeDasharray={circumference}
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: 0 }}
+          transition={{ duration: durationMs / 1000, ease: 'linear' }}
+        />
+      </svg>
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={seconds}
+          className="category-transition-screen__countdown-num"
+          initial={{ opacity: 0, scale: 0.72, y: 6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 1.08, y: -6 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {seconds}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export default function CategoryTransitionScreen({ category, visible, onDismiss }) {
   const timerRef = useRef(null);
+  const tickRef = useRef(null);
+  const dismissedRef = useRef(false);
+  const [secondsLeft, setSecondsLeft] = useState(CATEGORY_TRANSITION_SECONDS);
+
   const colors = getCategoryColors(category?.name, category?.id);
   const welcome = buildWelcomeMessage(category?.name);
 
   const dismiss = useCallback(() => {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
     if (timerRef.current) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
+    }
+    if (tickRef.current) {
+      window.clearInterval(tickRef.current);
+      tickRef.current = null;
     }
     onDismiss?.();
   }, [onDismiss]);
 
   useEffect(() => {
-    if (!visible) return undefined;
-    timerRef.current = window.setTimeout(dismiss, DISMISS_MS);
+    if (!visible) {
+      dismissedRef.current = false;
+      setSecondsLeft(CATEGORY_TRANSITION_SECONDS);
+      return undefined;
+    }
+
+    dismissedRef.current = false;
+    setSecondsLeft(CATEGORY_TRANSITION_SECONDS);
+
+    tickRef.current = window.setInterval(() => {
+      setSecondsLeft((value) => (value > 1 ? value - 1 : 1));
+    }, CATEGORY_TRANSITION_MS / CATEGORY_TRANSITION_SECONDS);
+
+    timerRef.current = window.setTimeout(dismiss, CATEGORY_TRANSITION_MS);
+
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (tickRef.current) window.clearInterval(tickRef.current);
     };
-  }, [visible, dismiss, category?.name]);
+  }, [visible, dismiss, category?.name, category?.id]);
 
   return (
     <AnimatePresence>
       {visible && category && (
         <motion.div
           className="category-transition-screen"
-          role="dialog"
-          aria-modal="true"
+          role="status"
+          aria-live="polite"
           aria-label={welcome}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -61,51 +128,66 @@ export default function CategoryTransitionScreen({ category, visible, onDismiss 
             '--cat-border': colors.border,
             '--cat-accent': colors.accent,
           }}
-          onClick={dismiss}
         >
           <div className="category-transition-screen__bg" aria-hidden>
             <span className="category-transition-screen__orb category-transition-screen__orb--1" />
             <span className="category-transition-screen__orb category-transition-screen__orb--2" />
             <span className="category-transition-screen__orb category-transition-screen__orb--3" />
+            <span className="category-transition-screen__glow" />
           </div>
 
           <motion.div
             className="category-transition-screen__content"
-            initial={{ opacity: 0, y: 28, scale: 0.92 }}
+            initial={{ opacity: 0, y: 24, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 26, delay: 0.06 }}
-            onClick={(e) => e.stopPropagation()}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28, delay: 0.04 }}
           >
-            {category.icon ? (
-              <div className="category-transition-screen__icon-wrap">
-                <img src={category.icon} alt="" className="category-transition-screen__icon" />
-              </div>
-            ) : (
-              <div className="category-transition-screen__icon-wrap category-transition-screen__icon-wrap--fallback">
-                <Sparkles size={32} strokeWidth={2.2} />
-              </div>
-            )}
+            <div className="category-transition-screen__hero">
+              <motion.div
+                className="category-transition-screen__hero-glow"
+                animate={{ scale: [1, 1.08, 1], opacity: [0.55, 0.85, 0.55] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                aria-hidden
+              />
+              <motion.img
+                src={WINGOLD_HERO_IMAGE}
+                alt=""
+                className="category-transition-screen__hero-logo"
+                initial={{ opacity: 0, scale: 0.88 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              />
+              {category.icon ? (
+                <motion.div
+                  className="category-transition-screen__hero-badge"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.12, duration: 0.35 }}
+                >
+                  <img src={category.icon} alt="" className="category-transition-screen__hero-badge-img" />
+                </motion.div>
+              ) : (
+                <motion.span
+                  className="category-transition-screen__hero-badge category-transition-screen__hero-badge--fallback"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.12, duration: 0.35 }}
+                  aria-hidden
+                >
+                  <Sparkles size={18} strokeWidth={2.2} />
+                </motion.span>
+              )}
+            </div>
 
-            <p className="category-transition-screen__eyebrow">انتقال إلى قسم جديد</p>
+            <p className="category-transition-screen__eyebrow">WinGold Reels</p>
             <h2 className="category-transition-screen__title">{welcome}</h2>
+            <p className="category-transition-screen__next-label">الانتقال للنوع التالي</p>
             {category.name && (
               <p className="category-transition-screen__subtitle">{category.name}</p>
             )}
 
-            <div className="category-transition-screen__progress" aria-hidden>
-              <motion.span
-                className="category-transition-screen__progress-bar"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: DISMISS_MS / 1000, ease: 'linear' }}
-              />
-            </div>
-
-            <button type="button" className="category-transition-screen__skip" onClick={dismiss}>
-              <span>متابعة التصفح</span>
-              <ChevronLeft size={16} strokeWidth={2.4} />
-            </button>
+            <CountdownRing seconds={secondsLeft} durationMs={CATEGORY_TRANSITION_MS} />
           </motion.div>
         </motion.div>
       )}
