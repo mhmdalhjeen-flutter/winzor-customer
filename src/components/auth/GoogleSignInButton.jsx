@@ -129,7 +129,6 @@ const GoogleSignInButton = ({
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const hiddenHostRef = useRef(null);
-  const hiddenBtnRef = useRef(null);
   // Stable ref so GIS always invokes the latest handler even if React remounts.
   const handleGoogleCredentialRef = useRef(null);
 
@@ -151,8 +150,8 @@ const GoogleSignInButton = ({
 
   useEffect(() => {
     // Do NOT gate init on `disabled`. Parent sets disabled=true via onStart(socialLoading)
-    // as soon as the custom button is clicked; tearing down GIS mid-popup drops the
-    // credential callback. Clicks stay gated by `disabled` in handleClick.
+    // as soon as the overlay is clicked; tearing down GIS mid-popup drops the
+    // credential callback. Clicks stay gated via overlay pointer-events when busy.
     if (!isGoogleAuthAvailable()) {
       setReady(false);
       setLoadFailed(false);
@@ -189,23 +188,22 @@ const GoogleSignInButton = ({
           });
 
           const host = hiddenHostRef.current;
-          hiddenBtnRef.current = null;
           if (host) {
             host.innerHTML = '';
             const mount = document.createElement('div');
             mount.id = HIDDEN_BTN_ID;
             host.appendChild(mount);
+            const overlayWidth = host.offsetWidth > 0 ? host.offsetWidth : 320;
             window.google.accounts.id.renderButton(mount, {
               theme: 'outline',
               size: 'large',
               type: 'standard',
               text: 'signin_with',
-              width: 320,
+              width: Math.min(400, overlayWidth),
             });
 
             const hiddenBtn = await waitForHiddenGoogleButton(mount);
             if (cancelled) return;
-            hiddenBtnRef.current = hiddenBtn;
             if (hiddenBtn) setReady(true);
           }
         })
@@ -228,26 +226,10 @@ const GoogleSignInButton = ({
       cancelled = true;
       if (idleId != null && window.cancelIdleCallback) window.cancelIdleCallback(idleId);
       if (timeoutId) window.clearTimeout(timeoutId);
-      // Keep the rendered GIS iframe in the DOM; only clear the click ref.
+      // Keep the rendered GIS iframe in the DOM.
       // Clearing host.innerHTML here would destroy the popup opener channel mid-flow.
-      hiddenBtnRef.current = null;
     };
   }, []);
-
-  const handleClick = () => {
-    if (disabled || loading || !ready) return;
-    onStartRef.current?.();
-
-    const hiddenBtn = hiddenBtnRef.current
-      || document.getElementById(HIDDEN_BTN_ID)?.querySelector('div[role="button"]');
-
-    if (hiddenBtn) {
-      hiddenBtn.click();
-      return;
-    }
-
-    onErrorRef.current?.('Google غير جاهز — حاول مجدداً');
-  };
 
   if (!isGoogleAuthAvailable() || loadFailed) return null;
 
@@ -255,35 +237,37 @@ const GoogleSignInButton = ({
 
   return (
     <div className="relative space-y-2">
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={busy}
-        dir="ltr"
-        className="group flex w-full items-center justify-center gap-3 rounded-2xl border border-[#dadce0] bg-white px-4 py-4 text-sm font-bold text-[#1f1f1f] shadow-[0_8px_24px_rgba(0,0,0,0.18)] transition hover:bg-[#f8f9fa] hover:shadow-[0_10px_28px_rgba(0,0,0,0.22)] disabled:cursor-not-allowed disabled:opacity-60"
-        aria-label={label}
-      >
-        {loading ? (
-          <Loader2 className="animate-spin text-[#4285F4]" size={20} />
-        ) : (
-          <GoogleLogo />
-        )}
-        <span className="text-center leading-snug">{label}</span>
-      </button>
+      <div className="relative">
+        <div
+          dir="ltr"
+          aria-hidden="true"
+          className={`group pointer-events-none flex w-full items-center justify-center gap-3 rounded-2xl border border-[#dadce0] bg-white px-4 py-4 text-sm font-bold text-[#1f1f1f] shadow-[0_8px_24px_rgba(0,0,0,0.18)] transition group-hover:bg-[#f8f9fa] ${busy ? 'opacity-60' : ''}`}
+        >
+          {loading ? (
+            <Loader2 className="animate-spin text-[#4285F4]" size={20} />
+          ) : (
+            <GoogleLogo />
+          )}
+          <span className="text-center leading-snug">{label}</span>
+        </div>
+
+        {/*
+          Overlay the official GIS button so the user's direct click opens
+          Google's popup/account-picker (avoids full-page redirect from
+          programmatic clicks on an off-screen hidden button).
+        */}
+        <div
+          ref={hiddenHostRef}
+          className={`absolute inset-0 z-[2] overflow-hidden opacity-[0.011] ${busy ? 'pointer-events-none' : 'cursor-pointer'}`}
+          aria-label={label}
+          onPointerDown={() => {
+            if (busy) return;
+            onStartRef.current?.();
+          }}
+        />
+      </div>
 
       <p className="text-center text-[10px] font-bold text-white/70">الأسرع والأكثر أمانًا</p>
-
-      {/*
-        Keep the GIS button in-document and interactive for the library.
-        Off-screen + opacity-0 (not pointer-events-none / display:none) so
-        programmatic click still opens the chooser with a valid popup opener.
-      */}
-      <div
-        ref={hiddenHostRef}
-        className="absolute left-0 top-0 h-12 w-[320px] -translate-x-[120%] overflow-hidden opacity-0"
-        aria-hidden="true"
-        tabIndex={-1}
-      />
     </div>
   );
 };

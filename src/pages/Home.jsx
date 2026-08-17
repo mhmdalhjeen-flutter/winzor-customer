@@ -21,8 +21,6 @@ import { pathToLabels } from '../utils/hierarchyTree';
 
 const FeaturedCompetitions = lazy(() => import('../components/home/FeaturedCompetitions'));
 const NearbyRegionModal = lazy(() => import('../components/home/NearbyRegionModal'));
-const WelcomeDialogHost = lazy(() => import('../components/welcome/WelcomeDialogHost'));
-
 async function fetchFavoritesPayload() {
   const { data } = await api.get('/activity/favorites');
   return normalizeSavedPayload(data);
@@ -279,9 +277,6 @@ const Home = () => {
 
       <div className="relative z-10 home-page-stack pb-20">
         <h1 className="sr-only">WinGold Store | عالم التسوق غزة</h1>
-        <Suspense fallback={null}>
-          <WelcomeDialogHost />
-        </Suspense>
         <HomeHero />
 
         <Suspense fallback={competitionsPlaceholder}>
@@ -325,7 +320,7 @@ const Home = () => {
             loading={categoriesLoading}
             ariaLabel="تصنيفات العروض"
             sticky
-            variant="caramel"
+            variant="teal"
             showIcons
           />
 
@@ -334,7 +329,7 @@ const Home = () => {
           )}
 
           {!isLoadingOffers && !hasOffers && (
-            <div className="text-center py-8 text-gray-400 font-bold text-sm">
+            <div className="home-offers-empty">
               {debouncedSearch ? 'لا توجد عروض مطابقة للبحث' : 'لا توجد عروض مطابقة حالياً'}
             </div>
           )}

@@ -33,7 +33,6 @@ const NotificationListener = lazy(() => import('./components/NotificationListene
 const AuthWelcomeEffects = lazy(() => import('./components/auth/AuthWelcomeEffects'));
 const PointsFloatLayer = lazy(() => import('./components/PointsFloatLayer'));
 const FloatingCodeButton = lazy(() => import('./components/FloatingCodeButton'));
-const OnboardingTourHost = lazy(() => import('./components/onboarding/OnboardingTourHost'));
 const Intro = lazy(() => import('./pages/Intro'));
 const AboutApp = lazy(() => import('./pages/AboutApp'));
 const Login = lazy(() => import('./pages/Login'));
@@ -269,11 +268,6 @@ function AppShell() {
           </Suspense>
         )}
       </div>
-      {isAuth && deferChrome && !hideOverlayChrome && (
-        <Suspense fallback={null}>
-          <OnboardingTourHost enabled={!offerViewerOpen && !pointsGuideOpen} />
-        </Suspense>
-      )}
       <PwaHost />
       <RouteSeoManager />
     </>

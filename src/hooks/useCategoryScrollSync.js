@@ -91,7 +91,7 @@ export function useCategoryScrollSync({
     if (!enabled || !categories.length) return undefined;
 
     const readOffset = () => {
-      const stickyEl = document.querySelector('.category-chips-sticky');
+      const stickyEl = document.querySelector('.store-category-chips-sticky, .category-chips-sticky');
       if (stickyEl) {
         const top = parseFloat(getComputedStyle(stickyEl).top);
         if (Number.isFinite(top)) return top + stickyEl.offsetHeight;

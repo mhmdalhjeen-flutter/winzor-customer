@@ -11,7 +11,7 @@ import StarRating from '../components/StarRating';
 import VerifiedBadge from '../components/marketplace/VerifiedBadge';
 import StoreCatalogCard from '../components/store/StoreCatalogCard';
 import StoreInfoModal from '../components/store/StoreInfoModal';
-import CategoryChipsBar from '../components/shared/CategoryChipsBar';
+import StoreCategoryChipsBar from '../components/store/StoreCategoryChipsBar';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import ErrorState from '../shared/ErrorState';
 import { useToast } from '../shared/Toast';
@@ -32,6 +32,7 @@ import usePageSeo from '../hooks/usePageSeo';
 import { absoluteUrl, brandTitle, truncateDescription } from '../config/seo';
 import { toAbsoluteSeoImage } from '../utils/applyPageSeo';
 import useCategoryScrollSync from '../hooks/useCategoryScrollSync';
+import { buildStoreCategoryImageMap, getStoreCategoryImage, STORE_CATEGORY_FALLBACK_IMAGE } from '../utils/storeCategoryImages';
 import '../styles/storeDetail.css';
 
 function itemCategoryId(item) {
@@ -237,6 +238,11 @@ const StoreDetail = () => {
       data?.products || [],
     ),
     [data?.itemCategories, data?.offers, data?.products],
+  );
+
+  const categoryImageMap = useMemo(
+    () => buildStoreCategoryImageMap(catalogSections),
+    [catalogSections],
   );
 
   const searchResults = useMemo(() => {
@@ -499,11 +505,13 @@ const StoreDetail = () => {
 
       <div className="store-detail-page__inner" id="store-catalog-top">
         {!isSearching && categoryRoots.length > 0 && (
-          <CategoryChipsBar
+          <StoreCategoryChipsBar
             categories={categoryRoots}
             selectedId={activeCategoryId}
             onSelect={scrollToCategory}
-            sticky
+            categoryImageMap={categoryImageMap}
+            catalogSections={catalogSections}
+            store={store}
             ariaLabel="تصنيفات المتجر"
           />
         )}
@@ -572,6 +580,13 @@ const StoreDetail = () => {
               id={`store-cat-${section.categoryId}`}
             >
               <div className="store-detail-section__head">
+                <img
+                  src={getStoreCategoryImage(section.categoryId, categoryImageMap, STORE_CATEGORY_FALLBACK_IMAGE)}
+                  alt=""
+                  className="store-detail-section__thumb"
+                  loading="lazy"
+                  decoding="async"
+                />
                 <h2 className="store-detail-section__title">{section.categoryName}</h2>
                 <span className="store-detail-section__count">
                   {section.offers.length + section.products.length}

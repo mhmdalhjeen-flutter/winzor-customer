@@ -133,6 +133,9 @@ const SocialLoginButtons = ({ onSuccess, onError, googleBtnId = 'googleBtn', dis
           window.google.accounts.id.initialize({
             client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
             callback: handleGoogle,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            ux_mode: 'popup',
           });
 
           const el = document.getElementById(googleBtnId);

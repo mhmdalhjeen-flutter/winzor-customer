@@ -19,7 +19,7 @@ function CategoryChipIcon({ category, isAll, className }) {
  * When `sticky` is set, an outer wrapper sticks below the app header while
  * the inner scroller keeps overflow-x (avoids sticky being broken by overflow).
  *
- * @param {'default'|'caramel'} [variant='default'] — homepage caramel palette
+ * @param {'default'|'caramel'|'teal'} [variant='default'] — homepage palette (teal on Home)
  * @param {boolean} [showIcons=false] — icon beside each type name
  */
 export default function CategoryChipsBar({
@@ -59,14 +59,24 @@ export default function CategoryChipsBar({
       ...categories.map((c) => ({ id: String(c._id), name: c.name, category: c, isAll: false })),
     ];
 
+  const variantClass = {
+    caramel: 'category-chips--caramel',
+    teal: 'category-chips--teal',
+  }[variant] || '';
+
+  const stickyVariantClass = {
+    caramel: 'category-chips-sticky--caramel',
+    teal: 'category-chips-sticky--teal',
+  }[variant] || '';
+
   const scrollerClass = [
     'category-chips',
-    variant === 'caramel' ? 'category-chips--caramel' : '',
+    variantClass,
   ].filter(Boolean).join(' ');
 
   const stickyClass = [
     'category-chips-sticky',
-    variant === 'caramel' ? 'category-chips-sticky--caramel' : '',
+    stickyVariantClass,
   ].filter(Boolean).join(' ');
 
   const scroller = (
