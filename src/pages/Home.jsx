@@ -325,6 +325,8 @@ const Home = () => {
             loading={categoriesLoading}
             ariaLabel="تصنيفات العروض"
             sticky
+            variant="caramel"
+            showIcons
           />
 
           {isLoadingOffers && (

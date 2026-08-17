@@ -95,6 +95,10 @@ export default function CompetitionCardItem({
   }
 
   if (hasEnded) {
+    const endedShellClass = embedded
+      ? 'home-competition-card home-competition-card--ended relative overflow-hidden rounded-[20px] border-2 p-3'
+      : 'relative overflow-hidden rounded-[20px] border-2 border-yellow-400/70 bg-gradient-to-br from-yellow-500/20 via-amber-600/25 to-purple-900/50 p-3';
+
     return (
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -103,36 +107,42 @@ export default function CompetitionCardItem({
       >
         <motion.div
           animate={{
-            boxShadow: [
-              '0 0 24px rgba(250, 204, 21, 0.35)',
-              '0 0 48px rgba(250, 204, 21, 0.65)',
-              '0 0 24px rgba(250, 204, 21, 0.35)',
-            ],
+            boxShadow: embedded
+              ? [
+                  '0 0 20px rgba(196, 160, 85, 0.35)',
+                  '0 0 36px rgba(196, 160, 85, 0.55)',
+                  '0 0 20px rgba(196, 160, 85, 0.35)',
+                ]
+              : [
+                  '0 0 24px rgba(250, 204, 21, 0.35)',
+                  '0 0 48px rgba(250, 204, 21, 0.65)',
+                  '0 0 24px rgba(250, 204, 21, 0.35)',
+                ],
           }}
           transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}
-          className="relative overflow-hidden rounded-[20px] border-2 border-yellow-400/70 bg-gradient-to-br from-yellow-500/20 via-amber-600/25 to-purple-900/50 p-3"
+          className={endedShellClass}
         >
           <div className="relative flex items-center gap-3 text-center">
-            <div className="shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 border-yellow-300/80">
+            <div className={`shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 ${embedded ? 'home-competition-card__thumb' : 'border-yellow-300/80'}`}>
               {prizeImageSrc ? (
                 <img src={prizeImageSrc} alt={prizeName} loading="lazy" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-yellow-500/20 text-yellow-200">
+                <div className={`w-full h-full flex items-center justify-center ${embedded ? 'home-competition-card__thumb-fallback' : 'bg-yellow-500/20 text-yellow-200'}`}>
                   <Trophy size={24} />
                 </div>
               )}
             </div>
             <div className="flex-1 min-w-0 text-right space-y-1">
-              <div className="inline-flex items-center gap-1 bg-yellow-400/20 text-yellow-200 px-2 py-0.5 rounded-full text-[9px] font-black border border-yellow-400/30">
+              <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black border ${embedded ? 'home-competition-card__badge' : 'bg-yellow-400/20 text-yellow-200 border-yellow-400/30'}`}>
                 <Sparkles size={10} /> تم إعلان الفائز
               </div>
-              <h2 className="text-sm font-black text-white line-clamp-2">{prizeName}</h2>
+              <h2 className={`text-sm font-black line-clamp-2 ${embedded ? 'home-competition-card__title' : 'text-white'}`}>{prizeName}</h2>
               {competition.drawLink && (
                 <a
                   href={competition.drawLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[10px] font-black text-amber-300"
+                  className={`inline-flex items-center gap-1 text-[10px] font-black ${embedded ? 'home-competition-card__link' : 'text-amber-300'}`}
                 >
                   <ExternalLink size={12} /> مشاهدة السحب
                 </a>
@@ -144,12 +154,16 @@ export default function CompetitionCardItem({
     );
   }
 
+  const activeShellClass = embedded
+    ? 'home-competition-card relative rounded-[16px] p-2.5 flex flex-col shadow-lg'
+    : 'relative bg-gradient-to-br from-[#1e1638] via-[#2a1545] to-[#7f1d1d]/80 border border-white/15 rounded-[16px] p-2.5 flex flex-col shadow-lg shadow-purple-950/20';
+
   return (
     <>
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`relative bg-gradient-to-br from-[#1e1638] via-[#2a1545] to-[#7f1d1d]/80 border border-white/15 rounded-[16px] p-2.5 flex flex-col shadow-lg shadow-purple-950/20 ${containerClass}`}
+        className={`${activeShellClass} ${containerClass}`}
       >
         {showCountdown && (
           <div className="absolute top-2 left-2 z-10">
@@ -158,7 +172,7 @@ export default function CompetitionCardItem({
         )}
 
         <div className="flex items-stretch gap-2.5 flex-1 min-h-0">
-          <div className="w-[20%] min-w-[3.25rem] max-w-[4rem] shrink-0 rounded-lg overflow-hidden border border-white/20 bg-white/5 self-stretch">
+          <div className={`w-[20%] min-w-[3.25rem] max-w-[4rem] shrink-0 rounded-lg overflow-hidden self-stretch ${embedded ? 'home-competition-card__thumb' : 'border border-white/20 bg-white/5'}`}>
             {prizeImageSrc ? (
               <img
                 src={prizeImageSrc}
@@ -168,27 +182,27 @@ export default function CompetitionCardItem({
                 alt={competition.title}
               />
             ) : (
-              <div className="w-full h-full min-h-[3.5rem] flex items-center justify-center text-amber-300/90">
+              <div className={`w-full h-full min-h-[3.5rem] flex items-center justify-center ${embedded ? 'home-competition-card__thumb-fallback' : 'text-amber-300/90'}`}>
                 <Trophy size={22} />
               </div>
             )}
           </div>
 
           <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
-            <h2 className="text-xs sm:text-sm font-black text-white leading-snug line-clamp-2">
+            <h2 className={`text-xs sm:text-sm font-black leading-snug line-clamp-2 ${embedded ? 'home-competition-card__title' : 'text-white'}`}>
               {competition.title}
             </h2>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px] text-white/85 font-bold">
+            <div className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px] font-bold ${embedded ? 'home-competition-card__meta' : 'text-white/85'}`}>
               <span className="flex items-center gap-1">
-                <Coins size={11} className="text-amber-300 shrink-0" />
+                <Coins size={11} className={`shrink-0 ${embedded ? 'home-competition-card__icon' : 'text-amber-300'}`} />
                 {competition.pointsPerEntry} نقطة / فرصة
               </span>
             </div>
           </div>
         </div>
 
-        <div className="mt-2 pt-2 border-t border-white/10">
+        <div className={`mt-2 pt-2 ${embedded ? 'home-competition-card__footer' : 'border-t border-white/10'}`}>
           {eligible ? (
             <button
               type="button"
@@ -198,7 +212,7 @@ export default function CompetitionCardItem({
               {hasJoined ? 'زيادة الفرصة' : 'المشاركة'}
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 text-amber-200 text-[10px] font-bold bg-amber-500/15 px-2.5 py-2 rounded-lg border border-amber-400/25">
+            <div className={`flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-2 rounded-lg border ${embedded ? 'home-competition-card__points-warning' : 'text-amber-200 bg-amber-500/15 border-amber-400/25'}`}>
               <AlertTriangle size={12} className="shrink-0" />
               تحتاج {missingPoints} نقطة إضافية
             </div>

@@ -45,8 +45,8 @@ export default function FeaturedCompetitions() {
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-        <div className="h-[5.5rem] sm:h-[6rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse" />
-        <div className="h-[5.5rem] sm:h-[6rem] rounded-[16px] bg-white border border-gray-100 shadow-sm animate-pulse hidden md:block" />
+        <div className="home-competition-card--skeleton h-[5.5rem] sm:h-[6rem] rounded-[16px] animate-pulse" />
+        <div className="home-competition-card--skeleton h-[5.5rem] sm:h-[6rem] rounded-[16px] animate-pulse hidden md:block" />
       </div>
     );
   }

@@ -1,9 +1,26 @@
 import React, { useEffect, useRef } from 'react';
+import { resolveCategoryTypeIcon } from '../../utils/categoryTypeIcons';
+
+function CategoryChipIcon({ category, isAll, className }) {
+  const resolved = resolveCategoryTypeIcon(category, { isAll });
+  if (resolved.type === 'emoji') {
+    return (
+      <span className={className} aria-hidden="true">
+        {resolved.value}
+      </span>
+    );
+  }
+  const Icon = resolved.Icon;
+  return <Icon size={13} strokeWidth={2.25} className={className} aria-hidden="true" />;
+}
 
 /**
  * Horizontally scrollable category chips — الكل first, then root categories.
  * When `sticky` is set, an outer wrapper sticks below the app header while
  * the inner scroller keeps overflow-x (avoids sticky being broken by overflow).
+ *
+ * @param {'default'|'caramel'} [variant='default'] — homepage caramel palette
+ * @param {boolean} [showIcons=false] — icon beside each type name
  */
 export default function CategoryChipsBar({
   categories = [],
@@ -12,6 +29,8 @@ export default function CategoryChipsBar({
   loading = false,
   ariaLabel = 'تصنيفات',
   sticky = false,
+  variant = 'default',
+  showIcons = false,
 }) {
   const scrollerRef = useRef(null);
   const selectedRef = useRef(null);
@@ -36,14 +55,24 @@ export default function CategoryChipsBar({
   const chips = loading && !categories.length
     ? null
     : [
-      { id: '', name: 'الكل' },
-      ...categories.map((c) => ({ id: String(c._id), name: c.name })),
+      { id: '', name: 'الكل', category: null, isAll: true },
+      ...categories.map((c) => ({ id: String(c._id), name: c.name, category: c, isAll: false })),
     ];
+
+  const scrollerClass = [
+    'category-chips',
+    variant === 'caramel' ? 'category-chips--caramel' : '',
+  ].filter(Boolean).join(' ');
+
+  const stickyClass = [
+    'category-chips-sticky',
+    variant === 'caramel' ? 'category-chips-sticky--caramel' : '',
+  ].filter(Boolean).join(' ');
 
   const scroller = (
     <div
       ref={scrollerRef}
-      className="category-chips"
+      className={scrollerClass}
       role={chips ? 'tablist' : undefined}
       aria-label={chips ? ariaLabel : undefined}
       aria-hidden={chips ? undefined : true}
@@ -63,7 +92,18 @@ export default function CategoryChipsBar({
               className={`category-chips__chip ${selected ? 'is-selected' : ''}`}
               onClick={() => onSelect?.(chip.id)}
             >
-              {chip.name}
+              {showIcons ? (
+                <span className="category-chips__chip-inner">
+                  <CategoryChipIcon
+                    category={chip.category}
+                    isAll={chip.isAll}
+                    className="category-chips__chip-icon"
+                  />
+                  <span className="category-chips__chip-label">{chip.name}</span>
+                </span>
+              ) : (
+                chip.name
+              )}
             </button>
           );
         })
@@ -76,7 +116,7 @@ export default function CategoryChipsBar({
   if (!sticky) return scroller;
 
   return (
-    <div className="category-chips-sticky">
+    <div className={stickyClass}>
       {scroller}
     </div>
   );

@@ -2014,6 +2014,63 @@ body.offer-viewer-open {
   100% { background-position: -100% 0; }
 }
 
+/* Homepage offers types bar — soft caramel-gold palette */
+.category-chips-sticky--caramel {
+  background: rgba(247, 245, 242, 0.96);
+  border-bottom-color: rgba(196, 160, 85, 0.18);
+}
+
+.category-chips--caramel .category-chips__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #2f261a;
+  background: linear-gradient(155deg, #e8d4a8 0%, #d6b56a 52%, #c9a85e 100%);
+  border-color: rgba(90, 74, 53, 0.22);
+  box-shadow: 0 1px 4px rgba(90, 74, 53, 0.1);
+}
+
+.category-chips--caramel .category-chips__chip-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+
+.category-chips--caramel .category-chips__chip-icon {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: #5a4a35;
+}
+
+.category-chips--caramel .category-chips__chip-label {
+  line-height: 1.1;
+}
+
+.category-chips--caramel .category-chips__chip.is-selected {
+  color: #2f261a;
+  background: linear-gradient(155deg, #f0e2c0 0%, #e2c482 45%, #d6b56a 100%);
+  border-color: rgba(47, 38, 26, 0.28);
+  box-shadow:
+    0 2px 10px rgba(90, 74, 53, 0.18),
+    0 0 0 1px rgba(255, 252, 245, 0.35) inset;
+}
+
+.category-chips--caramel .category-chips__chip.is-selected .category-chips__chip-icon {
+  color: #2f261a;
+}
+
+.category-chips--caramel .category-chips__skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 196, 130, 0.45) 0%,
+    rgba(214, 181, 106, 0.35) 50%,
+    rgba(226, 196, 130, 0.45) 100%
+  );
+  background-size: 200% 100%;
+}
+
 /* Home page density */
 :root {
   --app-header-height: calc(3.75rem + env(safe-area-inset-top, 0px));
@@ -2129,6 +2186,170 @@ body.offer-viewer-open {
 
 .home-competitions__grid--single {
   grid-template-columns: 1fr;
+}
+
+/* Home featured competitions — soft premium caramel gold palette (homepage only) */
+.home-competitions {
+  --home-comp-gold: #d6b56a;
+  --home-comp-gold-soft: #e2c482;
+  --home-comp-gold-deep: #c4a055;
+  --home-comp-text: #2f261a;
+  --home-comp-text-muted: #5a4a35;
+}
+
+.home-competition-card {
+  background: linear-gradient(
+    155deg,
+    var(--home-comp-gold-soft) 0%,
+    var(--home-comp-gold) 52%,
+    var(--home-comp-gold-deep) 100%
+  );
+  border: 1px solid rgba(47, 38, 26, 0.14);
+  box-shadow: 0 4px 14px rgba(90, 74, 53, 0.16);
+}
+
+.home-competition-card--ended {
+  background: linear-gradient(
+    155deg,
+    var(--home-comp-gold-soft) 0%,
+    var(--home-comp-gold) 55%,
+    var(--home-comp-gold-deep) 100%
+  );
+  border-color: rgba(47, 38, 26, 0.2);
+}
+
+.home-competition-card__title {
+  color: var(--home-comp-text);
+}
+
+.home-competition-card__meta {
+  color: var(--home-comp-text-muted);
+}
+
+.home-competition-card__icon {
+  color: var(--home-comp-text-muted);
+}
+
+.home-competition-card__link {
+  color: var(--home-comp-text-muted);
+}
+
+.home-competition-card__footer {
+  border-top: 1px solid rgba(47, 38, 26, 0.12);
+}
+
+.home-competition-card__thumb {
+  border: 1px solid rgba(47, 38, 26, 0.16);
+  background: rgba(255, 252, 245, 0.35);
+}
+
+.home-competition-card__thumb-fallback {
+  background: rgba(255, 252, 245, 0.4);
+  color: var(--home-comp-text-muted);
+}
+
+.home-competition-card__badge {
+  color: var(--home-comp-text);
+  background: rgba(255, 252, 245, 0.55);
+  border-color: rgba(47, 38, 26, 0.14);
+}
+
+.home-competition-card__points-warning {
+  color: var(--home-comp-text-muted);
+  background: rgba(47, 38, 26, 0.07);
+  border-color: rgba(47, 38, 26, 0.16);
+}
+
+.home-competition-card--skeleton {
+  background: linear-gradient(
+    155deg,
+    rgba(226, 196, 130, 0.55) 0%,
+    rgba(214, 181, 106, 0.45) 100%
+  );
+  border: 1px solid rgba(47, 38, 26, 0.08);
+  box-shadow: 0 2px 8px rgba(90, 74, 53, 0.08);
+}
+
+.home-competitions .competition-countdown-badge {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 252, 245, 0.97) 0%,
+    rgba(255, 248, 235, 0.94) 100%
+  );
+  border-color: rgba(47, 38, 26, 0.14);
+  box-shadow:
+    0 3px 12px rgba(47, 38, 26, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+  animation: home-competition-countdown-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes home-competition-countdown-pulse {
+  0%, 100% {
+    box-shadow:
+      0 3px 12px rgba(47, 38, 26, 0.12),
+      0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+  }
+  50% {
+    box-shadow:
+      0 4px 16px rgba(47, 38, 26, 0.18),
+      0 0 0 1px rgba(255, 255, 255, 0.45) inset;
+  }
+}
+
+.home-competitions .competition-countdown-badge__label,
+.home-competitions .competition-countdown-badge__days,
+.home-competitions .competition-countdown-badge__clock {
+  color: var(--home-comp-text);
+}
+
+.home-competitions .competition-enter-btn {
+  background: linear-gradient(135deg, #a16207 0%, #92400e 45%, #7c2d12 100%);
+  box-shadow:
+    0 4px 16px rgba(92, 46, 14, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+}
+
+.home-competitions .competition-enter-btn:hover {
+  box-shadow:
+    0 6px 20px rgba(92, 46, 14, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.24) inset;
+}
+
+.home-competitions .competition-draw-day-card {
+  border-color: rgba(47, 38, 26, 0.22);
+  background: linear-gradient(
+    155deg,
+    var(--home-comp-gold-soft) 0%,
+    var(--home-comp-gold) 50%,
+    var(--home-comp-gold-deep) 100%
+  );
+  animation: competition-draw-day-shimmer 3s ease-in-out infinite;
+}
+
+.home-competitions .competition-draw-day-card__glow {
+  background: radial-gradient(circle at 50% 30%, rgba(255, 252, 245, 0.45) 0%, transparent 55%);
+}
+
+.home-competitions .competition-draw-day-card__icon-wrap {
+  background: rgba(255, 252, 245, 0.45);
+  color: var(--home-comp-text-muted);
+  border-color: rgba(47, 38, 26, 0.12);
+}
+
+.home-competitions .competition-draw-day-card__title,
+.home-competitions .competition-draw-day-card__headline {
+  color: var(--home-comp-text);
+}
+
+.home-competitions .competition-draw-day-card__subtitle,
+.home-competitions .competition-draw-day-card__no-link,
+.home-competitions .competition-draw-day-card__details-link {
+  color: var(--home-comp-text-muted);
+}
+
+.home-competitions .competition-draw-day-card__btn {
+  background: linear-gradient(135deg, #7c2d12 0%, #6b2510 100%);
+  box-shadow: 0 6px 18px rgba(92, 46, 14, 0.32);
 }
 
 .home-offers-section {
