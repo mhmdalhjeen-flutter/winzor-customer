@@ -10,6 +10,7 @@ import { formatCompetitionCountdown } from './CompetitionCountdownLabel';
 import CompetitionDetailDialog from './competition/CompetitionDetailDialog';
 import CompetitionDrawDayCard from './competition/CompetitionDrawDayCard';
 import { shouldShowDrawDayCard } from '../utils/competitionDraw';
+import { getCompetitionCardBackgroundStyle } from '../utils/competitionCardBackground';
 
 const getRemaining = (endDate) => {
   if (!endDate) return null;
@@ -74,6 +75,7 @@ export default function CompetitionCardItem({
   const prizeImage = competition.prizeImage || competition.image;
   const prizeImageSrc = resolveImageUrl(prizeImage, { width: 200 });
   const prizeName = competition.prizeName || competition.title;
+  const cardBackgroundStyle = getCompetitionCardBackgroundStyle(competition, { embedded });
 
   const openDialog = () => {
     setDialogOpen(true);
@@ -121,6 +123,7 @@ export default function CompetitionCardItem({
           }}
           transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}
           className={endedShellClass}
+          style={cardBackgroundStyle || undefined}
         >
           <div className="relative flex items-center gap-3 text-center">
             <div className={`shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 ${embedded ? 'home-competition-card__thumb' : 'border-yellow-300/80'}`}>
@@ -164,6 +167,7 @@ export default function CompetitionCardItem({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         className={`${activeShellClass} ${containerClass}`}
+        style={cardBackgroundStyle || undefined}
       >
         {showCountdown && (
           <div className="absolute top-2 left-2 z-10">
