@@ -4,6 +4,7 @@ import { Loader2, X } from 'lucide-react';
 import {
   answersFromValues,
   getReservationFields,
+  isReservationNoteField,
   reservationItemTitle,
   validateReservationAnswers,
 } from '../../utils/reservationSettings';
@@ -91,29 +92,35 @@ export default function ReservationModal({
           )}
 
           {fields.map((field) => (
-            <label key={field.id} className="reservation-modal__field">
-              <span>
-                {field.label}
-                {field.required ? " *" : ""}
-              </span>
-              {field.type === "textarea" ? (
-                <textarea
-                  rows={3}
-                  value={values[field.id] || ""}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [field.id]: e.target.value }))}
-                  disabled={submitting}
-                />
-              ) : (
-                <input
-                  type={inputTypeFor(field.type)}
-                  inputMode={field.type === "number" ? "decimal" : field.type === "phone" ? "tel" : undefined}
-                  value={values[field.id] || ""}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [field.id]: e.target.value }))}
-                  disabled={submitting}
-                />
-              )}
-              {errors[field.id] && <em>{errors[field.id]}</em>}
-            </label>
+            isReservationNoteField(field) ? (
+              <div key={field.id} className="reservation-modal__note" role="note">
+                {field.content}
+              </div>
+            ) : (
+              <label key={field.id} className="reservation-modal__field">
+                <span>
+                  {field.label}
+                  {field.required ? " *" : ""}
+                </span>
+                {field.type === "textarea" ? (
+                  <textarea
+                    rows={3}
+                    value={values[field.id] || ""}
+                    onChange={(e) => setValues((prev) => ({ ...prev, [field.id]: e.target.value }))}
+                    disabled={submitting}
+                  />
+                ) : (
+                  <input
+                    type={inputTypeFor(field.type)}
+                    inputMode={field.type === "number" ? "decimal" : field.type === "phone" ? "tel" : undefined}
+                    value={values[field.id] || ""}
+                    onChange={(e) => setValues((prev) => ({ ...prev, [field.id]: e.target.value }))}
+                    disabled={submitting}
+                  />
+                )}
+                {errors[field.id] && <em>{errors[field.id]}</em>}
+              </label>
+            )
           ))}
 
           {error && <p className="reservation-modal__error">{error}</p>}

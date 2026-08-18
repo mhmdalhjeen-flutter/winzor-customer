@@ -88,6 +88,18 @@
   font-size: 12px;
 }
 
+.reservation-modal__note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #eef2ff;
+  color: #312e81;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
 .reservation-modal__empty,
 .reservation-modal__error {
   margin: 0;

@@ -48,3 +48,48 @@ test('answersFromValues maps configured fields only', () => {
   );
   assert.deepEqual(answers, [{ fieldId: 'name', value: 'أحمد' }]);
 });
+
+test('getReservationFields keeps notes in configured order without requiring them', () => {
+  const fields = getReservationFields({
+    reservationSettings: {
+      enabled: true,
+      fields: [
+        { id: 'n0', type: 'note', content: 'قبل', order: 0 },
+        { id: 'name', label: 'الاسم', type: 'text', required: true, order: 1 },
+        { id: 'n1', type: 'note', content: 'بين', order: 2 },
+        { id: 'phone', label: 'هاتف', type: 'phone', required: true, order: 3 },
+        { id: 'n2', type: 'note', content: 'بعد', order: 4 },
+      ],
+    },
+  });
+  assert.deepEqual(fields.map((field) => field.id), ['n0', 'name', 'n1', 'phone', 'n2']);
+  assert.equal(fields[0].content, 'قبل');
+  assert.equal(fields[0].required, false);
+});
+
+test('validateReservationAnswers ignores notes and still requires input fields', () => {
+  const fields = getReservationFields({
+    reservationSettings: {
+      fields: [
+        { id: 'n1', type: 'note', content: 'ملاحظة', order: 0 },
+        { id: 'name', label: 'الاسم', type: 'text', required: true, order: 1 },
+      ],
+    },
+  });
+  const blocked = validateReservationAnswers(fields, {});
+  assert.equal(blocked.name, 'الاسم مطلوب');
+  assert.equal(blocked.n1, undefined);
+  assert.deepEqual(validateReservationAnswers(fields, { name: 'أحمد' }), {});
+});
+
+test('answersFromValues omits notes', () => {
+  const fields = [
+    { id: 'n1', type: 'note', content: 'ملاحظة' },
+    { id: 'name', label: 'الاسم' },
+    { id: 'n2', type: 'note', content: 'أخرى' },
+  ];
+  assert.deepEqual(
+    answersFromValues(fields, { name: 'أحمد', n1: 'nope' }),
+    [{ fieldId: 'name', value: 'أحمد' }],
+  );
+});
