@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { getCategoryColors } from '../../utils/categoryColors';
 
-export const CATEGORY_TRANSITION_MS = 3000;
+export const CATEGORY_TRANSITION_MS = 2500;
 export const CATEGORY_TRANSITION_SECONDS = 3;
 
 const WINGOLD_HERO_IMAGE = '/brand/logo-256.webp';
