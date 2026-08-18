@@ -35,6 +35,7 @@ const PointsFloatLayer = lazy(() => import('./components/PointsFloatLayer'));
 const FloatingCodeButton = lazy(() => import('./components/FloatingCodeButton'));
 const Intro = lazy(() => import('./pages/Intro'));
 const AboutApp = lazy(() => import('./pages/AboutApp'));
+const AboutWinGold = lazy(() => import('./pages/AboutWinGold'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
@@ -198,6 +199,7 @@ function AppShell() {
 
             <Route path="/intro" element={<LazyPage><Intro /></LazyPage>} />
             <Route path="/about" element={<LazyPage><AboutApp /></LazyPage>} />
+            <Route path="/about-wingold" element={<LazyPage><AboutWinGold /></LazyPage>} />
             <Route path="/login" element={!isAuth ? <LazyPage><Login /></LazyPage> : <Navigate to="/" />} />
             <Route path="/register" element={!isAuth ? <LazyPage><Register /></LazyPage> : <Navigate to="/" />} />
             <Route path="/verify-email" element={<LazyPage><VerifyEmail /></LazyPage>} />

@@ -43,6 +43,12 @@ const STATIC_ROUTE_SEO = {
       'تعرّف على Win Gold | عالم التسوق — منصة التسوق الإلكتروني في غزة للمتاجر والعروض والسحوبات وخدمة التوصيل.',
     robots: 'index, follow',
   },
+  '/about-wingold': {
+    title: brandTitle('ماذا تعرف عن WinGold؟'),
+    description:
+      'تعرّف على Win Gold | عالم التسوق — منصة التسوق الإلكتروني في غزة للمتاجر والعروض والسحوبات وخدمة التوصيل.',
+    robots: 'index, follow',
+  },
   '/explore': {
     title: brandTitle('استكشف'),
     description:

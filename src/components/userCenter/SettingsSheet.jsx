@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Camera, Image as ImageIcon, Bell } from 'lucide-react';
+import { X, Camera, Image as ImageIcon, Bell, Info, ChevronLeft } from 'lucide-react';
 import {
   DEFAULT_NOTIFICATION_PREFS,
   loadNotificationPreferences,
@@ -43,6 +44,7 @@ export default function SettingsSheet({
   cameraRef,
   galleryRef,
 }) {
+  const navigate = useNavigate();
   const [nameVal, setNameVal] = useState('');
   const [addressVal, setAddressVal] = useState('');
   const [regionId, setRegionId] = useState('');
@@ -171,6 +173,29 @@ export default function SettingsSheet({
                     />
                   ))}
                 </div>
+              </section>
+
+              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <div className="flex items-center gap-2 mb-1">
+                  <Info size={16} className="text-violet-600" />
+                  <h3 className="text-sm font-black text-gray-900">حول التطبيق</h3>
+                </div>
+                <p className="text-[11px] font-bold text-gray-400 mb-3">
+                  اقرأ عن WinGold وشاهد الفيديو التعريفي.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigate('/about-wingold');
+                  }}
+                  className="w-full rounded-2xl border border-violet-100 bg-violet-50 px-4 py-3 text-sm font-black text-violet-700"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span>ماذا تعرف عن WinGold؟</span>
+                    <ChevronLeft size={16} />
+                  </span>
+                </button>
               </section>
 
               <button
