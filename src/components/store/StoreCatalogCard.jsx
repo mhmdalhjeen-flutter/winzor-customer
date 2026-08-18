@@ -72,11 +72,12 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
   replacementMode = false,
   replaceOrderId = null,
   onReplacementChange = null,
+  store = null,
 }, ref) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { data: cartStats } = useCartSummary();
-  const { addToCart, updateLine } = useCartMutations();
+  const { addToCart, updateLine, confirmDialog } = useCartMutations();
 
   const isOffer = itemType === 'offer' || itemType === 'Offer';
   const offerBadge = isOffer ? (getOfferPricing(item)?.badge || getOfferBadge(item)) : null;
@@ -116,7 +117,7 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
       onReplacementChange?.();
       return;
     }
-    addToCart({ item, itemType, quantity, purchaseMethod, requestedAmount });
+    addToCart({ item, itemType, quantity, purchaseMethod, requestedAmount, store: item.store || store });
   };
 
   const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {
@@ -219,6 +220,7 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
           </div>
         )}
       </div>
+      {confirmDialog}
     </article>
   );
 });

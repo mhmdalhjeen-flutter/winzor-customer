@@ -1,20 +1,17 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, MessageCircle, Loader2 } from 'lucide-react';
+import { ChevronRight, MessageCircle } from 'lucide-react';
 import api from '../api/axios';
 import StarRating from '../components/StarRating';
 import LoadingSpinner from '../shared/LoadingSpinner';
 import ErrorState from '../shared/ErrorState';
 import { useToast } from '../shared/Toast';
 import { logActivity } from '../utils/activity';
-import { useVerificationGate } from '../context/VerificationGateContext';
-import { useAuth } from '../context/AuthContext';
-import { queryClient, queryKeys } from '../lib/queryClient';
-import { CART_VERIFICATION } from '../utils/verificationGateConfig';
-import { addItemToCart, updateCartItemQty } from '../utils/cartActions';
+import { queryKeys } from '../lib/queryClient';
 import { findCartRow } from '../utils/cartHelpers';
 import useCartSummary from '../hooks/useCartSummary';
+import useCartMutations from '../hooks/useCartMutations';
 import ItemPurchaseControls from '../components/purchase/ItemPurchaseControls';
 import { resolveProductImage } from '../utils/mediaUrl';
 import { formatPriceWithUnit } from '../utils/currency';
@@ -27,10 +24,8 @@ const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { runWithVerification, handleApiVerificationError } = useVerificationGate();
-  const { isAuth } = useAuth();
   const { data: cartStats } = useCartSummary();
-  const [adding, setAdding] = useState(false);
+  const { addToCart, updateLine, confirmDialog } = useCartMutations();
 
   const {
     data: product,
@@ -68,47 +63,18 @@ const ProductDetail = () => {
     ? (productError?.response?.data?.message || 'تعذّر التحميل')
     : '';
 
-  const performAdd = async (payload) => {
-    setAdding(true);
-    try {
-      await addItemToCart({ item: product, itemType: 'product', isAuth, ...payload });
-      toast('تمت إضافة العنصر إلى السلة.', 'success');
-    } catch (err) {
-      if (handleApiVerificationError(err, () => performAdd(payload), CART_VERIFICATION)) return;
-      toast(err.response?.data?.message || 'تعذّر الإضافة', 'error');
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  const performUpdate = async (payload) => {
-    setAdding(true);
-    try {
-      await updateCartItemQty({ itemId: product._id, itemType: 'product', isAuth, ...payload });
-    } catch (err) {
-      if (handleApiVerificationError(err, () => performUpdate(payload), CART_VERIFICATION)) return;
-      toast(err.response?.data?.message || 'تعذّر التحديث', 'error');
-    } finally {
-      setAdding(false);
-    }
-  };
-
   const handlePurchaseAdd = (payload) => {
-    if (adding || unavailable) return;
-    if (!isAuth) {
-      performAdd(payload);
-      return;
-    }
-    runWithVerification(() => performAdd(payload), CART_VERIFICATION);
+    if (unavailable) return;
+    addToCart({ item: product, itemType: 'product', ...payload });
   };
 
   const handlePurchaseUpdate = (payload) => {
-    if (adding || unavailable) return;
-    if (!isAuth) {
-      performUpdate(payload);
-      return;
-    }
-    runWithVerification(() => performUpdate(payload), CART_VERIFICATION);
+    if (unavailable) return;
+    updateLine({
+      itemId: product._id,
+      itemType: 'product',
+      ...payload,
+    });
   };
 
   const contact = () => {
@@ -213,7 +179,6 @@ const ProductDetail = () => {
               itemType="product"
               currency={product.currency}
               compact={false}
-              busy={adding}
               currentQty={qtyRow?.quantity || 0}
               currentAmount={priceRow?.requestedAmount ?? priceRow?.lineTotal ?? 0}
               onAdd={handlePurchaseAdd}
@@ -226,6 +191,7 @@ const ProductDetail = () => {
           </button>
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 };

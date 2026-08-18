@@ -30,6 +30,7 @@ import {
 } from '../utils/referralStorage';
 import { completePendingGiftActivation } from '../utils/giftActivationFlow';
 import { completePendingPwaAction } from '../pwa/pwaShortcutActions';
+import { completePendingStoreQr } from '../utils/storeQrFlow';
 
 const RESEND_COOLDOWN_SEC = 60;
 
@@ -273,6 +274,7 @@ const Register = () => {
   const finishRegistration = useCallback(() => {
     if (completePendingGiftActivation(navigate)) return;
     if (completePendingPwaAction(navigate)) return;
+    if (completePendingStoreQr(navigate)) return;
     if (hasPendingAction()) return;
     navigate('/');
   }, [navigate, hasPendingAction]);

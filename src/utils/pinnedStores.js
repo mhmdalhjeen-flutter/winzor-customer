@@ -91,6 +91,20 @@ export function isStorePinned(storeId) {
   return loadAll().some((item) => item.id === id);
 }
 
+export function pinStore(store) {
+  const snapshot = normalizeSnapshot(store);
+  if (!snapshot) return getPinnedStores();
+
+  const list = loadAll();
+  if (list.some((item) => item.id === snapshot.id)) {
+    return getPinnedStores();
+  }
+
+  list.unshift(snapshot);
+  saveAll(list);
+  return getPinnedStores();
+}
+
 export function togglePinnedStore(store) {
   const snapshot = normalizeSnapshot(store);
   if (!snapshot) return getPinnedStores();

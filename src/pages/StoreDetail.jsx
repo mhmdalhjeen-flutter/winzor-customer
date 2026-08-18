@@ -18,6 +18,13 @@ import { useToast } from '../shared/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useAuthGate } from '../context/AuthGateContext';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
+import { pinStore } from '../utils/pinnedStores';
+import {
+  isStoreQrSource,
+  isPendingStoreQrFor,
+  savePendingStoreQr,
+  clearPendingStoreQr,
+} from '../utils/storeQrFlow';
 import { resolveStoreCover, resolveStoreLogo, storeLogoPlaceholder, resolveOfferImage, resolveProductImage, cloudinarySrcSet } from '../utils/mediaUrl';
 import { clearStoreNotifyOptOut, markStoreNotifyOptOut } from '../utils/giftActivationFlow';
 import { queryKeys } from '../lib/queryClient';
@@ -104,6 +111,8 @@ const StoreDetail = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [replaceTick, setReplaceTick] = useState(0);
   const [infoOpen, setInfoOpen] = useState(false);
+  const qrOnboardedRef = useRef('');
+  const qrPromptedRef = useRef('');
 
   // Needed only to price the running replacement balance in the bottom bar.
   const { data: replacedOrder } = useQuery({
@@ -148,7 +157,69 @@ const StoreDetail = () => {
     setLoggedVisit(false);
     setSearchQuery('');
     setSearchOpen(false);
+    qrOnboardedRef.current = '';
+    qrPromptedRef.current = '';
   }, [id]);
+
+  const applyStoreQrOnboard = useCallback(async (store) => {
+    if (!id || qrOnboardedRef.current === id) return;
+    qrOnboardedRef.current = id;
+
+    try {
+      pinStore(store);
+    } catch {
+      /* pin is local and best-effort */
+    }
+
+    try {
+      const { data: res } = await api.post(`/stores/${id}/qr-onboard`);
+      queryClient.setQueryData(queryKeys.storeDetail(id), (prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          isFollowingNetwork: res.isFollowingNetwork === true || res.isFollowing === true,
+          isFollowing: res.isFollowing === true || prev.isFollowing,
+          membershipStatus: res.membershipStatus || prev.membershipStatus,
+        };
+      });
+      toast('تم الانضمام إلى المتجر بنجاح', 'success');
+    } catch (err) {
+      toast(err.response?.data?.message || 'تعذر إكمال الانضمام تلقائياً', 'error');
+    } finally {
+      clearPendingStoreQr();
+      const params = new URLSearchParams(searchParams);
+      if (params.get('src')) {
+        params.delete('src');
+        const qs = params.toString();
+        navigate(`${window.location.pathname}${qs ? `?${qs}` : ''}`, { replace: true });
+      }
+    }
+  }, [id, queryClient, toast, searchParams, navigate]);
+
+  useEffect(() => {
+    const fromQrParam = isStoreQrSource(searchParams);
+    const fromPending = isPendingStoreQrFor(id);
+    if (!id || (!fromQrParam && !fromPending)) return undefined;
+
+    savePendingStoreQr(id);
+
+    if (!isAuth) {
+      if (qrPromptedRef.current !== id) {
+        qrPromptedRef.current = id;
+        runWithAuth(() => {}, AUTH_GATE_MESSAGES.storeQr);
+      }
+      return undefined;
+    }
+
+    if (!data?.store) return undefined;
+    const ownerId = data.store.owner?._id || data.store.owner;
+    if (user && ownerId && String(ownerId) === String(user._id || user.id)) {
+      clearPendingStoreQr();
+      return undefined;
+    }
+    applyStoreQrOnboard(data.store);
+    return undefined;
+  }, [id, isAuth, user, data?.store, searchParams, runWithAuth, applyStoreQrOnboard]);
 
   useEffect(() => {
     if (!searchOpen) return undefined;
@@ -549,6 +620,7 @@ const StoreDetail = () => {
                       replacementMode={replacementMode}
                       replaceOrderId={replaceFor || null}
                       onReplacementChange={onReplacementChange}
+                      store={store}
                     />
                   );
                 })}
@@ -566,6 +638,7 @@ const StoreDetail = () => {
                     replacementMode={replacementMode}
                     replaceOrderId={replaceFor || null}
                     onReplacementChange={onReplacementChange}
+                    store={store}
                   />
                 ))}
               </div>
@@ -613,6 +686,7 @@ const StoreDetail = () => {
                       replacementMode={replacementMode}
                       replaceOrderId={replaceFor || null}
                       onReplacementChange={onReplacementChange}
+                      store={store}
                     />
                   );
                 })}
@@ -630,6 +704,7 @@ const StoreDetail = () => {
                     replacementMode={replacementMode}
                     replaceOrderId={replaceFor || null}
                     onReplacementChange={onReplacementChange}
+                    store={store}
                   />
                 ))}
               </div>

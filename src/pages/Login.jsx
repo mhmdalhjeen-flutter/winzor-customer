@@ -15,6 +15,7 @@ import { BRAND_LOGO_256, BRAND_NAME } from '../utils/brandAssets';
 import AuthWelcomeBackground from '../components/auth/AuthWelcomeBackground';
 import { completePendingPwaAction } from '../pwa/pwaShortcutActions';
 import { completePendingGiftActivation } from '../utils/giftActivationFlow';
+import { completePendingStoreQr } from '../utils/storeQrFlow';
 import { registerPathWithRef, saveReferralCode } from '../utils/referralStorage';
 import { useAuthGate } from '../context/AuthGateContext';
 import { useLoginRateLimitCooldown } from '../hooks/useLoginRateLimitCooldown';
@@ -91,6 +92,7 @@ const Login = () => {
   const redirectByRole = useCallback((role) => {
     if (completePendingGiftActivation(navigate)) return;
     if (completePendingPwaAction(navigate)) return;
+    if (completePendingStoreQr(navigate)) return;
     if (hasPendingAction()) return;
     const routes = {
       admin: '/admin',

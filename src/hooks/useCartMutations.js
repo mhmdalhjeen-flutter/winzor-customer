@@ -1,9 +1,11 @@
-import { useCallback } from 'react';
+import { createElement, useCallback, useRef, useState } from 'react';
 import { useToast } from '../shared/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useVerificationGate } from '../context/VerificationGateContext';
 import { CART_VERIFICATION } from '../utils/verificationGateConfig';
 import { addItemToCart, updateCartItemQty, removeCartItem } from '../utils/cartActions';
+import { isStoreClosed } from '../utils/storeOpenStatus';
+import StoreOrderConfirmDialog from '../components/checkout/StoreOrderConfirmDialog';
 
 export const OFFLINE_CART_MSG = 'تم الحفظ محلياً — سيُرسل تلقائياً عند عودة الإنترنت';
 
@@ -20,6 +22,8 @@ export default function useCartMutations({ silent = false } = {}) {
   const { toast } = useToast();
   const { isAuth } = useAuth();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
+  const [closedStoreOpen, setClosedStoreOpen] = useState(false);
+  const pendingClosedAddRef = useRef(null);
 
   const notify = useCallback((message, tone) => {
     if (!silent) toast(message, tone);
@@ -55,13 +59,50 @@ export default function useCartMutations({ silent = false } = {}) {
     }
   }), [isAuth, runWithVerification, handleApiVerificationError, notify]);
 
-  const addToCart = useCallback((
+  const executeAdd = useCallback((
     { item, itemType, quantity = 1, purchaseMethod = 'quantity', requestedAmount },
     options = {},
   ) => run(
     () => addItemToCart({ item, itemType, quantity, purchaseMethod, requestedAmount, isAuth }),
     { successMessage: options.successMessage ?? 'تمت إضافة العنصر إلى السلة.' },
   ), [run, isAuth]);
+
+  const addToCart = useCallback((payload = {}, options = {}) => {
+    const { item, store } = payload;
+    if (!options.skipClosedCheck && isStoreClosed(item, store)) {
+      return new Promise((resolve) => {
+        pendingClosedAddRef.current = { payload, options, resolve };
+        setClosedStoreOpen(true);
+      });
+    }
+    return executeAdd(payload, options);
+  }, [executeAdd]);
+
+  const confirmClosedStoreSend = useCallback(() => {
+    const pending = pendingClosedAddRef.current;
+    pendingClosedAddRef.current = null;
+    setClosedStoreOpen(false);
+    if (!pending) return;
+    executeAdd(pending.payload, pending.options).then(pending.resolve);
+  }, [executeAdd]);
+
+  const cancelClosedStoreSend = useCallback(() => {
+    const pending = pendingClosedAddRef.current;
+    pendingClosedAddRef.current = null;
+    setClosedStoreOpen(false);
+    pending?.resolve({ ok: false, cancelled: true });
+  }, []);
+
+  const confirmDialog = createElement(StoreOrderConfirmDialog, {
+    open: closedStoreOpen,
+    variant: 'closed',
+    title: 'هذا المتجر مغلق حاليًا',
+    body: 'هل تريد إرسال الطلب ليتم التعامل معه عند فتح المتجر؟',
+    confirmLabel: 'إرسال الطلب',
+    cancelLabel: 'إلغاء',
+    onConfirm: confirmClosedStoreSend,
+    onReview: cancelClosedStoreSend,
+  });
 
   const updateLine = useCallback((
     { itemId, itemType, quantity, purchaseMethod = 'quantity', requestedAmount },
@@ -81,5 +122,5 @@ export default function useCartMutations({ silent = false } = {}) {
     { successMessage: options.successMessage ?? null },
   ), [run, isAuth]);
 
-  return { addToCart, updateLine, removeLine, isAuth };
+  return { addToCart, updateLine, removeLine, isAuth, confirmDialog };
 }

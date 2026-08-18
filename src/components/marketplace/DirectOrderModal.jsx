@@ -18,7 +18,7 @@ import {
 export default function DirectOrderModal({ offer, itemType = 'offer', open, onClose }) {
   const navigate = useNavigate();
   const { data: cartStats } = useCartSummary({ enabled: open });
-  const { addToCart, updateLine } = useCartMutations();
+  const { addToCart, updateLine, confirmDialog } = useCartMutations();
 
   const isProduct = itemType === 'product';
   const store = offer?.store;
@@ -159,6 +159,7 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
           </motion.div>
         </div>
       )}
+      {confirmDialog}
     </AnimatePresence>
   );
 }

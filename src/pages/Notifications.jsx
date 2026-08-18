@@ -5,7 +5,7 @@ import { getNotifications, markRead, markAllRead } from '../services/notificatio
 import { queryKeys } from '../lib/queryClient';
 import { cleanupNotifications } from '../utils/notificationCleanup';
 import { isCustomerNotificationType } from '../utils/customerPushConfig';
-import { handleOrderNotificationClick } from '../components/NotificationListener';
+import { handleOrderNotificationClick, handleReservationNotificationClick } from '../components/NotificationListener';
 import LightLoadingHint from '../shared/LightLoadingHint';
 import '../styles/Notifications.css';
 
@@ -30,6 +30,10 @@ function typeMeta(type) {
     case 'store_new_product':
     case 'store_new_offer':
       return { Icon: Tag, tone: 'info' };
+    case 'reservation_accepted':
+      return { Icon: CheckCircle2, tone: 'info' };
+    case 'reservation_rejected':
+      return { Icon: AlertCircle, tone: 'danger' };
     default:
       return { Icon: Tag, tone: 'default' };
   }
@@ -72,6 +76,18 @@ export default function Notifications() {
     }
     if (link && typeof link === 'string' && link.startsWith('/') && (n.type === 'store_new_product' || n.type === 'store_new_offer')) {
       navigate(link);
+      if (!n.read) {
+        try {
+          await markRead(n._id);
+          patchItems((prev) => prev.map((x) => (x._id === n._id ? { ...x, read: true } : x)));
+          qc.invalidateQueries({ queryKey: queryKeys.unreadNotifications });
+        } catch {
+          /* ignore */
+        }
+      }
+      return;
+    }
+    if (handleReservationNotificationClick(navigate, n)) {
       if (!n.read) {
         try {
           await markRead(n._id);

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Download, Copy, QrCode } from 'lucide-react';
 import { useToast } from '../../shared/Toast';
-import { buildStorePublicUrl } from '../../utils/storePublicUrl';
+import { buildStoreQrUrl } from '../../utils/storePublicUrl';
 import { downloadDataUrl } from '../../utils/downloadDataUrl';
 
 function sanitizeDownloadName(name) {
@@ -17,7 +17,7 @@ export default function StoreQrPanel({ store }) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [generating, setGenerating] = useState(false);
 
-  const storeUrl = useMemo(() => buildStorePublicUrl(store), [store]);
+  const storeUrl = useMemo(() => buildStoreQrUrl(store), [store]);
 
   useEffect(() => {
     if (!storeUrl) {

@@ -193,6 +193,17 @@
   white-space: nowrap;
 }
 
+.item-purchase__add--reserve {
+  background: linear-gradient(145deg, #4f46e5, #3730a3);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+  min-width: 88px;
+}
+
+.item-purchase:not(.item-purchase--compact) .item-purchase__add--reserve {
+  width: 100%;
+  min-height: 46px;
+}
+
 .item-purchase--compact .item-purchase__price-input {
   padding: 9px 10px;
   font-size: 13px;

@@ -3088,6 +3088,23 @@ body.offer-viewer-open {
   transform: rotate(-24deg);
 }
 
+.store-card__status {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.store-card__status--open {
+  color: #059669;
+}
+
+.store-card__status--closed {
+  color: #dc2626;
+}
+
 .store-card--pinned {
   border-color: rgba(217, 119, 6, 0.24) !important;
   box-shadow: 0 4px 16px rgba(217, 119, 6, 0.08) !important;

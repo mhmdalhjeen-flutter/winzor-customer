@@ -17,7 +17,7 @@ export default function QuickPurchaseControl({
   currentMethod,
   mutations,
 }) {
-  const { controlsProps } = useQuickPurchase(item, itemType, {
+  const { controlsProps, confirmDialog } = useQuickPurchase(item, itemType, {
     onAdd,
     onUpdate,
     skipCart,
@@ -27,5 +27,10 @@ export default function QuickPurchaseControl({
     mutations,
   });
 
-  return <ItemPurchaseControls {...controlsProps} busy={busy} />;
+  return (
+    <>
+      <ItemPurchaseControls {...controlsProps} busy={busy} />
+      {confirmDialog}
+    </>
+  );
 }

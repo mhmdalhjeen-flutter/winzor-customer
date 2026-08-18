@@ -10,20 +10,17 @@ import { logActivity, toggleFavorite } from '../utils/activity';
 import { recordOfferView } from '../utils/offerAnalytics';
 import StarRating from '../components/StarRating';
 import OfferPriceDisplay from '../components/OfferPriceDisplay';
-import { useVerificationGate } from '../context/VerificationGateContext';
 import { useAuth } from '../context/AuthContext';
 import { useAuthGate } from '../context/AuthGateContext';
 import { queryClient, queryKeys } from '../lib/queryClient';
-import { CART_VERIFICATION } from '../utils/verificationGateConfig';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
-import { addItemToCart, updateCartItemQty } from '../utils/cartActions';
 import { findCartRow } from '../utils/cartHelpers';
 import useCartSummary from '../hooks/useCartSummary';
+import useCartMutations from '../hooks/useCartMutations';
 import ItemPurchaseControls from '../components/purchase/ItemPurchaseControls';
 import { resolveOfferImage, resolveStoreLogo, storeLogoPlaceholder } from '../utils/mediaUrl';
 import { formatPrice } from '../utils/currency';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
-import { useToast } from '../shared/Toast';
 import usePageSeo from '../hooks/usePageSeo';
 import { absoluteUrl, brandTitle, truncateDescription } from '../config/seo';
 import { toAbsoluteSeoImage } from '../utils/applyPageSeo';
@@ -41,13 +38,11 @@ const badge = (offer) => {
 const OfferDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { runWithVerification, handleApiVerificationError } = useVerificationGate();
   const { isAuth } = useAuth();
   const { runWithAuth } = useAuthGate();
-  const { toast } = useToast();
   const { data: cartStats } = useCartSummary();
+  const { addToCart, updateLine, confirmDialog } = useCartMutations();
 
-  const [adding, setAdding] = useState(false);
   const [favorited, setFavorited] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
 
@@ -123,47 +118,18 @@ const OfferDetail = () => {
     }, AUTH_GATE_MESSAGES.favorites);
   };
 
-  const performAdd = async (payload) => {
-    setAdding(true);
-    try {
-      await addItemToCart({ item: offer, itemType: 'offer', isAuth, ...payload });
-      toast('تمت إضافة العنصر إلى السلة.', 'success');
-    } catch (err) {
-      if (handleApiVerificationError(err, () => performAdd(payload), CART_VERIFICATION)) return;
-      toast(err.response?.data?.message || 'تعذّر إضافة العرض للسلة', 'error');
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  const performUpdate = async (payload) => {
-    setAdding(true);
-    try {
-      await updateCartItemQty({ itemId: offer._id, itemType: 'offer', isAuth, ...payload });
-    } catch (err) {
-      if (handleApiVerificationError(err, () => performUpdate(payload), CART_VERIFICATION)) return;
-      toast(err.response?.data?.message || 'تعذّر التحديث', 'error');
-    } finally {
-      setAdding(false);
-    }
-  };
-
   const handlePurchaseAdd = (payload) => {
-    if (adding || offer?.isActive === false) return;
-    if (!isAuth) {
-      performAdd(payload);
-      return;
-    }
-    runWithVerification(() => performAdd(payload), CART_VERIFICATION);
+    if (offer?.isActive === false) return;
+    addToCart({ item: offer, itemType: 'offer', ...payload });
   };
 
   const handlePurchaseUpdate = (payload) => {
-    if (adding || offer?.isActive === false) return;
-    if (!isAuth) {
-      performUpdate(payload);
-      return;
-    }
-    runWithVerification(() => performUpdate(payload), CART_VERIFICATION);
+    if (offer?.isActive === false) return;
+    updateLine({
+      itemId: offer._id,
+      itemType: 'offer',
+      ...payload,
+    });
   };
 
   // فتح المحادثة مع صاحب المتجر — العرض كرسالة مرجعية (context banner).
@@ -336,7 +302,6 @@ const OfferDetail = () => {
               itemType="offer"
               currency={offer.currency || offer.pricing?.currency}
               compact={false}
-              busy={adding}
               currentQty={findCartRow(cartStats, offer._id, 'offer', 'quantity')?.quantity || 0}
               currentAmount={
                 findCartRow(cartStats, offer._id, 'offer', 'price')?.requestedAmount
@@ -356,6 +321,7 @@ const OfferDetail = () => {
           </button>
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 };

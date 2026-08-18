@@ -19,6 +19,10 @@ export const AUTH_GATE_MESSAGES = {
     'لاستخدام السوق، يرجى تسجيل الدخول.',
   generic:
     'يرجى تسجيل الدخول للمتابعة.',
+  storeQr:
+    'لإكمال الانضمام إلى المتجر بعد مسح رمز QR، يرجى تسجيل الدخول.',
+  reservation:
+    'لإرسال طلب الحجز، يرجى تسجيل الدخول.',
 };
 
 export default AUTH_GATE_MESSAGES;

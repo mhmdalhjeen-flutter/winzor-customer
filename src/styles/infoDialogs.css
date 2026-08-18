@@ -4,11 +4,18 @@
 .store-order-confirm-dialog {
   position: fixed;
   inset: 0;
-  z-index: 120;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+}
+
+.welcome-dialog {
+  z-index: 120;
+}
+
+.store-order-confirm-dialog {
+  z-index: 430;
 }
 
 .welcome-dialog__backdrop,
@@ -78,6 +85,11 @@
 .store-order-confirm-dialog__header-icon {
   background: #ecfdf5;
   color: #059669;
+}
+
+.store-order-confirm-dialog--closed .store-order-confirm-dialog__header-icon {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .welcome-dialog__title,

@@ -14,6 +14,7 @@ import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
 import { mergeGuestCartToServer } from '../utils/cartActions';
 import { completePendingGiftActivation } from '../utils/giftActivationFlow';
 import { completePendingPwaAction } from '../pwa/pwaShortcutActions';
+import { completePendingStoreQr } from '../utils/storeQrFlow';
 
 const GuestAuthPromptModal = lazy(() => import('../components/auth/GuestAuthPromptModal'));
 
@@ -98,6 +99,12 @@ export const AuthGateProvider = ({ children }) => {
       wasAuthedRef.current = true;
       if (completePendingGiftActivation(navigate)) return;
       if (completePendingPwaAction(navigate)) return;
+      if (completePendingStoreQr(navigate)) {
+        closePrompt();
+        mergeGuestCartToServer().catch(() => {});
+        resumePending();
+        return;
+      }
       onAuthenticated();
       return;
     }

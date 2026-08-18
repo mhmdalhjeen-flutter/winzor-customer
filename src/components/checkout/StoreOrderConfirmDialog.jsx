@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, PackageCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import '../../styles/infoDialogs.css';
@@ -9,12 +10,17 @@ export default function StoreOrderConfirmDialog({
   onConfirm,
   onReview,
   loading = false,
+  title = 'تأكيد الطلب',
+  body = 'سيتم إرسال هذا الطلب إلى المتجر للمراجعة. وإذا طلبت عناصر أخرى من نفس المتجر لاحقًا، فسيتم إنشاء طلب جديد ومستقل، ولن تتم إضافته إلى هذا الطلب.',
+  confirmLabel = 'إرسال الطلب',
+  cancelLabel = 'مراجعة الطلب',
+  variant = 'default',
 }) {
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="store-order-confirm-dialog"
+          className={`store-order-confirm-dialog${variant === 'closed' ? ' store-order-confirm-dialog--closed' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="store-order-confirm-title"
@@ -50,12 +56,12 @@ export default function StoreOrderConfirmDialog({
                 <PackageCheck size={18} strokeWidth={2.5} />
               </span>
               <h3 id="store-order-confirm-title" className="store-order-confirm-dialog__title">
-                تأكيد الطلب
+                {title}
               </h3>
             </div>
 
             <p className="store-order-confirm-dialog__body">
-              سيتم إرسال هذا الطلب إلى المتجر للمراجعة. وإذا طلبت عناصر أخرى من نفس المتجر لاحقًا، فسيتم إنشاء طلب جديد ومستقل، ولن تتم إضافته إلى هذا الطلب.
+              {body}
             </p>
 
             <div className="store-order-confirm-dialog__actions">
@@ -65,7 +71,7 @@ export default function StoreOrderConfirmDialog({
                 onClick={onConfirm}
                 disabled={loading}
               >
-                إرسال الطلب
+                {confirmLabel}
               </button>
               <button
                 type="button"
@@ -73,12 +79,13 @@ export default function StoreOrderConfirmDialog({
                 onClick={onReview}
                 disabled={loading}
               >
-                مراجعة الطلب
+                {cancelLabel}
               </button>
             </div>
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

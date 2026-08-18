@@ -159,6 +159,23 @@ export default function NotificationListener() {
   return null;
 }
 
+export function handleReservationNotificationClick(navigate, notification) {
+  const type = notification?.type;
+  if (type !== 'reservation_accepted' && type !== 'reservation_rejected') return false;
+  const itemId = notification?.data?.itemId;
+  const itemType = notification?.data?.itemType;
+  if (itemId && itemType === 'Offer') {
+    navigate(`/offer/${itemId}`);
+    return true;
+  }
+  if (itemId) {
+    navigate(`/product/${itemId}`);
+    return true;
+  }
+  navigate('/notifications');
+  return true;
+}
+
 export function handleOrderNotificationClick(navigate, notification) {
   const orderId = notification?.data?.orderId;
   if (!orderId) return false;

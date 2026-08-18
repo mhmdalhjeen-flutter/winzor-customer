@@ -54,6 +54,8 @@ export const IMPORTANT_NOTIFICATION_TYPES = new Set([
   'delivery_completed',
   'order_delivered',
   'chat_message',
+  'reservation_accepted',
+  'reservation_rejected',
 ]);
 
 const PERSIST_ROOTS = new Set([

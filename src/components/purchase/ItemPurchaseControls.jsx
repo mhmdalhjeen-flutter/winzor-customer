@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Minus, Loader2 } from 'lucide-react';
+import { Plus, Minus, Loader2, Calendar } from 'lucide-react';
 import {
   normalizePurchaseMode,
   getDefaultPurchaseMethod,
@@ -8,6 +8,9 @@ import {
   parseRequestedAmountInput,
 } from '../../utils/purchaseMode';
 import { formatPrice } from '../../utils/currency';
+import { isReservationEnabled } from '../../utils/reservationSettings';
+import useReservationFlow from '../../hooks/useReservationFlow';
+import ReservationModal from './ReservationModal';
 import '../../styles/itemPurchase.css';
 
 /**
@@ -74,6 +77,9 @@ export default function ItemPurchaseControls({
   useEffect(() => {
     if (currentQty > 0) setQtyPending(false);
   }, [currentQty]);
+
+  const reservationsEnabled = isReservationEnabled(item);
+  const { requestReserve, modalProps } = useReservationFlow();
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -235,6 +241,34 @@ export default function ItemPurchaseControls({
       )}
     </button>
   );
+
+  if (reservationsEnabled) {
+    return (
+      <div
+        className={`item-purchase${compact ? ' item-purchase--compact' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="item-purchase__add item-purchase__add--reserve"
+          disabled={busy}
+          onClick={(e) => {
+            e.stopPropagation();
+            requestReserve(item, itemType);
+          }}
+        >
+          {busy ? <Loader2 size={16} className="animate-spin" /> : (
+            <>
+              <Calendar size={15} strokeWidth={2.5} />
+              <span className="item-purchase__add-label">احجز الآن</span>
+            </>
+          )}
+        </button>
+        <ReservationModal {...modalProps} />
+      </div>
+    );
+  }
 
   if ((itemType !== 'product' && itemType !== 'offer') || (!showQty && !showPrice)) {
     return (

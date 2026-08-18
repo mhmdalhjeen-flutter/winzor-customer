@@ -17,7 +17,7 @@ export default function useQuickPurchase(item, itemType, {
   mutations = {},
 } = {}) {
   const { data: cartStats } = useCartSummary();
-  const { addToCart, updateLine } = useCartMutations(mutations);
+  const { addToCart, updateLine, confirmDialog } = useCartMutations(mutations);
 
   const purchaseMode = normalizePurchaseMode(item?.purchaseMode);
   const qtyRow = skipCart ? null : findCartRow(cartStats, item?._id, itemType, 'quantity');
@@ -41,6 +41,7 @@ export default function useQuickPurchase(item, itemType, {
 
   return {
     purchaseMode,
+    confirmDialog,
     controlsProps: {
       item,
       itemType,

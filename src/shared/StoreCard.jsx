@@ -10,6 +10,8 @@ import { resolveStoreLogo, storeLogoPlaceholder } from '../utils/mediaUrl';
 
 import VerifiedBadge from '../components/marketplace/VerifiedBadge';
 
+import { isStoreClosed, storeOpenStatusLabel } from '../utils/storeOpenStatus';
+
 
 
 const StoreCard = ({
@@ -31,6 +33,10 @@ const StoreCard = ({
   const logo = resolveStoreLogo(store, { width: 320 }) || storeLogoPlaceholder(store);
 
   const location = store.subRegion || store.region;
+
+  const closed = isStoreClosed(store);
+
+  const statusLabel = storeOpenStatusLabel(store);
 
   const isMember = membershipStatus === 'member';
 
@@ -133,6 +139,14 @@ const StoreCard = ({
             {store.isVerifiedStore && <VerifiedBadge className="!text-[8px]" />}
 
           </div>
+
+          <p className={`store-card__status ${closed ? 'store-card__status--closed' : 'store-card__status--open'} ${compact ? 'text-[10px]' : 'text-[10.5px]'}`}>
+
+            <span aria-hidden>{closed ? '🔴' : '🟢'}</span>
+
+            {statusLabel}
+
+          </p>
 
 
 
