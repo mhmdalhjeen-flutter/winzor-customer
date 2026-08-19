@@ -16,6 +16,7 @@ export default function QuickPurchaseControl({
   currentAmount,
   currentMethod,
   mutations,
+  store = null,
 }) {
   const { controlsProps, confirmDialog } = useQuickPurchase(item, itemType, {
     onAdd,
@@ -25,6 +26,7 @@ export default function QuickPurchaseControl({
     currentAmount,
     currentMethod,
     mutations,
+    store,
   });
 
   return (

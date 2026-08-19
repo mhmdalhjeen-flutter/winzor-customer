@@ -3,6 +3,7 @@ import { useAuthGate } from '../context/AuthGateContext';
 import { useToast } from '../shared/Toast';
 import { AUTH_GATE_MESSAGES } from '../utils/authGateMessages';
 import { createReservation } from '../api/reservations';
+import useClosedStoreGuard from './useClosedStoreGuard';
 
 function toApiItemType(itemType) {
   return String(itemType || 'product').toLowerCase() === 'offer' ? 'Offer' : 'Product';
@@ -11,6 +12,7 @@ function toApiItemType(itemType) {
 export default function useReservationFlow() {
   const { runWithAuth } = useAuthGate();
   const { toast } = useToast();
+  const { guardClosedStore, confirmDialog } = useClosedStoreGuard();
   const [open, setOpen] = useState(false);
   const [item, setItem] = useState(null);
   const [itemType, setItemType] = useState('product');
@@ -24,15 +26,18 @@ export default function useReservationFlow() {
     setError('');
   }, []);
 
-  const requestReserve = useCallback((nextItem, nextType = 'product') => {
+  const requestReserve = useCallback((nextItem, nextType = 'product', store) => {
     if (!nextItem?._id) return;
-    runWithAuth(() => {
-      setItem(nextItem);
-      setItemType(nextType);
-      setError('');
-      setOpen(true);
-    }, AUTH_GATE_MESSAGES.reservation);
-  }, [runWithAuth]);
+    guardClosedStore(nextItem, store || nextItem.store, () => {
+      runWithAuth(() => {
+        setItem(nextItem);
+        setItemType(nextType);
+        setError('');
+        setOpen(true);
+      }, AUTH_GATE_MESSAGES.reservation);
+      return Promise.resolve({ ok: true });
+    });
+  }, [guardClosedStore, runWithAuth]);
 
   const submit = useCallback(async (answers) => {
     if (submittingRef.current || !item?._id) return;
@@ -57,6 +62,7 @@ export default function useReservationFlow() {
 
   return {
     requestReserve,
+    confirmDialog,
     modalProps: {
       open,
       item,

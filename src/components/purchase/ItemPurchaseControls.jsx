@@ -79,7 +79,7 @@ export default function ItemPurchaseControls({
   }, [currentQty]);
 
   const reservationsEnabled = isReservationEnabled(item);
-  const { requestReserve, modalProps } = useReservationFlow();
+  const { requestReserve, modalProps, confirmDialog } = useReservationFlow();
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -255,7 +255,7 @@ export default function ItemPurchaseControls({
           disabled={busy}
           onClick={(e) => {
             e.stopPropagation();
-            requestReserve(item, itemType);
+            requestReserve(item, itemType, item.store);
           }}
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : (
@@ -266,6 +266,7 @@ export default function ItemPurchaseControls({
           )}
         </button>
         <ReservationModal {...modalProps} />
+        {confirmDialog}
       </div>
     );
   }

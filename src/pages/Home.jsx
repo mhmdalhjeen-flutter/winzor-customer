@@ -170,7 +170,8 @@ const Home = () => {
       return data?.reels || [];
     },
     enabled: true,
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const normalizedReels = useMemo(

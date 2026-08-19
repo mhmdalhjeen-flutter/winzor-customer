@@ -41,7 +41,7 @@ export function scheduleBackgroundRefresh(queryClient, { isAuth } = {}) {
           const { data } = await api.get('/offers/reels', { params: {} });
           return data?.reels || [];
         },
-        staleTime: 60 * 1000,
+        staleTime: 0,
       }),
       queryClient.prefetchQuery({
         queryKey: queryKeys.regionTree,
@@ -164,7 +164,7 @@ export function scheduleBackgroundRefresh(queryClient, { isAuth } = {}) {
             warmStoreDetailImages(data);
             return data;
           },
-          staleTime: 5 * 60 * 1000,
+          staleTime: 0,
         }),
       );
     }

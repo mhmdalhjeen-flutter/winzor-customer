@@ -53,23 +53,18 @@ function fromStore(store) {
 
 function mergeStoreConfig(cached, fetched) {
   if (!cached && !fetched) return null;
+  if (!fetched) return cached;
   return {
-    paymentSettings: fetched?.paymentSettings || cached?.paymentSettings || {},
-    enabledPaymentMethods: fetched?.enabledPaymentMethods
-      || cached?.enabledPaymentMethods
-      || [],
-    receivingMethods: fetched?.receivingMethods || cached?.receivingMethods || {},
+    paymentSettings: Object.keys(fetched.paymentSettings || {}).length
+      ? fetched.paymentSettings
+      : (cached?.paymentSettings || {}),
+    enabledPaymentMethods: Array.isArray(fetched.enabledPaymentMethods)
+      ? fetched.enabledPaymentMethods
+      : (cached?.enabledPaymentMethods || []),
+    receivingMethods: Object.keys(fetched.receivingMethods || {}).length
+      ? fetched.receivingMethods
+      : (cached?.receivingMethods || {}),
   };
-}
-
-function needsCheckoutConfigFetch(storeId, cached) {
-  if (!storeId) return false;
-  if (!cached) return true;
-  const hasReceiving = Boolean(
-    cached.receivingMethods
-    && Object.keys(cached.receivingMethods).length > 0,
-  );
-  return !hasReceiving;
 }
 
 /**
@@ -80,13 +75,15 @@ function needsCheckoutConfigFetch(storeId, cached) {
  */
 export default function useStorePaymentConfig(storeId, { store = null, enabled = true } = {}) {
   const fromCachedStore = fromStore(store);
-  const shouldFetch = enabled && needsCheckoutConfigFetch(storeId, fromCachedStore);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isFetching } = useQuery({
     queryKey: queryKeys.storePaymentConfig(storeId),
     queryFn: () => fetchStorePaymentConfig(storeId),
-    enabled: Boolean(storeId) && shouldFetch,
+    enabled: Boolean(storeId) && enabled,
     staleTime: 10 * 60 * 1000,
+    refetchOnMount: 'always',
+    refetchOnReconnect: true,
+    placeholderData: (previous) => previous,
   });
 
   const config = useMemo(
@@ -94,9 +91,19 @@ export default function useStorePaymentConfig(storeId, { store = null, enabled =
     [fromCachedStore, data],
   );
 
+  const hasRenderableConfig = Boolean(
+    config
+    && (
+      (config.enabledPaymentMethods || []).length > 0
+      || Object.keys(config.paymentSettings || {}).length > 0
+      || Object.keys(config.receivingMethods || {}).length > 0
+    ),
+  );
+
   return {
     config,
     enabledMethods: config?.enabledPaymentMethods || [],
-    isLoading: !config && isLoading,
+    isLoading: !hasRenderableConfig && isLoading && !isError,
+    isFetching,
   };
 }

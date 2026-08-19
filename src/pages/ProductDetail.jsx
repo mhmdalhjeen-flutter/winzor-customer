@@ -56,7 +56,8 @@ const ProductDetail = () => {
       return next;
     },
     enabled: Boolean(id),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const error = isError
@@ -65,7 +66,7 @@ const ProductDetail = () => {
 
   const handlePurchaseAdd = (payload) => {
     if (unavailable) return;
-    addToCart({ item: product, itemType: 'product', ...payload });
+    addToCart({ item: product, itemType: 'product', store: product.store, ...payload });
   };
 
   const handlePurchaseUpdate = (payload) => {

@@ -15,6 +15,7 @@ export default function useQuickPurchase(item, itemType, {
   currentAmount: currentAmountOverride,
   currentMethod: currentMethodOverride,
   mutations = {},
+  store = null,
 } = {}) {
   const { data: cartStats } = useCartSummary();
   const { addToCart, updateLine, confirmDialog } = useCartMutations(mutations);
@@ -26,7 +27,14 @@ export default function useQuickPurchase(item, itemType, {
     ?? resolveActivePurchaseMethod(purchaseMode, qtyRow, priceRow);
 
   const handleAdd = onAddOverride ?? (({ purchaseMethod, quantity, requestedAmount }) => {
-    addToCart({ item, itemType, quantity, purchaseMethod, requestedAmount });
+    addToCart({
+      item,
+      itemType,
+      quantity,
+      purchaseMethod,
+      requestedAmount,
+      store: store || item?.store,
+    });
   });
 
   const handleUpdate = onUpdateOverride ?? (({ purchaseMethod, quantity, requestedAmount }) => {

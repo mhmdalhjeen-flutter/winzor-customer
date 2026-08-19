@@ -1,11 +1,10 @@
-import { createElement, useCallback, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { useToast } from '../shared/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useVerificationGate } from '../context/VerificationGateContext';
 import { CART_VERIFICATION } from '../utils/verificationGateConfig';
 import { addItemToCart, updateCartItemQty, removeCartItem } from '../utils/cartActions';
-import { isStoreClosed } from '../utils/storeOpenStatus';
-import StoreOrderConfirmDialog from '../components/checkout/StoreOrderConfirmDialog';
+import useClosedStoreGuard from './useClosedStoreGuard';
 
 export const OFFLINE_CART_MSG = 'تم الحفظ محلياً — سيُرسل تلقائياً عند عودة الإنترنت';
 
@@ -22,8 +21,7 @@ export default function useCartMutations({ silent = false } = {}) {
   const { toast } = useToast();
   const { isAuth } = useAuth();
   const { runWithVerification, handleApiVerificationError } = useVerificationGate();
-  const [closedStoreOpen, setClosedStoreOpen] = useState(false);
-  const pendingClosedAddRef = useRef(null);
+  const { guardClosedStore, confirmDialog } = useClosedStoreGuard();
 
   const notify = useCallback((message, tone) => {
     if (!silent) toast(message, tone);
@@ -69,40 +67,9 @@ export default function useCartMutations({ silent = false } = {}) {
 
   const addToCart = useCallback((payload = {}, options = {}) => {
     const { item, store } = payload;
-    if (!options.skipClosedCheck && isStoreClosed(item, store)) {
-      return new Promise((resolve) => {
-        pendingClosedAddRef.current = { payload, options, resolve };
-        setClosedStoreOpen(true);
-      });
-    }
-    return executeAdd(payload, options);
-  }, [executeAdd]);
-
-  const confirmClosedStoreSend = useCallback(() => {
-    const pending = pendingClosedAddRef.current;
-    pendingClosedAddRef.current = null;
-    setClosedStoreOpen(false);
-    if (!pending) return;
-    executeAdd(pending.payload, pending.options).then(pending.resolve);
-  }, [executeAdd]);
-
-  const cancelClosedStoreSend = useCallback(() => {
-    const pending = pendingClosedAddRef.current;
-    pendingClosedAddRef.current = null;
-    setClosedStoreOpen(false);
-    pending?.resolve({ ok: false, cancelled: true });
-  }, []);
-
-  const confirmDialog = createElement(StoreOrderConfirmDialog, {
-    open: closedStoreOpen,
-    variant: 'closed',
-    title: 'هذا المتجر مغلق حاليًا',
-    body: 'هل تريد إرسال الطلب ليتم التعامل معه عند فتح المتجر؟',
-    confirmLabel: 'إرسال الطلب',
-    cancelLabel: 'إلغاء',
-    onConfirm: confirmClosedStoreSend,
-    onReview: cancelClosedStoreSend,
-  });
+    if (options.skipClosedCheck) return executeAdd(payload, options);
+    return guardClosedStore(item, store, () => executeAdd(payload, options));
+  }, [executeAdd, guardClosedStore]);
 
   const updateLine = useCallback((
     { itemId, itemType, quantity, purchaseMethod = 'quantity', requestedAmount },

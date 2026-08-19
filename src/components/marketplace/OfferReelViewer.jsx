@@ -372,7 +372,7 @@ function ReelSlideContent({
         </div>
 
         <div className="offer-reel-slide__purchase" onClick={(e) => e.stopPropagation()}>
-          <QuickPurchaseControl item={item} itemType={reelItemType} />
+          <QuickPurchaseControl item={item} itemType={reelItemType} store={item.store} />
         </div>
       </div>
 

@@ -44,7 +44,7 @@ export default function DirectOrderModal({ offer, itemType = 'offer', open, onCl
   const inCart = currentQty > 0 || currentAmount > 0;
 
   const handleAdd = ({ purchaseMethod, quantity, requestedAmount }) => {
-    addToCart({ item: offer, itemType, quantity, purchaseMethod, requestedAmount });
+    addToCart({ item: offer, itemType, quantity, purchaseMethod, requestedAmount, store: offer?.store });
   };
 
   const handleUpdate = ({ purchaseMethod, quantity, requestedAmount }) => {

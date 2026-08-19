@@ -8,10 +8,23 @@ function asStore(value) {
 
 /** Closed only when the store document explicitly says isOpen === false. Missing field = open. */
 export function isStoreClosed(item, fallbackStore) {
-  const store = asStore(fallbackStore) || asStore(item);
-  return store?.isOpen === false;
+  const candidates = [fallbackStore, item];
+  for (const candidate of candidates) {
+    const store = asStore(candidate);
+    if (store?.isOpen === false) return true;
+  }
+  return false;
 }
 
 export function storeOpenStatusLabel(store) {
   return isStoreClosed(store) ? 'مغلق حاليًا' : 'نشط';
 }
+
+/** Source of truth — same copy as the Reels closed-store confirm dialog. */
+export const CLOSED_STORE_CONFIRM = {
+  title: 'هذا المتجر مغلق حاليًا',
+  body: 'هل تريد إرسال الطلب ليتم التعامل معه عند فتح المتجر؟',
+  confirmLabel: 'إرسال الطلب',
+  cancelLabel: 'إلغاء',
+};
+

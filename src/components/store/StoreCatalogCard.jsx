@@ -200,6 +200,7 @@ const StoreCatalogCard = forwardRef(function StoreCatalogCard({
             <QuickPurchaseControl
               item={item}
               itemType={itemType}
+              store={item.store || store}
               skipCart={replacementMode}
               currentQty={currentQty}
               currentAmount={currentAmount}

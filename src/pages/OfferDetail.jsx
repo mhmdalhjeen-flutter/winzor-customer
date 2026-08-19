@@ -75,7 +75,8 @@ const OfferDetail = () => {
       return nextOffer;
     },
     enabled: Boolean(id),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const error = isError
@@ -120,7 +121,7 @@ const OfferDetail = () => {
 
   const handlePurchaseAdd = (payload) => {
     if (offer?.isActive === false) return;
-    addToCart({ item: offer, itemType: 'offer', ...payload });
+    addToCart({ item: offer, itemType: 'offer', store: offer.store, ...payload });
   };
 
   const handlePurchaseUpdate = (payload) => {

@@ -168,9 +168,10 @@ export default defineConfig({
                 || /^\/api\/chats\/?$/.test(path)
               )
             },
-            handler: 'StaleWhileRevalidate',
+            handler: 'NetworkFirst',
             options: {
               cacheName: 'winzor-api-readonly',
+              networkTimeoutSeconds: 4,
               expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 6 },
               cacheableResponse: { statuses: [0, 200] },
             },

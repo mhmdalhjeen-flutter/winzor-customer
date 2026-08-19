@@ -120,6 +120,9 @@ export function shouldPersistQuery(query) {
       const storeId = String(key[2] || '');
       return storeId.length > 0 && getVisitedStoreIds().includes(storeId);
     }
+    if (key[1] === 'paymentConfig') {
+      return Boolean(key[2]);
+    }
     return false;
   }
 
