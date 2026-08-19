@@ -6,7 +6,9 @@
  */
 
 const DEFAULT_ICON = '/brand/logo-64.png';
-const DEFAULT_BADGE = '/brand/logo-64.png';
+// Android uses `badge` as the small shade/status-bar icon and tints non-transparent
+// pixels white. The full-color logo becomes a white square; use a silhouette PNG.
+const DEFAULT_BADGE = '/brand/notification-badge.png';
 const DEFAULT_TITLE = 'Win Gold';
 const DEFAULT_URL = '/notifications';
 
