@@ -6,7 +6,9 @@ import { getCategoryColors } from '../../utils/categoryColors';
 export const CATEGORY_TRANSITION_MS = 2500;
 export const CATEGORY_TRANSITION_SECONDS = 3;
 
-const WINGOLD_HERO_IMAGE = '/brand/logo-256.webp';
+import { BRAND_LOGO_256 } from '../../utils/brandAssets';
+
+const WINGOLD_HERO_IMAGE = BRAND_LOGO_256;
 
 export function buildWelcomeMessage(categoryName) {
   const name = (categoryName || '').trim();

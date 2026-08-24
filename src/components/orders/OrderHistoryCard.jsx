@@ -55,13 +55,13 @@ export default function OrderHistoryCard({ order, onClick, mode = 'auto' }) {
       </div>
 
       <div className="order-card__grid">
-        {order.orderNumber && (
+        {order.verificationCode && (
           <div className="order-card__field">
             <span className="order-card__field-label">
               <Hash size={12} />
-              رقم الطلب
+              رقم التأكيد
             </span>
-            <strong className="order-card__field-value">#{order.orderNumber}</strong>
+            <strong className="order-card__field-value" dir="ltr">{order.verificationCode}</strong>
           </div>
         )}
         <div className="order-card__field">

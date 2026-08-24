@@ -1,11 +1,11 @@
 import { ChevronLeft, Hash, Store } from 'lucide-react';
-import { getOrderStoreName, getOrderId } from '../../utils/orderHelpers';
+import { getOrderStoreName } from '../../utils/orderHelpers';
 import OrderStatusBadge from './OrderStatusBadge';
 import OrderContactButton from './OrderContactButton';
 
 export default function CompactOrderCard({ order, onClick }) {
   const storeName = getOrderStoreName(order);
-  const orderNumber = order?.orderNumber || getOrderId(order)?.slice(-6);
+  const confirmationNumber = order?.verificationCode;
 
   return (
     <div className="compact-order-card-wrap">
@@ -18,9 +18,10 @@ export default function CompactOrderCard({ order, onClick }) {
             <strong className="compact-order-card__store">{storeName}</strong>
             <span className="compact-order-card__meta">
               <Hash size={11} aria-hidden />
-              {orderNumber ? `#${orderNumber}` : '—'}
-              {order.verificationCode && (
-                <span className="compact-order-card__code"> · {order.verificationCode}</span>
+              {confirmationNumber ? (
+                <span dir="ltr">{confirmationNumber}</span>
+              ) : (
+                '—'
               )}
             </span>
           </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, ArrowLeft, Phone, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -70,7 +70,7 @@ const Login = () => {
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login } = useAuth();
+  const { login, isAuth } = useAuth();
   const { hasPendingAction } = useAuthGate();
   const { toast } = useToast();
   const {
@@ -89,6 +89,9 @@ const Login = () => {
     if (SHOW_PHONE_LOGIN_UI && searchParams.get('phone') === '1') setPhoneOpen(true);
   }, [searchParams]);
 
+  if (isAuth) {
+    return <Navigate to="/" replace />;
+  }
   const redirectByRole = useCallback((role) => {
     if (completePendingGiftActivation(navigate)) return;
     if (completePendingPwaAction(navigate)) return;

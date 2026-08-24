@@ -96,12 +96,11 @@ export default function CompactCompetitionCard() {
         </div>
 
         <div className="mt-2.5 pt-2.5 border-t border-white/10">
-          {eligible ? (
-            <span className="flex w-full items-center justify-center rounded-xl bg-gradient-to-l from-amber-400 to-amber-500 py-2 text-xs font-black text-amber-950 shadow-sm pointer-events-none">
-              {hasJoined ? 'زيادة الفرصة' : 'دخول السحب'}
-            </span>
-          ) : (
-            <span className="block text-center text-[10px] font-bold text-amber-200/80 py-1">
+          <span className="flex w-full items-center justify-center rounded-xl bg-gradient-to-l from-amber-400 to-amber-500 py-2 text-xs font-black text-amber-950 shadow-sm pointer-events-none">
+            {hasJoined ? 'زيادة الفرصة' : 'دخول السحب'}
+          </span>
+          {!eligible && (
+            <span className="mt-1.5 block text-center text-[10px] font-bold text-amber-200/80">
               تحتاج {(active.minPoints || 0) - userPoints} نقطة للمشاركة
             </span>
           )}

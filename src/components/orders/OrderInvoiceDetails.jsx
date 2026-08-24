@@ -48,10 +48,10 @@ export default function OrderInvoiceDetails({
             <dt>اسم المتجر:</dt>
             <dd>{storeName}</dd>
           </div>
-          {order.orderNumber && (
+          {order.verificationCode && (
             <div className="order-details__info-row">
-              <dt>رقم الطلب:</dt>
-              <dd>#{order.orderNumber}</dd>
+              <dt>رقم التأكيد:</dt>
+              <dd dir="ltr">{order.verificationCode}</dd>
             </div>
           )}
           <div className="order-details__info-row">
@@ -66,15 +66,6 @@ export default function OrderInvoiceDetails({
           <p className="order-details__rejection-title">سبب الرفض</p>
           <p className="order-details__rejection-text">{order.rejectionReason}</p>
         </div>
-      )}
-
-      {order.verificationCode && (
-        <section className="order-details__section">
-          <h3 className="order-details__section-title">رمز التحقق</h3>
-          <div className="order-details__verification-box" aria-label="رمز التحقق">
-            {order.verificationCode}
-          </div>
-        </section>
       )}
 
       <section className="order-details__section">

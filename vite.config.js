@@ -2,6 +2,10 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** Keep in sync with `src/utils/brandAssets.js` BRAND_VERSION when regenerating public/brand. */
+const BRAND_VERSION = '10'
+const brand = (file) => `/brand/${file}?v=${BRAND_VERSION}`
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
@@ -42,74 +46,74 @@ export default defineConfig({
             short_name: 'الكود',
             description: 'افتح شاشة إدخال الكود مباشرة',
             url: '/?pwaAction=code',
-            icons: [{ src: '/brand/logo-64.webp', sizes: '64x64', type: 'image/webp' }],
+            icons: [{ src: brand('logo-64.webp'), sizes: '64x64', type: 'image/webp' }],
           },
           {
             name: 'السوق العام',
             short_name: 'السوق',
             description: 'تصفّح السوق العام',
             url: '/marketplace',
-            icons: [{ src: '/brand/logo-64.webp', sizes: '64x64', type: 'image/webp' }],
+            icons: [{ src: brand('logo-64.webp'), sizes: '64x64', type: 'image/webp' }],
           },
           {
             name: 'نقاطي',
             short_name: 'نقاطي',
             description: 'تابع نقاطك وفرص الفوز',
             url: '/center',
-            icons: [{ src: '/brand/logo-64.webp', sizes: '64x64', type: 'image/webp' }],
+            icons: [{ src: brand('logo-64.webp'), sizes: '64x64', type: 'image/webp' }],
           },
         ],
         icons: [
           {
-            src: '/brand/logo-64.webp',
+            src: brand('logo-64.webp'),
             sizes: '64x64',
             type: 'image/webp',
             purpose: 'any',
           },
           {
-            src: '/brand/logo-128.webp',
+            src: brand('logo-128.webp'),
             sizes: '128x128',
             type: 'image/webp',
             purpose: 'any',
           },
           {
-            src: '/brand/logo-192.webp',
+            src: brand('logo-192.webp'),
             sizes: '192x192',
             type: 'image/webp',
             purpose: 'any',
           },
           {
-            src: '/brand/logo-256.webp',
+            src: brand('logo-256.webp'),
             sizes: '256x256',
             type: 'image/webp',
             purpose: 'any',
           },
           {
-            src: '/brand/logo-384.webp',
+            src: brand('logo-384.webp'),
             sizes: '384x384',
             type: 'image/webp',
             purpose: 'any',
           },
           {
-            src: '/brand/logo-512.webp',
+            src: brand('logo-512.webp'),
             sizes: '512x512',
             type: 'image/webp',
             purpose: 'any',
           },
           {
-            src: '/brand/logo-192-maskable.webp',
+            src: brand('logo-192-maskable.webp'),
             sizes: '192x192',
             type: 'image/webp',
             purpose: 'maskable',
           },
           {
-            src: '/brand/logo-512-maskable.webp',
+            src: brand('logo-512-maskable.webp'),
             sizes: '512x512',
             type: 'image/webp',
             purpose: 'maskable',
           },
           {
-            src: '/brand/logo-64.png',
+            src: brand('logo-64.png'),
             sizes: '64x64',
             type: 'image/png',
             purpose: 'any',
@@ -130,7 +134,8 @@ export default defineConfig({
               sameOrigin && /\.(webp|png|svg|ico|woff2?)$/i.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'winzor-static-assets',
+              // Bump when brand logos change at fixed public/ paths so old SW entries are abandoned.
+              cacheName: `winzor-static-assets-v${BRAND_VERSION}`,
               expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
               cacheableResponse: { statuses: [0, 200] },
             },

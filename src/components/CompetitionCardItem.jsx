@@ -207,19 +207,18 @@ export default function CompetitionCardItem({
         </div>
 
         <div className={`mt-2 pt-2 ${embedded ? 'home-competition-card__footer' : 'border-t border-white/10'}`}>
-          {eligible ? (
-            <button
-              type="button"
-              onClick={openDialog}
-              className="competition-enter-btn w-full px-3 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all active:scale-[0.98]"
-            >
-              {hasJoined ? 'زيادة الفرصة' : 'المشاركة'}
-            </button>
-          ) : (
-            <div className={`flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-2 rounded-lg border ${embedded ? 'home-competition-card__points-warning' : 'text-amber-200 bg-amber-500/15 border-amber-400/25'}`}>
+          <button
+            type="button"
+            onClick={openDialog}
+            className="competition-enter-btn w-full px-3 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all active:scale-[0.98]"
+          >
+            {hasJoined ? 'زيادة الفرصة' : 'المشاركة'}
+          </button>
+          {!eligible && (
+            <p className={`mt-1.5 flex items-center justify-center gap-1.5 text-[10px] font-bold ${embedded ? 'home-competition-card__points-warning border-0 bg-transparent px-0 py-0' : 'text-amber-200/90'}`}>
               <AlertTriangle size={12} className="shrink-0" />
-              تحتاج {missingPoints} نقطة إضافية
-            </div>
+              تحتاج {missingPoints} نقطة إضافية للمشاركة
+            </p>
           )}
         </div>
       </motion.div>

@@ -5,10 +5,10 @@
  * Must work with zero open clients (closed PWA / closed tab).
  */
 
-const DEFAULT_ICON = '/brand/logo-64.png';
+const DEFAULT_ICON = '/brand/logo-64.png?v=10';
 // Android uses `badge` as the small shade/status-bar icon and tints non-transparent
 // pixels white. The full-color logo becomes a white square; use a silhouette PNG.
-const DEFAULT_BADGE = '/brand/notification-badge.png';
+const DEFAULT_BADGE = '/brand/notification-badge.png?v=10';
 const DEFAULT_TITLE = 'Win Gold';
 const DEFAULT_URL = '/notifications';
 

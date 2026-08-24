@@ -4,9 +4,10 @@ import {
   resolveProductImage,
   storeLogoPlaceholder,
 } from './mediaUrl';
+import { BRAND_LOGO_128 } from './brandAssets';
 
 /** Default thumbnail when no category item has a displayable image. */
-export const STORE_CATEGORY_FALLBACK_IMAGE = '/brand/logo-128.webp';
+export const STORE_CATEGORY_FALLBACK_IMAGE = BRAND_LOGO_128;
 
 const THUMB_OPTS = { width: 120 };
 

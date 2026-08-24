@@ -19,7 +19,11 @@ import { initFirstAppOpen } from './utils/firstAppOpen';
 
 initPwaServiceWorker();
 initFirstAppOpen();
-
+try {
+  sessionStorage.setItem('app-startup-splash-done', '1');
+} catch {
+  /* ignore */
+}
 onlineManager.setEventListener((setOnline) => {
   const onOnline = () => setOnline(true);
   const onOffline = () => setOnline(false);

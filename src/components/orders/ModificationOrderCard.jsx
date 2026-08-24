@@ -20,12 +20,12 @@ export default function ModificationOrderCard({ order, onModify }) {
           <Store size={14} aria-hidden />
           <strong>{getOrderStoreName(order)}</strong>
         </div>
-        {order.orderNumber && (
-          <span className="modification-order-card__number">
+        {order.verificationCode ? (
+          <span className="modification-order-card__number" dir="ltr">
             <Hash size={11} aria-hidden />
-            #{order.orderNumber}
+            {order.verificationCode}
           </span>
-        )}
+        ) : null}
       </div>
 
       <p className="modification-order-card__summary">

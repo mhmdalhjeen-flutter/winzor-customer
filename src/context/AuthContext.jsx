@@ -116,6 +116,8 @@ export const AuthProvider = ({ children }) => {
       login,
       logout,
       updateUser,
+      /** Sync restore from localStorage is complete on first render. */
+      authReady: true,
       isAuth: isValidToken(token) || isValidToken(localStorage.getItem('token')),
       role: user?.role,
     }),

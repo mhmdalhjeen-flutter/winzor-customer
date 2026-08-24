@@ -84,7 +84,7 @@ const LazyPage = ({ children }) => (
 const AUTH_SHELL_ROUTES = ['/login', '/register', '/intro', '/forgot-password'];
 
 function AppShell() {
-  const { isAuth } = useAuth();
+  const { isAuth, authReady } = useAuth();
   const location = useLocation();
   useBrowserBackGuard(isAuth);
   const isAuthShell = AUTH_SHELL_ROUTES.some(
@@ -92,6 +92,9 @@ function AppShell() {
   );
   const showAppChrome = isAuth || !isAuthShell;
 
+  if (!authReady) {
+    return <LightLoadingHint label="جاري التحميل..." />;
+  }
   const [offerViewerOpen, setOfferViewerOpen] = useState(
     () => typeof document !== 'undefined' && document.body.classList.contains('offer-viewer-open')
   );
@@ -198,10 +201,10 @@ function AppShell() {
             <Route path="/intro" element={<LazyPage><Intro /></LazyPage>} />
             <Route path="/about" element={<LazyPage><AboutApp /></LazyPage>} />
             <Route path="/about-wingold" element={<LazyPage><AboutWinGold /></LazyPage>} />
-            <Route path="/login" element={!isAuth ? <LazyPage><Login /></LazyPage> : <Navigate to="/" />} />
-            <Route path="/register" element={!isAuth ? <LazyPage><Register /></LazyPage> : <Navigate to="/" />} />
+            <Route path="/login" element={isAuth ? <Navigate to="/" replace /> : <LazyPage><Login /></LazyPage>} />
+            <Route path="/register" element={isAuth ? <Navigate to="/" replace /> : <LazyPage><Register /></LazyPage>} />
             <Route path="/verify-email" element={<LazyPage><VerifyEmail /></LazyPage>} />
-            <Route path="/forgot-password" element={!isAuth ? <LazyPage><ForgotPassword /></LazyPage> : <Navigate to="/" />} />
+            <Route path="/forgot-password" element={isAuth ? <Navigate to="/" replace /> : <LazyPage><ForgotPassword /></LazyPage>} />
 
             {/* صفحات قانونية عامة — مطلوبة لـ Meta / Facebook Login */}
             <Route path="/privacy" element={<LazyPage><PrivacyPolicy /></LazyPage>} />

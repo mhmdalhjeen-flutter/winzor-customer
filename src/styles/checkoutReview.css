@@ -141,46 +141,69 @@
   letter-spacing: -0.01em;
 }
 
-/* Store delivery notes (read-only) */
+/* Store notes — secondary info attached to the option above (not a selectable control) */
 .cr-store-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
   margin: 0;
-  padding: 8px 10px;
-  background: linear-gradient(135deg, #fffafa 0%, #fef2f2 100%);
-  border-radius: 8px;
-  border-right: 2px solid #f87171;
+  padding: 2px 8px 4px;
+  padding-inline-start: 48px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  pointer-events: none;
+  color: #1d4ed8;
+}
+
+.cr-store-note::before {
+  content: '↳';
+  flex-shrink: 0;
+  color: #60a5fa;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
 }
 
 .cr-store-note--in-card {
-  margin: 0 14px 12px;
+  margin: 0 14px 10px;
+  padding-inline-start: 50px;
 }
 
 .cr-store-note--below-option {
-  margin: 6px 2px 0;
+  margin: 2px 0 4px;
+  padding-inline-start: 48px;
 }
 
 .cr-store-note--modal {
   margin: 0 0 14px;
+  padding-inline-start: 20px;
 }
 
 .cr-store-note__label {
-  display: block;
-  font-size: 10px;
-  font-weight: 800;
-  color: #dc2626;
+  display: inline;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2563eb;
   letter-spacing: 0.01em;
 }
 
 .cr-store-note__text {
-  margin: 3px 0 0;
+  display: inline;
+  margin: 0;
+  flex: 1 1 12rem;
+  min-width: 0;
   font-size: 11px;
   font-weight: 600;
-  color: #b91c1c;
+  color: #1d4ed8;
   line-height: 1.45;
 }
 
 @media (min-width: 640px) {
   .cr-store-note__label {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .cr-store-note__text {

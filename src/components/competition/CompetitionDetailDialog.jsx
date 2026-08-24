@@ -98,7 +98,12 @@ export default function CompetitionDetailDialog({
   const heroImageSrc = resolveImageUrl(competition.image || competition.prizeImage, { width: 800 });
 
   const handleJoin = async () => {
+    const minRequired = competition.minPoints || 0;
     const joinCost = entries * (competition.pointsPerEntry || 1);
+    if (userPoints < minRequired || joinCost > userPoints) {
+      setJoinError('لا تملك نقاطًا كافية للمشاركة');
+      return;
+    }
     const prevCompetition = competition;
     const prevPoints = userPoints;
     const wasJoined = competition.joined || competition.hasJoined;

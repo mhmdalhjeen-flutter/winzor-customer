@@ -1,4 +1,5 @@
 import { API_URL } from '../lib/apiUrl';
+import { BRAND_LOGO_128 } from './brandAssets';
 
 const ABSOLUTE_SRC_RE = /^(https?:|data:|blob:)/i;
 const CLOUDINARY_HOST_RE = /^(https?:)?\/\/res\.cloudinary\.com\//i;
@@ -170,7 +171,7 @@ export function storeLogoPlaceholder(store) {
     const name = encodeURIComponent(store.name);
     return `https://ui-avatars.com/api/?name=${name}&background=6366f1&color=fff&size=128`;
   }
-  return '/brand/logo-128.webp';
+  return BRAND_LOGO_128;
 }
 
 export default resolveImageUrl;
